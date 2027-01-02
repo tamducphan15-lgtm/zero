@@ -1,5 +1,6 @@
 """Thẻ xin phép cho tin và thư gửi đi: người sửa được phần chữ ngay trên thẻ, và thứ gửi đi đúng là thứ đang hiện trên thẻ lúc bấm. Người nhận là một địa chỉ email thì sửa được, và bấm Gửi vẫn qua cổng với địa chỉ mới. Người nhận kiểu khác, số tiền, mã thì không sửa được ở đây.
 Thẻ để quá hạn thì mở lại được, người vẫn phải đọc lại rồi mới bấm."""
+
 import copy
 import json
 import re
@@ -15,7 +16,26 @@ router = APIRouter()
 TRAN = 60_000  # chữ của tin, thư hiện trọn trên thẻ, không cắt như các thẻ khác
 _GUI = re.compile(r"\b(?:send|reply|forward|gui|nhan tin|tra loi)\b|\b(?:post|create|add)\b.*\b(?:messages?|comments?|mail|email|sms)\b")
 _NHAP = re.compile(r"\b(?:draft|nhap)\b")  # lưu nháp thì chưa gửi cho ai
-_CHU = {"text", "message", "body", "content", "caption", "html", "message_text", "body_text", "body_html", "text_body", "html_body", "message_body", "noi_dung", "loi_nhan", "tin_nhan", "subject", "title", "tieu_de"}
+_CHU = {
+    "text",
+    "message",
+    "body",
+    "content",
+    "caption",
+    "html",
+    "message_text",
+    "body_text",
+    "body_html",
+    "text_body",
+    "html_body",
+    "message_body",
+    "noi_dung",
+    "loi_nhan",
+    "tin_nhan",
+    "subject",
+    "title",
+    "tieu_de",
+}
 _BOC = {"payload", "data", "params", "email", "mail"}  # hãng bọc phần chữ trong một lớp nữa
 _TIEN = {"amount", "price", "money", "total", "tien", "so_tien", "gia"}
 _sua: dict[str, dict] = {}  # thẻ mà lượt còn đang đợi: tham số người vừa sửa
@@ -44,7 +64,13 @@ def o_chu(cong_cu: str, tham_so: dict) -> list[list[str]]:
     """Đường tới từng ô chữ sửa được của một lời gọi gửi tin, gửi thư. Trống là không phải việc gửi chữ cho ai."""
     ten, ts = ket_noi.mo_goi(cong_cu, tham_so)
     viec_ = quyen.tach_tu(ten.split("__", 2)[-1])
-    if not ten.startswith("mcp__") or ten.startswith("mcp__zero__") or not _GUI.search(viec_) or _NHAP.search(viec_) or any(_khoa(k) in _TIEN for k in ts):
+    if (
+        not ten.startswith("mcp__")
+        or ten.startswith("mcp__zero__")
+        or not _GUI.search(viec_)
+        or _NHAP.search(viec_)
+        or any(_khoa(k) in _TIEN for k in ts)
+    ):
         return []
     return list(_duong(ts))
 
@@ -58,7 +84,11 @@ def cho_trang(bo_nao: str, cong_cu: str, tham_so: dict, hien: dict) -> dict | No
 
 def cua_the(bo_nao: str, t: dict) -> dict | None:
     """Như trên, cho một dòng ở bảng `the`."""
-    return cho_trang(bo_nao, t["cong_cu"], khoa.giai(t["du"]), json.loads(t["tham_so"])) if t["du"] and t["trang_thai"] in ("cho", "cho_muon") else None
+    return (
+        cho_trang(bo_nao, t["cong_cu"], khoa.giai(t["du"]), json.loads(t["tham_so"]))
+        if t["du"] and t["trang_thai"] in ("cho", "cho_muon")
+        else None
+    )
 
 
 # ---------- người sửa rồi bấm Gửi ----------
@@ -91,7 +121,11 @@ def _xet_noi_nhan(bo_nao: str, nguoi: str, cong_cu: str, dia_chi: str) -> None:
 def ghi(bo_nao: str, nguoi: dict, t: dict, du: dict) -> None:
     """Thẻ vừa bấm nhận lời đã sửa. Bản Zero soạn lúc đầu nằm lại ở nhật ký."""
     hien = ket_noi.mo_goi(t["cong_cu"], du)[1]
-    nhat_ky.ghi(bo_nao, f"{nguoi['ten']} sửa lời trước khi gửi", f"{t['nhan']}. Zero soạn: {t['tham_so']}. Đã gửi: {json.dumps(hien, ensure_ascii=False)}")
+    nhat_ky.ghi(
+        bo_nao,
+        f"{nguoi['ten']} sửa lời trước khi gửi",
+        f"{t['nhan']}. Zero soạn: {t['tham_so']}. Đã gửi: {json.dumps(hien, ensure_ascii=False)}",
+    )
     kho.sua(bo_nao, "the", t["ma"], du=khoa.ma_hoa(du), tham_so=json.dumps(hien, ensure_ascii=False))
     t |= {"du": khoa.ma_hoa(du), "tham_so": json.dumps(hien, ensure_ascii=False), "nguoi_sua": True}
     _sua[t["ma"]] = du
@@ -114,11 +148,16 @@ def da_sua(l, cong_cu: str, du: dict, buoc: str | None) -> None:
     if buoc in l.buoc:
         luot._doi_buoc(l, buoc, tham_so=luot._cat(ket_noi.mo_goi(cong_cu, du)[1], TRAN), nguoi_sua=True)
     that = ket_noi.mo_goi(cong_cu, du)[1]
-    _ke.setdefault(l.ma, []).append("\n".join([*(f"Gửi tới: {_lay(that, o)}" for o in phep.o_mot_email(that)), *(_lay(that, o) for o in o_chu(cong_cu, du))]))
+    _ke.setdefault(l.ma, []).append(
+        "\n".join([*(f"Gửi tới: {_lay(that, o)}" for o in phep.o_mot_email(that)), *(_lay(that, o) for o in o_chu(cong_cu, du))])
+    )
 
 
 def nhac_buoc(l) -> str:
-    return "".join(f"[{l.nguoi['ten']} đã sửa lời ngay trên thẻ rồi mới bấm Gửi. Bản đã gửi đi là bản dưới đây, không phải bản bạn soạn; kể lại thì kể đúng bản này.\n{chu}]\n" for chu in _ke.pop(l.ma, []))
+    return "".join(
+        f"[{l.nguoi['ten']} đã sửa lời ngay trên thẻ rồi mới bấm Gửi. Bản đã gửi đi là bản dưới đây, không phải bản bạn soạn; kể lại thì kể đúng bản này.\n{chu}]\n"
+        for chu in _ke.pop(l.ma, [])
+    )
 
 
 def sau_luot(l, trang_thai: str) -> None:
@@ -136,7 +175,14 @@ def mo_lai(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
         raise Loi("Thẻ này từ bản Zero trước nên không chạy lại được.", "Nhắn lại việc đó trong cuộc này.", 409)
     if not t["du"] or t["cong_cu"] == dong_co.THE_DOI_MODEL:
         raise Loi("Thẻ này không mở lại được.", "Nhắn Zero làm lại việc đó.", 409)
-    if not kho.ghi(b, "UPDATE the SET trang_thai='cho_muon', da_chay=0, bam_luc=NULL, luc=? WHERE ma=? AND trang_thai=? AND luc=?", kho.bay_gio(), ma, t["trang_thai"], t["luc"]):
+    if not kho.ghi(
+        b,
+        "UPDATE the SET trang_thai='cho_muon', da_chay=0, bam_luc=NULL, luc=? WHERE ma=? AND trang_thai=? AND luc=?",
+        kho.bay_gio(),
+        ma,
+        t["trang_thai"],
+        t["luc"],
+    ):
         raise Loi("Thẻ này vừa được bấm ở nơi khác.", "Tải lại trang để thấy đúng.", 409)
     nhat_ky.ghi(b, "Mở lại thẻ hết hạn", t["nhan"])
     return hoi_thoai.the_ra(luot.the_cua(b, n["ma"], ma), b)

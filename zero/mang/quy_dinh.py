@@ -1,6 +1,7 @@
 """Trang Quy định của thư mục trợ lý: đọc và ghi thẳng các tệp `QUY-DINH.md`, không có bản sao nào trong sổ dữ liệu. Mỗi dòng `- ...` là một quy định, sửa dòng nào thì tệp chỉ đổi đúng dòng đó.
 
 Quy định áp cho mọi người dùng chung trợ lý, nên chỉ Chủ hay Quản lý đổi được. Người bấm trên trang thì không qua cổng hỏi. Trước khi ghi thì chụp lại, để còn bản cũ."""
+
 import re
 import unicodedata
 from pathlib import Path
@@ -45,7 +46,10 @@ def _la_nha(dong: str) -> bool:
 def xem(nha: Path = Depends(_nha)):
     """`nhom`: quy định chung trước, rồi từng mảng việc."""
     goc = kho.that(nha / "cong-viec")
-    cac = sorted((p for p in goc.rglob("*") if hop_nha.la_quy_dinh(p) and p.is_file() and not {".claude", "luu-tru"} & set(p.parts)), key=lambda p: (len(p.parts), p))
+    cac = sorted(
+        (p for p in goc.rglob("*") if hop_nha.la_quy_dinh(p) and p.is_file() and not {".claude", "luu-tru"} & set(p.parts)),
+        key=lambda p: (len(p.parts), p),
+    )
     if goc / "QUY-DINH.md" not in cac:  # vừa bị xoá: vẫn có chỗ để thêm lại
         cac.insert(0, goc / "QUY-DINH.md")
     nhom, trong_nha = [], ""
@@ -55,7 +59,14 @@ def xem(nha: Path = Depends(_nha)):
         if chung:
             trong_nha = next((d.split(":", 1)[-1].strip("* \r\n") for d in dong if _la_nha(d)), "")
         ten = "Mọi việc" if chung else thu_muc.ten_mang(p.parent)
-        nhom.append({"tep": p.relative_to(goc).as_posix(), "ten": ten, "cho": "" if chung else p.parent.relative_to(goc).as_posix(), "dong": [_ra(i, dong[i]) for i in thu_muc.tach_nguon(dong)[0] if not (chung and _la_nha(dong[i]))]})
+        nhom.append(
+            {
+                "tep": p.relative_to(goc).as_posix(),
+                "ten": ten,
+                "cho": "" if chung else p.parent.relative_to(goc).as_posix(),
+                "dong": [_ra(i, dong[i]) for i in thu_muc.tach_nguon(dong)[0] if not (chung and _la_nha(dong[i]))],
+            }
+        )
     return {"nhom": nhom, "trong_nha": trong_nha}
 
 
@@ -106,12 +117,14 @@ def ve_ban(tep: str = can(), ma: str = can(), nha: Path = Depends(_nha), b: str 
 
 def _giu_nguon(cu: str, p: Path) -> bytes:
     """Trang chỉ bày các dòng quy định, nên lấy lại bản cũ thì mục Nguồn vẫn là của bản đang dùng."""
+
     def chia(dong: list[str]) -> tuple[list[str], list[str], list[str]]:
         dau = thu_muc.tach_nguon(dong)[2]
         if dau is None:
             return dong, [], []
         het = next((i for i in range(dau + 1, len(dong)) if dong[i].startswith("#")), len(dong))
         return dong[:dau], dong[dau:het], dong[het:]
+
     nay, ma = _doc(p)
     (tren, _, duoi), nguon = chia(cu.splitlines(keepends=True)), chia(nay)[1]
     if nguon and tren and not tren[-1].endswith("\n"):
@@ -125,7 +138,10 @@ def _viet(chu: str, cam: list[str] | None) -> str:
         raise Loi("Quy định chưa có chữ nào.")
     sach = [c for x in cam or [] if (c := " ".join(re.sub(r'["“”\[\]]', "", x).split()))]
     if _khoa_hong(chu):
-        raise Loi("Phần khoá trong quy định này viết dở nên máy không chặn được gì.", 'Xoá phần trong ngoặc vuông, rồi ghi chữ cần cấm vào "Thêm chữ cấm gửi ra ngoài".')
+        raise Loi(
+            "Phần khoá trong quy định này viết dở nên máy không chặn được gì.",
+            'Xoá phần trong ngoặc vuông, rồi ghi chữ cần cấm vào "Thêm chữ cấm gửi ra ngoài".',
+        )
     return "- " + chu + (" [khoá: cấm " + ", ".join(f'"{c}"' for c in sach) + "]" if sach else "")
 
 
@@ -147,7 +163,7 @@ def _dung_dong(dong: list[str], so: int, goc: str) -> str:
     """Kiểu xuống dòng của dòng này. Dòng đã khác lúc trang đọc thì thôi."""
     if so >= len(dong) or dong[so].strip() != goc:
         raise Loi("Quy định này vừa đổi ở nơi khác.", "Tải lại trang rồi sửa.", 409)
-    return dong[so][len(dong[so].rstrip("\r\n")):]
+    return dong[so][len(dong[so].rstrip("\r\n")) :]
 
 
 @router.post("/api/quy-dinh", dependencies=[Depends(quan)])
@@ -162,10 +178,19 @@ def them_dong(nha: Path, b: str, tep: str, chu: str, cam: list[str] | None = Non
 
 
 @router.patch("/api/quy-dinh", dependencies=[Depends(quan)])
-def sua(tep: str = can(), so: int = can(), goc: str = can(), chu: str = can(), cam: list[str] | None = tuy(), nha: Path = Depends(_nha), b: str = Depends(bo)):
+def sua(
+    tep: str = can(),
+    so: int = can(),
+    goc: str = can(),
+    chu: str = can(),
+    cam: list[str] | None = tuy(),
+    nha: Path = Depends(_nha),
+    b: str = Depends(bo),
+):
     def doi(dong: list[str]) -> None:
         duoi = _dung_dong(dong, so, goc)
         dong[so] = _viet(chu, cam) + duoi
+
     _ghi(nha, b, tep, doi)
     return {}
 
@@ -175,6 +200,7 @@ def bo_dong(tep: str = can(), so: int = can(), goc: str = can(), nha: Path = Dep
     def doi(dong: list[str]) -> None:
         _dung_dong(dong, so, goc)
         del dong[so]
+
     _ghi(nha, b, tep, doi)
     return {}
 
@@ -182,11 +208,13 @@ def bo_dong(tep: str = can(), so: int = can(), goc: str = can(), nha: Path = Dep
 @router.put("/api/quy-dinh/trong-nha", dependencies=[Depends(quan)])
 def trong_nha(chu: str = can(), nha: Path = Depends(_nha), b: str = Depends(bo)):
     """Người Zero được gửi thẳng, không hỏi."""
+
     def doi(dong: list[str]) -> None:
         moi, cu = f"{NHA} {' '.join(chu.split())}".rstrip(), next((i for i, d in enumerate(dong) if _la_nha(d)), None)
         if cu is None:
             dong.append(("" if not dong or dong[-1].endswith("\n") else "\n") + moi + "\n")
         else:
-            dong[cu] = moi + dong[cu][len(dong[cu].rstrip("\r\n")):]
+            dong[cu] = moi + dong[cu][len(dong[cu].rstrip("\r\n")) :]
+
     _ghi(nha, b, "QUY-DINH.md", doi)
     return {}

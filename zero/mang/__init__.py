@@ -21,6 +21,7 @@ Một mảng khai được các tên sau, đều không bắt buộc:
 - KENH: một kênh khách nhắn tới, xem zero/kenh.py. khach_kem(b, cuoc), khach_thong_ke(b, tu), khach_xoa(b, khach, cuoc): góp vào hộp thư khách, xem khach.py.
 - chay_nen(): hàm async sống cùng máy chủ.
 Trang web của mảng nằm ở web/js/mang/<ten>.js, web/mang/<ten>.css, xem web/js/mang.js."""
+
 import importlib
 import inspect
 import pkgutil
@@ -70,6 +71,7 @@ def cong_cu_cho(la_chu: bool) -> list:
 async def goi(l, ten: str, a: dict) -> str:
     import asyncio
     from ..loi import Loi
+
     if ten in _chi_chu() and not l.nguoi["la_chu"]:
         raise Loi(f"Không có công cụ {ten}.")
     ham = cong_cu()[ten].goi
@@ -79,6 +81,7 @@ async def goi(l, ten: str, a: dict) -> str:
 def _chu(ten: str, *vao) -> str:
     """Gộp chữ của mọi mảng. Một mảng hỏng thì ghi nhật ký rồi bỏ qua, câu hỏi vẫn được trả lời."""
     from .. import nhat_ky
+
     ra = []
     for m, ham in gop(ten):
         try:
@@ -102,6 +105,7 @@ async def cho_san(l) -> str:
 
 async def truoc_giao(l) -> None:
     from .. import nhat_ky
+
     for m, ham in gop("truoc_giao"):
         try:
             await ham(l)

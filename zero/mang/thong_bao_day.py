@@ -2,6 +2,7 @@
 
 Mỗi trình duyệt đã bật là một dòng trong `thiet_bi_day`, gắn với phiên đăng nhập của nó: đăng xuất là hết đẩy. Tin được mã hoá cho riêng thiết bị (RFC 8291), hãng đẩy (Google, Apple,
 Mozilla, Microsoft) chỉ chuyển chứ không đọc được."""
+
 import asyncio
 import base64
 import hashlib
@@ -32,8 +33,20 @@ BANG_CHUNG = [
        CREATE TABLE thiet_bi_day(ma TEXT PRIMARY KEY, nguoi TEXT NOT NULL REFERENCES nguoi(ma) ON DELETE CASCADE, phien TEXT NOT NULL, ten TEXT NOT NULL,
         dich TEXT NOT NULL UNIQUE, p256dh TEXT NOT NULL, auth TEXT NOT NULL, loai TEXT NOT NULL, kin INTEGER NOT NULL DEFAULT 0, loi TEXT NOT NULL DEFAULT '', luc TEXT NOT NULL)""",
 ]
-LOAI = {"viec": "Việc Zero làm xong hoặc bị hỏng", "bam": "Zero đang chờ bấm Đồng ý", "nhac": "Lời nhắc tới giờ", "tra_loi": "Zero trả lời xong lúc đã rời trang"}
-CUA_CHUONG = {"ket_qua": "viec", "moi": "viec", "chua_lam": "viec", "hong": "viec", "can_quyet": "bam", "nhac": "nhac"}  # loại ở chuông (bao.LOAI) → loại ở đây
+LOAI = {
+    "viec": "Việc Zero làm xong hoặc bị hỏng",
+    "bam": "Zero đang chờ bấm Đồng ý",
+    "nhac": "Lời nhắc tới giờ",
+    "tra_loi": "Zero trả lời xong lúc đã rời trang",
+}
+CUA_CHUONG = {
+    "ket_qua": "viec",
+    "moi": "viec",
+    "chua_lam": "viec",
+    "hong": "viec",
+    "can_quyet": "bam",
+    "nhac": "nhac",
+}  # loại ở chuông (bao.LOAI) → loại ở đây
 KIN = {"viec": "Có việc vừa xong", "bam": "Có việc đang chờ {} bấm", "nhac": "Tới giờ một lời nhắc", "tra_loi": "Zero đã trả lời"}
 DOI_XEM = 9.0  # giây chờ xem người dùng còn ở trang không; trang đang mở trước mặt hỏi máy chủ 4 giây một lần
 THU_LAI = (0, 5, 60)  # mạng chập chờn hay hãng đẩy bận: đợi chừng này giây rồi gửi lại
@@ -75,14 +88,22 @@ def goi_kin(chu: bytes, p256dh: str, auth: str) -> bytes:
     may, tam, muoi = _giai64(p256dh), ec.generate_private_key(ec.SECP256R1()), os.urandom(16)
     chung = tam.exchange(ec.ECDH(), ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(), may))
     ikm = _hkdf(_giai64(auth), chung, b"WebPush: info\0" + may + _diem(tam), 32)
-    kin = AESGCM(_hkdf(muoi, ikm, b"Content-Encoding: aes128gcm\0", 16)).encrypt(_hkdf(muoi, ikm, b"Content-Encoding: nonce\0", 12), chu + b"\x02", None)
+    kin = AESGCM(_hkdf(muoi, ikm, b"Content-Encoding: aes128gcm\0", 16)).encrypt(
+        _hkdf(muoi, ikm, b"Content-Encoding: nonce\0", 12), chu + b"\x02", None
+    )
     return muoi + (4096).to_bytes(4, "big") + bytes([65]) + _diem(tam) + kin
 
 
 def _the_vapid(dich: str) -> str:
     """Giấy Zero trình cho hãng đẩy: tôi là người đã đăng ký thiết bị này."""
     rieng, u = _khoa_rieng(), urlparse(dich)
-    than = ".".join(_b64(json.dumps(x, separators=(",", ":")).encode()) for x in ({"typ": "JWT", "alg": "ES256"}, {"aud": f"{u.scheme}://{u.netloc}", "exp": int(time.time()) + 12 * 3600, "sub": "mailto:zero@example.com"}))
+    than = ".".join(
+        _b64(json.dumps(x, separators=(",", ":")).encode())
+        for x in (
+            {"typ": "JWT", "alg": "ES256"},
+            {"aud": f"{u.scheme}://{u.netloc}", "exp": int(time.time()) + 12 * 3600, "sub": "mailto:zero@example.com"},
+        )
+    )
     r, s = decode_dss_signature(rieng.sign(than.encode(), ec.ECDSA(hashes.SHA256())))
     return f"vapid t={than}.{_b64(r.to_bytes(32, 'big') + s.to_bytes(32, 'big'))}, k={_b64(_diem(rieng))}"
 
@@ -96,8 +117,17 @@ async def _gui_mot(t: dict, tin: dict) -> str:
         await asyncio.sleep(doi)
         try:
             async with goi_web.khach(timeout=15) as c:
-                r = await c.post(t["dich"], content=than, headers={"Authorization": _the_vapid(t["dich"]), "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream",
-                                                                 "TTL": "86400", "Urgency": "high"})
+                r = await c.post(
+                    t["dich"],
+                    content=than,
+                    headers={
+                        "Authorization": _the_vapid(t["dich"]),
+                        "Content-Encoding": "aes128gcm",
+                        "Content-Type": "application/octet-stream",
+                        "TTL": "86400",
+                        "Urgency": "high",
+                    },
+                )
             if r.status_code in (404, 410):
                 kho.ghi("", "DELETE FROM thiet_bi_day WHERE ma=?", t["ma"])
                 return "Thiết bị này đã tắt thông báo. Bật lại ở đây là dùng tiếp được."
@@ -120,7 +150,11 @@ def _thiet_bi(nguoi: str, loai: str = "") -> list[dict]:
 
 def _tin(t: dict, loai: str, tieu_de: str, chu: str, di: str, bo_nao: str, nhan: str) -> dict:
     """`nhan` giống nhau thì tin sau thay tin trước trên màn khoá, không xếp chồng."""
-    kin = {"tieu_de": "Zero", "chu": KIN[loai].format(anh(t["nguoi"]))} if t["kin"] else {"tieu_de": tieu_de[:120], "chu": " ".join(re.sub(r"[*_`#>|]+|\[([^\]]*)\]\([^)]*\)", r"\1", chu).split())[:220]}
+    kin = (
+        {"tieu_de": "Zero", "chu": KIN[loai].format(anh(t["nguoi"]))}
+        if t["kin"]
+        else {"tieu_de": tieu_de[:120], "chu": " ".join(re.sub(r"[*_`#>|]+|\[([^\]]*)\]\([^)]*\)", r"\1", chu).split())[:220]}
+    )
     return {**kin, "di": di, "nao": bo_nao, "nhan": nhan, "giu": loai in ("bam", "nhac")}
 
 
@@ -152,14 +186,30 @@ def _mo_viec(viec) -> None:
         t = _vong.create_task(viec)
         _nen.add(t)
         t.add_done_callback(_nen.discard)
+
     _vong.call_soon_threadsafe(lam)
 
 
 def bao_moi(bo_nao: str, dong: dict) -> None:
     """Chuông vừa có dòng mới."""
-    di = f"#/tro-chuyen/{dong['hoi_thoai']}" + (f"/{dong['tin']}" if dong["tin"] else "") if dong["hoi_thoai"] else "#/" + ("/".join(dong["viec"].split("/")[:2]) if "/" in dong["viec"] else f"viec/{dong['viec']}")
+    di = (
+        f"#/tro-chuyen/{dong['hoi_thoai']}" + (f"/{dong['tin']}" if dong["tin"] else "")
+        if dong["hoi_thoai"]
+        else "#/" + ("/".join(dong["viec"].split("/")[:2]) if "/" in dong["viec"] else f"viec/{dong['viec']}")
+    )
     loai, luc = CUA_CHUONG[dong["loai"]], time.monotonic()
-    _mo_viec(_day(dong["nguoi"], loai, dong["tieu_de"], dong["chu"], di, bo_nao, dong["the"] or dong["tin"] or dong["ma"], luc if loai == "viec" else None))
+    _mo_viec(
+        _day(
+            dong["nguoi"],
+            loai,
+            dong["tieu_de"],
+            dong["chu"],
+            di,
+            bo_nao,
+            dong["the"] or dong["tin"] or dong["ma"],
+            luc if loai == "viec" else None,
+        )
+    )
 
 
 def _cho(l) -> str:
@@ -185,19 +235,41 @@ def sau_luot(l, trang_thai: str) -> None:
 
 
 # ---------- đường web ----------
-TEN_MAY = [(r"iPhone", "iPhone"), (r"iPad", "iPad"), (r"Android", "Android"), (r"Windows", "Windows"), (r"Mac OS X", "Mac"), (r"Linux", "Linux")]
-TEN_TRINH_DUYET = [(r"Edg", "Edge"), (r"OPR", "Opera"), (r"SamsungBrowser", "Samsung Internet"), (r"coc_coc", "Cốc Cốc"), (r"Firefox|FxiOS", "Firefox"), (r"Chrome|CriOS", "Chrome"), (r"Safari", "Safari")]
+TEN_MAY = [
+    (r"iPhone", "iPhone"),
+    (r"iPad", "iPad"),
+    (r"Android", "Android"),
+    (r"Windows", "Windows"),
+    (r"Mac OS X", "Mac"),
+    (r"Linux", "Linux"),
+]
+TEN_TRINH_DUYET = [
+    (r"Edg", "Edge"),
+    (r"OPR", "Opera"),
+    (r"SamsungBrowser", "Samsung Internet"),
+    (r"coc_coc", "Cốc Cốc"),
+    (r"Firefox|FxiOS", "Firefox"),
+    (r"Chrome|CriOS", "Chrome"),
+    (r"Safari", "Safari"),
+]
 
 
 def ten_may(yc: Request) -> str:
-    """"Chrome trên Windows": đủ để người dùng nhận ra máy của mình."""
+    """ "Chrome trên Windows": đủ để người dùng nhận ra máy của mình."""
     ua = yc.headers.get("user-agent", "")
     may, td = (next((ten for mau, ten in ds if re.search(mau, ua)), "") for ds in (TEN_MAY, TEN_TRINH_DUYET))
     return f"{td or 'Trình duyệt'} trên {may}" if may else td or "Thiết bị lạ"
 
 
 def _ra(t: dict, phien: str) -> dict:
-    return {"ma": t["ma"], "ten": t["ten"], "loai": json.loads(t["loai"]), "kin": bool(t["kin"]), "loi": t["loi"], "may_nay": t["phien"] == phien}
+    return {
+        "ma": t["ma"],
+        "ten": t["ten"],
+        "loai": json.loads(t["loai"]),
+        "kin": bool(t["kin"]),
+        "loi": t["loi"],
+        "may_nay": t["phien"] == phien,
+    }
 
 
 def _phien(yc: Request) -> str:
@@ -224,7 +296,19 @@ def bat(yc: Request, dich: str = can(), p256dh: str = can(), auth: str = can(), 
         kho.sua("", "thiet_bi_day", cu["ma"], phien=_phien(yc), ten=ten_may(yc), p256dh=p256dh, auth=auth, loi="")
     elif not noi_lai:  # người khác đăng nhập trên cùng trình duyệt thì thiết bị là của người đó
         kho.ghi("", "DELETE FROM thiet_bi_day WHERE dich=? OR phien=?", dich, _phien(yc))
-        kho.them("", "thiet_bi_day", ma=kho.ma_moi(), nguoi=n["ma"], phien=_phien(yc), ten=ten_may(yc), dich=dich, p256dh=p256dh, auth=auth, loai=json.dumps(list(LOAI)), luc=kho.bay_gio())
+        kho.them(
+            "",
+            "thiet_bi_day",
+            ma=kho.ma_moi(),
+            nguoi=n["ma"],
+            phien=_phien(yc),
+            ten=ten_may(yc),
+            dich=dich,
+            p256dh=p256dh,
+            auth=auth,
+            loai=json.dumps(list(LOAI)),
+            luc=kho.bay_gio(),
+        )
     return xem(yc, n)
 
 

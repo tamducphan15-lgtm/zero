@@ -1,4 +1,5 @@
 """Một chỗ quyết công cụ nào chạy luôn, công cụ nào hỏi trước, công cụ nào không được."""
+
 import asyncio
 import json
 import re
@@ -7,28 +8,58 @@ from pathlib import Path
 from typing import NamedTuple
 from urllib.parse import urlparse
 
-from . import ban_goc, gan_harness, ket_noi, kho, kho_git, kho_ung_dung, khoa, lenh_xoa, luot, mang, nhat_ky, phep, sinh_tep, theo_lich, vong, xung_ho
+from . import (
+    ban_goc,
+    gan_harness,
+    ket_noi,
+    kho,
+    kho_git,
+    kho_ung_dung,
+    khoa,
+    lenh_xoa,
+    luot,
+    mang,
+    nhat_ky,
+    phep,
+    sinh_tep,
+    theo_lich,
+    vong,
+    xung_ho,
+)
 from .mang import bang_viec, nguoi_quen
 from .nguoi import co_may
 
 HOI_TRUOC = re.compile(r"\b(delete|remove|purge|destroy|pay|transfer|refund|charge|xoa|chi tien|chuyen tien|hoan tien)\b")
 CHI_DOC = re.compile(r"^(get|list|search|read|find|fetch|query|describe|count|lay|xem|tim|doc|liet ke|dem)\b")
-LAM_THAT = re.compile(r"\b(send|create|update|post|publish|write|reply|forward|add|insert|edit|book|cancel|invite|"
-                      r"gui|dang|tao|sua|them|dat|huy|tra loi|moi)\b")
+LAM_THAT = re.compile(
+    r"\b(send|create|update|post|publish|write|reply|forward|add|insert|edit|book|cancel|invite|"
+    r"gui|dang|tao|sua|them|dat|huy|tra loi|moi)\b"
+)
 # Lệnh máy điều khiển cửa sổ hoặc gửi đi: lượt chạy thử không được làm, việc theo lịch thì hiện thẻ, vì lúc đó không ai đang ra lệnh.
 # Cờ -d, -F chỉ là gửi đi khi đứng sau curl hay gh: `[ -f tệp ]`, `cut -d ,` là lệnh xem
-_LOAI_LENH = (("điều khiển một cửa sổ trên máy", r"uiautomation|pyautogui|pywinauto|sendkeys|win32gui"), ("điều khiển trình duyệt", r"playwright"), ("mở một chương trình trên máy", r"\bstart\b"),
-              ("gửi dữ liệu ra ngoài máy", r"smtplib|websocket|\bgit push\b|(?:-X|--request|-Method)\s*\W?(?:POST|PUT|PATCH|DELETE)|\.(?:post|put|patch|delete)\(|"
-                                          r"\s--data\S*\s|curl\b[\s\S]*\s(?-i:-d|-F)\s|\bgh\b[\s\S]*\s(?:-d|-F)\s"))
+_LOAI_LENH = (
+    ("điều khiển một cửa sổ trên máy", r"uiautomation|pyautogui|pywinauto|sendkeys|win32gui"),
+    ("điều khiển trình duyệt", r"playwright"),
+    ("mở một chương trình trên máy", r"\bstart\b"),
+    (
+        "gửi dữ liệu ra ngoài máy",
+        r"smtplib|websocket|\bgit push\b|(?:-X|--request|-Method)\s*\W?(?:POST|PUT|PATCH|DELETE)|\.(?:post|put|patch|delete)\(|"
+        r"\s--data\S*\s|curl\b[\s\S]*\s(?-i:-d|-F)\s|\bgh\b[\s\S]*\s(?:-d|-F)\s",
+    ),
+)
 LENH_LAM_THAT = re.compile("|".join(m for _, m in _LOAI_LENH), re.I)
 # Chỉ xem: mọi đoạn của lệnh đều bắt đầu bằng một tên ở đây, không cái nào tự chạy được chương trình khác
-_CHI_XEM = re.compile(r"(?:(?:if|then|else|elif|do|while|until|!)\s+)*(?:(?:cd|ls|dir|cat|head|tail|wc|grep|pwd|echo|printf|stat|du|df|date|basename|dirname|test|\[\[?|cut|tr|uniq|sort|diff|cmp|true|false)(?:\s.*)?|"
-                      r"for \w+ in\s.*|then|else|do|fi|done)")
+_CHI_XEM = re.compile(
+    r"(?:(?:if|then|else|elif|do|while|until|!)\s+)*(?:(?:cd|ls|dir|cat|head|tail|wc|grep|pwd|echo|printf|stat|du|df|date|basename|dirname|test|\[\[?|cut|tr|uniq|sort|diff|cmp|true|false)(?:\s.*)?|"
+    r"for \w+ in\s.*|then|else|do|fi|done)"
+)
 # Việc ở mức Chỉ đọc: công cụ của Zero chỉ được dùng những cái không ghi gì, và những cái nói chuyện với người hay với chính lượt này. Công cụ mới không có tên ở đây thì bị chặn, trừ khi tên nói rõ là đọc
 DOC_DUOC = {"hoi_quyen", "hoi_lai", "doc_youtube", "noi_ung_dung"}
 CAM_GHI = "Việc này ở mức Chỉ đọc nên thao tác đó bị chặn, CHƯA làm gì. Đừng tìm đường khác. Trong câu trả lời nói rõ phần nào chưa làm được vì việc này chỉ được đọc, và để sẵn nội dung cho người dùng tự quyết."
 _MUC = ("doc", "de_xuat", "toan_quyen")
-_XOA = re.compile(r"(?:^|[\s;&|(`\"'])(?:rm|rmdir|rd|del|erase|unlink|shred|remove-item|ri|format)\s|rmtree\(|os\.remove\(|\.unlink\(|\s-delete\b", re.I)
+_XOA = re.compile(
+    r"(?:^|[\s;&|(`\"'])(?:rm|rmdir|rd|del|erase|unlink|shred|remove-item|ri|format)\s|rmtree\(|os\.remove\(|\.unlink\(|\s-delete\b", re.I
+)
 
 
 def tach_tu(ten: str) -> str:
@@ -36,14 +67,65 @@ def tach_tu(ten: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", kho.bo_dau(re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", ten))).strip()
 
 
-_LAM = {"send": "Gửi", "reply": "Trả lời", "forward": "Chuyển tiếp", "search": "Tìm", "find": "Tìm", "query": "Tìm", "list": "Xem các", "get": "Xem", "read": "Đọc", "fetch": "Xem", "create": "Tạo", "add": "Thêm", "insert": "Thêm",
-        "update": "Sửa", "edit": "Sửa", "modify": "Sửa", "delete": "Xoá", "remove": "Xoá", "move": "Dời", "copy": "Chép", "share": "Chia sẻ", "download": "Tải", "upload": "Đưa lên", "count": "Đếm", "cancel": "Huỷ"}
-_VAT_VIET = {"email": "thư", "mail": "thư", "message": "tin nhắn", "thread": "chuỗi thư", "draft": "thư nháp", "inbox": "hộp thư", "event": "lịch hẹn", "calendar": "lịch", "file": "tệp", "folder": "thư mục", "contact": "liên hệ", "task": "việc", "reminder": "lời nhắc",
-             "order": "đơn hàng", "customer": "khách", "product": "sản phẩm", "invoice": "hoá đơn", "label": "nhãn", "sheet": "trang tính", "spreadsheet": "bảng tính", "document": "tài liệu", "doc": "tài liệu", "comment": "bình luận", "note": "ghi chú", "page": "trang", "database": "bảng dữ liệu"}
+_LAM = {
+    "send": "Gửi",
+    "reply": "Trả lời",
+    "forward": "Chuyển tiếp",
+    "search": "Tìm",
+    "find": "Tìm",
+    "query": "Tìm",
+    "list": "Xem các",
+    "get": "Xem",
+    "read": "Đọc",
+    "fetch": "Xem",
+    "create": "Tạo",
+    "add": "Thêm",
+    "insert": "Thêm",
+    "update": "Sửa",
+    "edit": "Sửa",
+    "modify": "Sửa",
+    "delete": "Xoá",
+    "remove": "Xoá",
+    "move": "Dời",
+    "copy": "Chép",
+    "share": "Chia sẻ",
+    "download": "Tải",
+    "upload": "Đưa lên",
+    "count": "Đếm",
+    "cancel": "Huỷ",
+}
+_VAT_VIET = {
+    "email": "thư",
+    "mail": "thư",
+    "message": "tin nhắn",
+    "thread": "chuỗi thư",
+    "draft": "thư nháp",
+    "inbox": "hộp thư",
+    "event": "lịch hẹn",
+    "calendar": "lịch",
+    "file": "tệp",
+    "folder": "thư mục",
+    "contact": "liên hệ",
+    "task": "việc",
+    "reminder": "lời nhắc",
+    "order": "đơn hàng",
+    "customer": "khách",
+    "product": "sản phẩm",
+    "invoice": "hoá đơn",
+    "label": "nhãn",
+    "sheet": "trang tính",
+    "spreadsheet": "bảng tính",
+    "document": "tài liệu",
+    "doc": "tài liệu",
+    "comment": "bình luận",
+    "note": "ghi chú",
+    "page": "trang",
+    "database": "bảng dữ liệu",
+}
 
 
 def _ten_viet(tu: str) -> str:
-    """"send email" thành "Gửi thư". Chỉ khi hiểu trọn cả tên; có một chữ lạ thì trống, kẻo gọi sai việc."""
+    """ "send email" thành "Gửi thư". Chỉ khi hiểu trọn cả tên; có một chữ lạ thì trống, kẻo gọi sai việc."""
     lam, *vat = tu.split() or [""]
     if lam not in _LAM and len(vat) == 2:  # "gmail send email": hãng ghi tên mình ở đầu
         lam, *vat = vat
@@ -86,7 +168,11 @@ def lam_that(ten: str, mo_ta: str = "") -> bool:
 def chi_xem(lenh: str) -> bool:
     """Lệnh máy chỉ xem thư mục, đọc tệp. Có ghi ra tệp, có lệnh lồng trong lệnh hay có tên lạ thì không chắc, coi như không phải."""
     lenh = re.sub(r"\d?>\s*(?:&\d|/dev/null)", " ", lenh)
-    return bool(lenh.strip()) and not re.search(r"[<>`]|\$\(", lenh) and all(_CHI_XEM.fullmatch(d.strip()) for d in re.split(r"[;|&\n]+", lenh) if d.strip())
+    return (
+        bool(lenh.strip())
+        and not re.search(r"[<>`]|\$\(", lenh)
+        and all(_CHI_XEM.fullmatch(d.strip()) for d in re.split(r"[;|&\n]+", lenh) if d.strip())
+    )
 
 
 def lenh_lam_that(lenh: str, cwd: Path) -> str:
@@ -103,25 +189,42 @@ def lenh_lam_that(lenh: str, cwd: Path) -> str:
 
 
 # Hai luật dưới chỉ để trả lời "làm lại bước này có thành hai lần không", không dùng lúc xin phép
-_LENH_DOC = re.compile(r"git (?:status|log|diff|show|blame|remote -v|rev-parse)(?:\s.*)?|find\s(?!.*\s-(?:delete|exec|execdir|ok|okdir|fprint\w*|fls)\b).*|jq\s.*|rg\s.*|sed -n\s(?!.*(?:\s-\w*i|\bw\s)).*|"
-                       r"(?:get-content|get-childitem|select-string|get-item|gc|gci)\s.*|python3? -c [\"']print\([\d\s+*/().,%-]*\)[\"']", re.I)
+_LENH_DOC = re.compile(
+    r"git (?:status|log|diff|show|blame|remote -v|rev-parse)(?:\s.*)?|find\s(?!.*\s-(?:delete|exec|execdir|ok|okdir|fprint\w*|fls)\b).*|jq\s.*|rg\s.*|sed -n\s(?!.*(?:\s-\w*i|\bw\s)).*|"
+    r"(?:get-content|get-childitem|select-string|get-item|gc|gci)\s.*|python3? -c [\"']print\([\d\s+*/().,%-]*\)[\"']",
+    re.I,
+)
 _LENH_GHI = re.compile(r"\bsort\b.*\s(?:-\w*o|--output)\b|\buniq\s+(?:-\S+\s+)*[^-\s|;&]\S*\s+[^-\s|;&]")
 _TU_DOC = frozenset("get list search read find fetch query describe count lookup view show retrieve lay xem tim doc dem".split())
-_TU_DOI = frozenset("""replace archive run execute exec submit share upload merge start stop pause resume confirm place make trash respond click set move copy approve reject assign close open enable disable mark apply import sync upsert
-    save checkout buy fill launch deploy trigger""".split())
+_TU_DOI = frozenset(
+    """replace archive run execute exec submit share upload merge start stop pause resume confirm place make trash respond click set move copy approve reject assign close open enable disable mark apply import sync upsert
+    save checkout buy fill launch deploy trigger""".split()
+)
 
 
 def lenh_chi_doc(lenh: str) -> bool:
     if _LENH_GHI.search(lenh):
         return False
     lenh = re.sub(r"\d?>\s*(?:&\d|/dev/null)", " ", lenh)
-    return chi_xem(lenh) or bool(lenh.strip()) and not re.search(r"[<>`]|\$\(", lenh) and all(_CHI_XEM.fullmatch(d.strip()) or _LENH_DOC.fullmatch(d.strip()) for d in re.split(r"[;|&\n]+", lenh) if d.strip())
+    return (
+        chi_xem(lenh)
+        or bool(lenh.strip())
+        and not re.search(r"[<>`]|\$\(", lenh)
+        and all(_CHI_XEM.fullmatch(d.strip()) or _LENH_DOC.fullmatch(d.strip()) for d in re.split(r"[;|&\n]+", lenh) if d.strip())
+    )
 
 
 def _ten_chi_doc(ten: str) -> bool:
     """`notion-search`, `GMAIL_FETCH_EMAILS` là đọc dù tên hãng đứng trước. Có thêm một chữ làm đổi thứ gì (`find_and_update`) hay chỉ trơ một chữ query thì không chắc."""
     tu = tach_tu(ten).split()
-    return bool(_TU_DOC & set(tu[:3])) and tu != ["query"] and "sql" not in tu and not _TU_DOI & set(tu) and not LAM_THAT.search(" ".join(tu)) and not HOI_TRUOC.search(" ".join(tu))
+    return (
+        bool(_TU_DOC & set(tu[:3]))
+        and tu != ["query"]
+        and "sql" not in tu
+        and not _TU_DOI & set(tu)
+        and not LAM_THAT.search(" ".join(tu))
+        and not HOI_TRUOC.search(" ".join(tu))
+    )
 
 
 # ---------- ứng dụng: nấc nào thì làm được tới đâu ----------
@@ -134,16 +237,28 @@ class Nac(NamedTuple):
 
 
 NAC = {
-    "xem": Nac("Chỉ đọc", chan=True, dan="đang ở mức Chỉ đọc. Chỉ gọi việc tra cứu; tạo, sửa, gửi, xoá đều bị chặn. Được nhờ làm thì nói thẳng là chưa làm được vì mức này, Chủ hay Quản lý đổi được ở trang Ứng dụng."),
-    "hoi": Nac("Đề xuất", hoi=True, dan="đang ở mức Đề xuất. Việc làm đổi thứ gì thì cứ gọi thẳng, trang tự hiện thẻ cho người dùng bấm, không gọi `xin_phep` trước."),
+    "xem": Nac(
+        "Chỉ đọc",
+        chan=True,
+        dan="đang ở mức Chỉ đọc. Chỉ gọi việc tra cứu; tạo, sửa, gửi, xoá đều bị chặn. Được nhờ làm thì nói thẳng là chưa làm được vì mức này, Chủ hay Quản lý đổi được ở trang Ứng dụng.",
+    ),
+    "hoi": Nac(
+        "Đề xuất",
+        hoi=True,
+        dan="đang ở mức Đề xuất. Việc làm đổi thứ gì thì cứ gọi thẳng, trang tự hiện thẻ cho người dùng bấm, không gọi `xin_phep` trước.",
+    ),
     "lam": Nac("Toàn quyền"),
 }
 _TINH = re.compile(r"^(?:tinh|calc|calculate|suggest|preview|validate)\b")
 # Mất hẳn hay mất tiền: lần nào cũng hỏi, trừ khi Quản lý tự gạt ở trang Ứng dụng
-_NANG = re.compile(r"\b(delete|remove|purge|destroy|erase|wipe|clear|empty|truncate|drop|pay|payouts?|transfer|refund|charge|wire|withdraw(?:al)?|disburse|remit|top ?up|"
-                   r"xoa|don sach|chi tien|tra tien|chuyen tien|chuyen khoan|thanh toan|hoan tien|rut tien|lay tien|nap tien|giai ngan)\b")
+_NANG = re.compile(
+    r"\b(delete|remove|purge|destroy|erase|wipe|clear|empty|truncate|drop|pay|payouts?|transfer|refund|charge|wire|withdraw(?:al)?|disburse|remit|top ?up|"
+    r"xoa|don sach|chi tien|tra tien|chuyen tien|chuyen khoan|thanh toan|hoan tien|rut tien|lay tien|nap tien|giai ngan)\b"
+)
 _MO_DOI = re.compile(LAM_THAT.pattern + "|" + _NANG.pattern)
-_MO_DOI_VIET = re.compile(r"(gửi|đăng|tạo|sửa|thêm|đặt|huỷ|hủy|trả lời|trả tiền|mời|xoá|xóa|dọn|chuyển|thanh toán|rút|nạp|hoàn|cập nhật|ghi|đổi|lưu)\b")
+_MO_DOI_VIET = re.compile(
+    r"(gửi|đăng|tạo|sửa|thêm|đặt|huỷ|hủy|trả lời|trả tiền|mời|xoá|xóa|dọn|chuyển|thanh toán|rút|nạp|hoàn|cập nhật|ghi|đổi|lưu)\b"
+)
 
 
 def _mo_ta_doi(mo_ta: str) -> bool:
@@ -153,10 +268,14 @@ def _mo_ta_doi(mo_ta: str) -> bool:
 
 
 # Đứng đầu tên mới là động từ làm đổi; ở giữa thì có khi là danh từ, như `xem_doi_tac`
-_DAU_DOI = frozenset("""void ship chot nhap xuat doi cap ghi luu gop tach khoa mo dong bat tat dung sms tweet kill bulk blast mail email call notify rename pin unpin mute block unblock follow unfollow subscribe unsubscribe register
-    unregister grant revoke rotate restore rollback migrate schedule assign link unlink attach detach lock unlock lend borrow order purchase sell sign""".split())
-_HANG = frozenset("""gmail google googlecalendar googledrive googlesheets googledocs googletasks googleslides googlemail notion slack trello github gitlab outlook microsoft teams onedrive facebook meta instagram whatsapp messenger linkedin
-    youtube tiktok shopify haravan sapo kiotviet pancake woocommerce hubspot getfly airtable asana clickup jira linear figma canva dropbox zoom calendly sepay casso vietqr ghn ghtk base zalo telegram zapier composio stripe paypal""".split())
+_DAU_DOI = frozenset(
+    """void ship chot nhap xuat doi cap ghi luu gop tach khoa mo dong bat tat dung sms tweet kill bulk blast mail email call notify rename pin unpin mute block unblock follow unfollow subscribe unsubscribe register
+    unregister grant revoke rotate restore rollback migrate schedule assign link unlink attach detach lock unlock lend borrow order purchase sell sign""".split()
+)
+_HANG = frozenset(
+    """gmail google googlecalendar googledrive googlesheets googledocs googletasks googleslides googlemail notion slack trello github gitlab outlook microsoft teams onedrive facebook meta instagram whatsapp messenger linkedin
+    youtube tiktok shopify haravan sapo kiotviet pancake woocommerce hubspot getfly airtable asana clickup jira linear figma canva dropbox zoom calendly sepay casso vietqr ghn ghtk base zalo telegram zapier composio stripe paypal""".split()
+)
 
 
 def _bo_ten_hang(tu: list[str], ung_dung: str) -> list[str]:
@@ -169,7 +288,14 @@ def _bo_ten_hang(tu: list[str], ung_dung: str) -> list[str]:
 
 def _mo_dau_xem(tu: list[str]) -> bool:
     """Chữ đầu tiên là động từ xem. "lấy tiền về" thì không phải xem. Google hay viết ngược: `events_list`, danh từ số nhiều rồi mới tới động từ."""
-    return tu[0] in _TU_DOC and tu[:2] not in (["lay", "tien"], ["lay", "lai"]) or tu[:2] == ["liet", "ke"] or len(tu) == 2 and tu[1] in ("list", "get", "search", "read") and bool(re.fullmatch(r"[a-z]{2,}[^s]s", tu[0]))
+    return (
+        tu[0] in _TU_DOC
+        and tu[:2] not in (["lay", "tien"], ["lay", "lai"])
+        or tu[:2] == ["liet", "ke"]
+        or len(tu) == 2
+        and tu[1] in ("list", "get", "search", "read")
+        and bool(re.fullmatch(r"[a-z]{2,}[^s]s", tu[0]))
+    )
 
 
 def nang(ten: str, mo_ta: str, chi_doc: bool | None, pha_huy: bool | None, ung_dung: str = "") -> bool:
@@ -189,7 +315,14 @@ def chac_xem(ten: str, mo_ta: str, chi_doc: bool | None, pha_huy: bool | None, u
     doi = bool(_TU_DOI & set(tu) or LAM_THAT.search(chu) or _NANG.search(chu))
     if chi_doc:
         return not doi and tu[0] not in _DAU_DOI or _mo_dau_xem(tu) and not hai_viec
-    return (_mo_dau_xem(tu) or bool(_TINH.match(chu))) and not doi and not hai_viec and tu != ["query"] and "sql" not in tu and not _mo_ta_doi(mo_ta)
+    return (
+        (_mo_dau_xem(tu) or bool(_TINH.match(chu)))
+        and not doi
+        and not hai_viec
+        and tu != ["query"]
+        and "sql" not in tu
+        and not _mo_ta_doi(mo_ta)
+    )
 
 
 def lam_doi(muc: str, ten: str, mo_ta: str, xem: bool) -> bool:
@@ -245,7 +378,11 @@ def bo_hoi(bo_nao: str, nguoi: dict, the: dict) -> dict:
 def goi_thang(bo_nao: str, nguoi: dict | None, h: dict, c: dict) -> str:
     """Zero tự gọi việc này thay người, không qua model và không ai bấm thẻ (canh ứng dụng, có tin thì gọi, xem lịch ngoài). Trống là được, không thì vì sao không, cho người đọc."""
     kq = xet(ket_noi.viec_cua(h, c), bool(nguoi) and ket_noi.duoc_dung(bo_nao, h, nguoi))
-    return {"chay": "", "the": "Việc này phải có người bấm Đồng ý nên Zero không tự gọi được.", "chi_xem": f"{h['ten']} đang ở mức Chỉ đọc nên Zero không tự gọi việc này."}.get(kq, f"{h['ten']} không mở cho người đặt việc này.")
+    return {
+        "chay": "",
+        "the": "Việc này phải có người bấm Đồng ý nên Zero không tự gọi được.",
+        "chi_xem": f"{h['ten']} đang ở mức Chỉ đọc nên Zero không tự gọi việc này.",
+    }.get(kq, f"{h['ten']} không mở cho người đặt việc này.")
 
 
 async def xin_cua(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | None = None) -> tuple[str, dict]:
@@ -301,6 +438,7 @@ def co_hau_qua(bo_nao: str, b: dict) -> bool:
 def _ket_qua_cua(l: "luot.Luot", duong: str) -> bool:
     """Bản đủ của kết quả dài mà chính lượt này vừa nhận."""
     from . import vong
+
     tep = kho.that(l.cwd / duong)
     return tep.parent == vong.cho_kq(l.bo_nao).resolve() and tep.name.startswith(f"{l.ma}-")
 
@@ -322,10 +460,22 @@ def zero_ghi(ten: str, a: dict) -> bool:
 
 def _ten_nguoi(l: "luot.Luot", ung: str, nhan: dict[str, str]) -> dict[str, str]:
     """Tên của nơi nhận: đã có trong sổ người quen, không thì trong những gì cuộc này vừa tra."""
-    co = {k: m["ten"] for k, hien in nhan.items() if hien != "?" and (m := nguoi_quen.mot(l.bo_nao, l.goc.nguoi["ma"], ung, k, hien))["hien"]}
+    co = {
+        k: m["ten"] for k, hien in nhan.items() if hien != "?" and (m := nguoi_quen.mot(l.bo_nao, l.goc.nguoi["ma"], ung, k, hien))["hien"]
+    }
     if len(co) == len(nhan):
         return co
-    cac = [str(b.get("ket_qua") or "") for h in kho.doc(l.bo_nao, "SELECT cac_buoc FROM tin WHERE hoi_thoai=? AND vai='zero' ORDER BY so DESC LIMIT 20", l.goc.hoi_thoai) for b in json.loads(h["cac_buoc"])] if l.goc.hoi_thoai else []
+    cac = (
+        [
+            str(b.get("ket_qua") or "")
+            for h in kho.doc(
+                l.bo_nao, "SELECT cac_buoc FROM tin WHERE hoi_thoai=? AND vai='zero' ORDER BY so DESC LIMIT 20", l.goc.hoi_thoai
+            )
+            for b in json.loads(h["cac_buoc"])
+        ]
+        if l.goc.hoi_thoai
+        else []
+    )
     x = l
     while x:
         cac += [x.du.get(m) or str(b.get("ket_qua") or "") for m, b in x.buoc.items()]
@@ -340,6 +490,7 @@ def _cho_cua_luot(l: "luot.Luot") -> list[Path]:
 
 def cho_kin(l: "luot.Luot", p: Path) -> bool:
     from .mang import thu_muc  # nó cần tệp này
+
     p = kho.that(p)
     return (kho.cua_zero(p) or p == thu_muc.goc_tai_lieu()) and not any(p.is_relative_to(c) for c in _cho_cua_luot(l))
 
@@ -348,13 +499,27 @@ def cac_cho_kin(l: "luot.Luot") -> list[str]:
     """Như `cho_kin`, viết thành mẫu đường dẫn tính từ thư mục dữ liệu, cho luật quyền của Claude Code."""
     khac = [h["ma"] for h in kho.doc("", "SELECT ma FROM bo_nao WHERE ma<>?", l.bo_nao)]
     nha = [f"tro-ly/{p.name}/**" for p in (kho.goc / "tro-ly").glob("*") if kho.that(p) != kho.that(l.nha)]
-    nha += [f"{re.sub(r'[^\w/: .-]', '?', v.as_posix())}/**" for v in kho.viec_that() if v != kho.viec(l.nha)]  # tên do người đặt có khi mang dấu mà luật hiểu là mẫu
-    return ["bo_nao/**", "du-phong/**", "sao_luu/**", "phien-claude/**", "cong-cu/**", "he_thong.db*", "khoa.bin", "zero.log", *nha, *(f"tam/kq/{b}/**" for b in khac)]
+    nha += [
+        f"{re.sub(r'[^\w/: .-]', '?', v.as_posix())}/**" for v in kho.viec_that() if v != kho.viec(l.nha)
+    ]  # tên do người đặt có khi mang dấu mà luật hiểu là mẫu
+    return [
+        "bo_nao/**",
+        "du-phong/**",
+        "sao_luu/**",
+        "phien-claude/**",
+        "cong-cu/**",
+        "he_thong.db*",
+        "khoa.bin",
+        "zero.log",
+        *nha,
+        *(f"tam/kq/{b}/**" for b in khac),
+    ]
 
 
 def _lenh_vao_cho_kin(l: "luot.Luot", lenh: str) -> bool:
     """Lệnh nhắc tới chỗ kín, dù viết xuôi, viết ngược dấu gạch, viết kiểu Git Bash hay đi lùi từ cây mã nằm trong thư mục dữ liệu."""
     from .mang import thu_muc  # nó cần tệp này
+
     chu = re.sub(r"[\\/]+", "/", re.sub(r"\\(?=\s)", "", lenh))  # Git Bash viết dấu cách trong tên là "\ "
     cac = [p.as_posix() for p in (*kho.viec_that(), thu_muc.goc_tai_lieu(), kho.that(kho.goc))]
     for g in cac:  # viết hoa viết thường kiểu nào cũng trả về đúng tên trên đĩa: Mac và Linux so đường dẫn theo từng chữ
@@ -369,6 +534,7 @@ async def hoi_quyen(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | Non
 
 def _so_chua_co_nguon(l: "luot.Luot", vao: dict, buoc: str | None) -> list[str]:
     from . import kiem  # nó cần tệp này
+
     try:
         return kiem.so_trong_thu(l, vao, buoc)
     except Exception:
@@ -380,7 +546,9 @@ def _cam_san(l: "luot.Luot", cong_cu: str, tham_so: dict) -> str:
     """Điều cấm xét được ngay, chưa cần biết công cụ thuộc ứng dụng nào. Trống là không cấm."""
     if muc(l) == "doc" and cong_cu in ("Write", "Edit", "NotebookEdit", "Bash"):
         return CAM_GHI
-    if cong_cu in ("Write", "Edit") and kho.cua_nha(kho.that(l.cwd / str(tham_so.get("file_path")))) == "khoa":  # phiên code trỏ vào chính thư mục trợ lý
+    if (
+        cong_cu in ("Write", "Edit") and kho.cua_nha(kho.that(l.cwd / str(tham_so.get("file_path")))) == "khoa"
+    ):  # phiên code trỏ vào chính thư mục trợ lý
         return "Đây là phần của Zero trong thư mục trợ lý, lượt này không sửa được. Nói người dùng sửa ở trang Quy định."
     if cong_cu == "Bash" and _lenh_vao_cho_kin(l, str(tham_so.get("command", ""))):
         return "CHƯA chạy: lệnh này đọc vào chỗ Zero giữ dữ liệu của các trợ lý khác. Phiên code chỉ làm trong kho mã."
@@ -393,7 +561,13 @@ def _viec_cua_may(l: "luot.Luot", cong_cu: str, tham_so: dict) -> tuple["ket_noi
     gop = kho_git.vao_ban_chinh(lenh, l.cwd)
     that, luon_hoi = lenh_lam_that(lenh, l.cwd), gop or lenh_xoa.ngoai(lenh, l.cwd)
     v = ket_noi.Viec("", cong_cu, bool(luon_hoi), "", bool(that))
-    nhan = "Zero muốn gộp hay đẩy thẳng vào bản chính của kho mã" if gop else loi_xoa(luon_hoi) if luon_hoi else f"Zero muốn {that}: {tham_so.get('description') or 'lần này Zero không ghi rõ để làm gì, mở lệnh máy ra xem trước khi bấm'}"
+    nhan = (
+        "Zero muốn gộp hay đẩy thẳng vào bản chính của kho mã"
+        if gop
+        else loi_xoa(luon_hoi)
+        if luon_hoi
+        else f"Zero muốn {that}: {tham_so.get('description') or 'lần này Zero không ghi rõ để làm gì, mở lệnh máy ra xem trước khi bấm'}"
+    )
     return v, that, luon_hoi, nhan
 
 
@@ -420,14 +594,28 @@ async def _hoi(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | None) ->
         h, (v, that, luon_hoi, nhan) = None, _viec_cua_may(l, cong_cu, tham_so)
     else:
         return _tep_trong_nha(l, cong_cu, tham_so), tham_so, ""
-    canh = "chat" if not l.goc.lan else "lich_hoi" if muc(l) == "de_xuat" or theo_lich.lam_lai_sau_khi_gui(l.bo_nao, l.nha, l.goc.lan) else "lich_tu"
+    canh = (
+        "chat"
+        if not l.goc.lan
+        else "lich_hoi"
+        if muc(l) == "de_xuat" or theo_lich.lam_lai_sau_khi_gui(l.bo_nao, l.nha, l.goc.lan)
+        else "lich_tu"
+    )
     kq = xet(v, not h or ket_noi.luot_dung_duoc(l, h), muc(l), canh)
     if kq in CAM:
         return CAM[kq].format(ung_dung=v.ung_dung), tham_so, ""
-    can_the = kq == "the" or bool(that) and cong_cu == "Bash" and that in (_LOAI_LENH[0][0], _LOAI_LENH[-1][0]) and not re.search(r"\bgit push\b", tham_so.get("command", ""))  # điều khiển cửa sổ là nhắn được cho người ngoài mà không qua cổng. Đẩy nhánh riêng thì làm luôn, bản chính thì `gop` đã hỏi
+    can_the = (
+        kq == "the"
+        or bool(that)
+        and cong_cu == "Bash"
+        and that in (_LOAI_LENH[0][0], _LOAI_LENH[-1][0])
+        and not re.search(r"\bgit push\b", tham_so.get("command", ""))
+    )  # điều khiển cửa sổ là nhắn được cho người ngoài mà không qua cổng. Đẩy nhánh riêng thì làm luôn, bản chính thì `gop` đã hỏi
     canh_giu, ma, can_cu, nhan_ai, chua_ro = gan_harness.cua(l), "", "", {}, False
     ra_ngoai_ = cong_cu.startswith("mcp__") and (v.doi or v.hoi)
-    duyet = luot.dung_the(l, cong_cu, buoc) if can_the or cong_cu.startswith("mcp__") else None  # thẻ bấm muộn: người đã đọc và đồng ý đúng bản này
+    duyet = (
+        luot.dung_the(l, cong_cu, buoc) if can_the or cong_cu.startswith("mcp__") else None
+    )  # thẻ bấm muộn: người đã đọc và đồng ý đúng bản này
     if duyet is not None:
         tham_so, ts_that = duyet, ket_noi.mo_goi(cong_cu, duyet)[1]
     if ra_ngoai_:
@@ -437,27 +625,68 @@ async def _hoi(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | None) ->
         nhac = await asyncio.to_thread(nguoi_quen.nhac, l.bo_nao, l.goc.nguoi["ma"], ung, nhan_ai, ten_ai) if nhan_ai else ""
         la = []  # chưa nhờ gửi: người ở mức Toàn quyền cũng phải hỏi. Người trong nhà thì vẫn gửi luôn như đã dặn
         if not l.goc.lan and duyet is None:
-            la = [f"LƯU Ý: {x}" for x in phep.chua_nho_gui(ten_that, ts_that, [t["chu"] for t in kho.doc(l.bo_nao, "SELECT chu FROM tin WHERE hoi_thoai=? AND vai='nguoi'", l.goc.hoi_thoai)])]
+            la = [
+                f"LƯU Ý: {x}"
+                for x in phep.chua_nho_gui(
+                    ten_that,
+                    ts_that,
+                    [t["chu"] for t in kho.doc(l.bo_nao, "SELECT chu FROM tin WHERE hoi_thoai=? AND vai='nguoi'", l.goc.hoi_thoai)],
+                )
+            ]
         if duyet is None:
             nen_biet = [*nen_biet, *await asyncio.to_thread(_so_chua_co_nguon, l, ts_that, buoc)]
         tu_do = NAC[v.muc].ten == NAC["lam"].ten or v.noi
-        q = await asyncio.to_thread(canh_giu.xin, gan_harness.phien(l), l.ma, ma, ten_that, khoa.che(ts_that, l.bi_mat), kenh=kenh, ung_dung="toan_quyen" if tu_do else "de_xuat",
-                                    muc_cua=nguoi_quen.muc_cua(l.bo_nao, l.goc.nguoi["ma"], ung), luon_hoi=v.hoi or muc(l) == "de_xuat" or canh == "lich_hoi", nhac=nhac, **gan_harness.them(l), nen_biet=nen_biet, tu_y=bool(la))
+        q = await asyncio.to_thread(
+            canh_giu.xin,
+            gan_harness.phien(l),
+            l.ma,
+            ma,
+            ten_that,
+            khoa.che(ts_that, l.bi_mat),
+            kenh=kenh,
+            ung_dung="toan_quyen" if tu_do else "de_xuat",
+            muc_cua=nguoi_quen.muc_cua(l.bo_nao, l.goc.nguoi["ma"], ung),
+            luon_hoi=v.hoi or muc(l) == "de_xuat" or canh == "lich_hoi",
+            nhac=nhac,
+            **gan_harness.them(l),
+            nen_biet=nen_biet,
+            tu_y=bool(la),
+        )
         if q.kieu == "chan":
             return f"CHƯA làm: {q.ly}.", tham_so, ""
-        can_bam, can_cu, soan = q.kieu == "hoi", re.sub(r"\bbạn\b", xung_ho.anh(l.goc.nguoi), "\n".join([*la, q.ly])), json.dumps(ts_that, sort_keys=True)  # `soan`: người sửa lời trên thẻ thì tham số bị thay tại chỗ, nên giữ bản Zero soạn để so
+        can_bam, can_cu, soan = (
+            q.kieu == "hoi",
+            re.sub(r"\bbạn\b", xung_ho.anh(l.goc.nguoi), "\n".join([*la, q.ly])),
+            json.dumps(ts_that, sort_keys=True),
+        )  # `soan`: người sửa lời trên thẻ thì tham số bị thay tại chỗ, nên giữ bản Zero soạn để so
         can_the = can_bam
     if don := that and not can_the and bang_viec.don_dap(l):
-        can_the, nhan = True, f"Việc này đã gửi hay sửa {bang_viec.GUI_NHIEU} lần trong {bang_viec.GUI_TRONG // 60} phút. Có cho làm tiếp không? Lần kế tiếp: {nhan}"
+        can_the, nhan = (
+            True,
+            f"Việc này đã gửi hay sửa {bang_viec.GUI_NHIEU} lần trong {bang_viec.GUI_TRONG // 60} phút. Có cho làm tiếp không? Lần kế tiếp: {nhan}",
+        )
     if duyet is not None:
         cho, ly_do = True, ""
     elif can_the:
-        cho, ly_do = await luot.hien_the(l, nhan, cong_cu, tham_so, buoc, "luon_hoi" if h and v.nang else "", can_cu, {k: {"ung": ung, "hien": hien, "ten": ten_ai.get(k, "")} for k, hien in nhan_ai.items() if hien != "?"} if ra_ngoai_ else None, ma)
+        cho, ly_do = await luot.hien_the(
+            l,
+            nhan,
+            cong_cu,
+            tham_so,
+            buoc,
+            "luon_hoi" if h and v.nang else "",
+            can_cu,
+            {k: {"ung": ung, "hien": hien, "ten": ten_ai.get(k, "")} for k, hien in nhan_ai.items() if hien != "?"} if ra_ngoai_ else None,
+            ma,
+        )
         if cho and (cam := _chan(l.bo_nao, l.nguoi, ten_that)):  # đổi quyền trong lúc thẻ đang đợi bấm
             cho, ly_do = False, cam
     else:
         if ma and nhan_ai and canh == "chat" and len(nhan_ai) == 1:  # tự gửi thì nói ra, và để sẵn chỗ đổi ý
-            l.goc.ke("nguoi_quen", {**await asyncio.to_thread(nguoi_quen.mot, l.bo_nao, l.goc.nguoi["ma"], ung, *next(iter(nhan_ai.items()))), "tu_gui": True})
+            l.goc.ke(
+                "nguoi_quen",
+                {**await asyncio.to_thread(nguoi_quen.mot, l.bo_nao, l.goc.nguoi["ma"], ung, *next(iter(nhan_ai.items()))), "tu_gui": True},
+            )
         return "", tham_so, ma
     if ra_ngoai_ and can_bam and (cho or not luot.con_bam_muon(l, buoc)):
         q = await asyncio.to_thread(canh_giu.da_bam, ma, cho, khoa.che(ket_noi.mo_goi(cong_cu, tham_so)[1], l.bi_mat))
@@ -465,7 +694,15 @@ async def _hoi(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | None) ->
             return f"CHƯA làm: {q.ly}.", tham_so, ""
         if cho and not l.goc.lan:
             nhan_ai, _ = phep.nguoi_nhan(ten_that, ket_noi.mo_goi(cong_cu, tham_so)[1], kenh)  # người có khi vừa sửa địa chỉ trên thẻ
-            await asyncio.to_thread(nguoi_quen.da_gui, l.bo_nao, l.goc.nguoi["ma"], ung, nhan_ai, json.dumps(ket_noi.mo_goi(cong_cu, tham_so)[1], sort_keys=True) != soan, ten_ai)
+            await asyncio.to_thread(
+                nguoi_quen.da_gui,
+                l.bo_nao,
+                l.goc.nguoi["ma"],
+                ung,
+                nhan_ai,
+                json.dumps(ket_noi.mo_goi(cong_cu, tham_so)[1], sort_keys=True) != soan,
+                ten_ai,
+            )
     elif ra_ngoai_ and not can_bam and not cho:
         await asyncio.to_thread(canh_giu.ket_qua, ma, ly_do, loi=True)
     if cho and don:
@@ -478,19 +715,53 @@ async def _hoi(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | None) ->
 
 
 _NHAN = {
-    "Read": ("Đọc", "file_path"), "Write": ("Ghi", "file_path"), "Edit": ("Sửa", "file_path"), "NotebookEdit": ("Sửa", "notebook_path"),
-    "Bash": ("Chạy lệnh máy", "description"), "Glob": ("Tìm tệp", "pattern"), "Grep": ("Tìm trong các tệp", "pattern"),
-    "WebSearch": ("Tìm trên mạng", "query"), "WebFetch": ("Mở trang", "url"), "Task": ("Giao việc phụ", "description"),
-    "mcp__zero__tim_hoi_thoai_cu": ("Tìm trong hội thoại cũ", "tu_khoa"), "mcp__zero__dat_viec": ("Đặt việc theo lịch", "ten"),
-    "mcp__zero__xem_viec": ("Xem việc theo lịch", ""), "mcp__zero__sua_viec": ("Sửa việc theo lịch", "ten"), "mcp__zero__bo_viec": ("Bỏ một việc theo lịch", ""),
-    "mcp__zero__read_file": ("Đọc", "path"), "mcp__zero__list_files": ("Tìm tệp", "pattern"), "mcp__zero__search_files": ("Tìm trong các tệp", "pattern"), "mcp__zero__write_file": ("Ghi", "path"),
-    "mcp__zero__edit_file": ("Sửa", "path"), "mcp__zero__edit_sheet": ("Ghi bảng", "path"), "mcp__zero__write_doc": ("Ghi văn bản", "path"), "mcp__zero__move_file": ("Dời", "path"), "mcp__zero__copy_file": ("Chép", "path"), "mcp__zero__change_originals": ("Đổi tài liệu gốc", ""), "mcp__zero__delete_file": ("Xoá", "path"),
-    "mcp__zero__run": ("Tính toán", "description"), "mcp__zero__fetch_url": ("Mở trang", "url"), "mcp__zero__sent_log": ("Xem sổ đã gửi", "query"), "mcp__zero__old_versions": ("Tìm bản cũ", "name"), "mcp__zero__agent": ("Giao việc phụ", "description"),
+    "Read": ("Đọc", "file_path"),
+    "Write": ("Ghi", "file_path"),
+    "Edit": ("Sửa", "file_path"),
+    "NotebookEdit": ("Sửa", "notebook_path"),
+    "Bash": ("Chạy lệnh máy", "description"),
+    "Glob": ("Tìm tệp", "pattern"),
+    "Grep": ("Tìm trong các tệp", "pattern"),
+    "WebSearch": ("Tìm trên mạng", "query"),
+    "WebFetch": ("Mở trang", "url"),
+    "Task": ("Giao việc phụ", "description"),
+    "mcp__zero__tim_hoi_thoai_cu": ("Tìm trong hội thoại cũ", "tu_khoa"),
+    "mcp__zero__dat_viec": ("Đặt việc theo lịch", "ten"),
+    "mcp__zero__xem_viec": ("Xem việc theo lịch", ""),
+    "mcp__zero__sua_viec": ("Sửa việc theo lịch", "ten"),
+    "mcp__zero__bo_viec": ("Bỏ một việc theo lịch", ""),
+    "mcp__zero__read_file": ("Đọc", "path"),
+    "mcp__zero__list_files": ("Tìm tệp", "pattern"),
+    "mcp__zero__search_files": ("Tìm trong các tệp", "pattern"),
+    "mcp__zero__write_file": ("Ghi", "path"),
+    "mcp__zero__edit_file": ("Sửa", "path"),
+    "mcp__zero__edit_sheet": ("Ghi bảng", "path"),
+    "mcp__zero__write_doc": ("Ghi văn bản", "path"),
+    "mcp__zero__move_file": ("Dời", "path"),
+    "mcp__zero__copy_file": ("Chép", "path"),
+    "mcp__zero__change_originals": ("Đổi tài liệu gốc", ""),
+    "mcp__zero__delete_file": ("Xoá", "path"),
+    "mcp__zero__run": ("Tính toán", "description"),
+    "mcp__zero__fetch_url": ("Mở trang", "url"),
+    "mcp__zero__sent_log": ("Xem sổ đã gửi", "query"),
+    "mcp__zero__old_versions": ("Tìm bản cũ", "name"),
+    "mcp__zero__agent": ("Giao việc phụ", "description"),
 }
 BUOC_AN = {"ToolSearch", "TaskStop", "mcp__zero__hoi_quyen", "mcp__zero__hoi_lai"}
 
 
-_DUOI = {"xlsx": "Excel", "xls": "Excel", "docx": "Word", "pptx": "PowerPoint", "csv": "csv", "md": "ghi chú", "pdf": "PDF", "png": "ảnh", "jpg": "ảnh", "txt": "văn bản"}
+_DUOI = {
+    "xlsx": "Excel",
+    "xls": "Excel",
+    "docx": "Word",
+    "pptx": "PowerPoint",
+    "csv": "csv",
+    "md": "ghi chú",
+    "pdf": "PDF",
+    "png": "ảnh",
+    "jpg": "ảnh",
+    "txt": "văn bản",
+}
 
 
 def _tim_tep(mau: str) -> str:
@@ -503,13 +774,17 @@ def _tim_tep(mau: str) -> str:
         chu = ""  # mẫu bỏ trống chữ có dấu, như "đ?nh l??ng": đọc lên không thành tên
     if chu and "*" not in ten and duoi:
         return f"Tìm tệp {chu}.{duoi}"
-    return f"Tìm tệp{f' {loai}' if loai else ''} có tên \"{chu}\"" if chu else f"Xem các tệp {loai} đang có" if loai else "Xem danh sách tệp"
+    return f'Tìm tệp{f" {loai}" if loai else ""} có tên "{chu}"' if chu else f"Xem các tệp {loai} đang có" if loai else "Xem danh sách tệp"
 
 
 def _tim_chu(mau: str) -> str:
     """Mẫu tìm chữ như "(?i)bạc xỉu|bac xiu" thành lời: chỉ kể cách viết đầu tiên, còn dấu của máy thì thôi."""
     chu = re.sub(r"^\(\?\w+\)", "", mau).split("|")[0].strip().strip("()")
-    return f'Tìm "{chu[:60]}" trong các tệp' if re.search(r"\w", chu) and not re.search(r"[*?+()\[\]{}\\^$]|\.\B", chu) else "Tìm trong các tệp"
+    return (
+        f'Tìm "{chu[:60]}" trong các tệp'
+        if re.search(r"\w", chu) and not re.search(r"[*?+()\[\]{}\\^$]|\.\B", chu)
+        else "Tìm trong các tệp"
+    )
 
 
 _TEN_TEP = re.compile(r"[\"'/]([^\\/\"'`\n<>|:*?]{1,60}\.(?:xlsx|docx|pptx|csv|pdf|html))(?=\\?[\"'])", re.I)

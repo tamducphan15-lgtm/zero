@@ -1,4 +1,5 @@
 """Mảng việc nào đang có, tên gì, và cuộc trò chuyện thuộc mảng nào. Chỉ đọc đĩa và đọc sổ, không kéo theo lượt chat nên lịch hẹn giờ cũng dùng được."""
+
 import os
 from contextlib import suppress
 from pathlib import Path
@@ -29,7 +30,11 @@ def ten_cho(goc: Path) -> dict[str, str]:
 
 def cua(bo_nao: str, cuoc: str) -> str:
     """Mảng đã gán cho cuộc này, trống là chưa. Thư mục của nó có khi không còn, xem `ten`."""
-    h = kho.mot(bo_nao, "SELECT ifnull((SELECT mang FROM viec WHERE hoi_thoai=?1), (SELECT mang FROM cuoc WHERE ma=?1)) mang", cuoc) if cuoc else None
+    h = (
+        kho.mot(bo_nao, "SELECT ifnull((SELECT mang FROM viec WHERE hoi_thoai=?1), (SELECT mang FROM cuoc WHERE ma=?1)) mang", cuoc)
+        if cuoc
+        else None
+    )
     return h and h["mang"] or ""
 
 

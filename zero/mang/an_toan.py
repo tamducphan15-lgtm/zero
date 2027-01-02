@@ -1,13 +1,16 @@
 """Hai điều người dùng quyết về an toàn: có hỏi trước khi đổi tài liệu gốc không, và những trang web đã cho Zero đọc trong từng cuộc."""
+
 from fastapi import APIRouter, Depends
 
 from .. import kho, nhat_ky
 from ..duong import ai, bo, can, quan
 
-BANG = ["""
+BANG = [
+    """
     CREATE TABLE at_dat(khoa TEXT PRIMARY KEY, gia INTEGER NOT NULL);
     CREATE TABLE at_trang(ma TEXT PRIMARY KEY, hoi_thoai TEXT NOT NULL, noi TEXT NOT NULL, nguoi TEXT NOT NULL, luc TEXT NOT NULL, UNIQUE(hoi_thoai, noi));
-    """]
+    """
+]
 router = APIRouter(prefix="/api/an-toan")
 
 
@@ -30,7 +33,11 @@ def dat(hoi_goc: bool = can(), n: dict = Depends(quan), b: str = Depends(bo)):
 
 @router.get("/trang")
 def cac_trang(n: dict = Depends(ai), b: str = Depends(bo)):
-    return kho.doc(b, "SELECT t.ma, t.hoi_thoai, t.noi, t.luc, h.ten FROM at_trang t JOIN hoi_thoai h ON h.ma=t.hoi_thoai WHERE t.nguoi=? AND h.an=0 ORDER BY t.luc DESC", n["ma"])
+    return kho.doc(
+        b,
+        "SELECT t.ma, t.hoi_thoai, t.noi, t.luc, h.ten FROM at_trang t JOIN hoi_thoai h ON h.ma=t.hoi_thoai WHERE t.nguoi=? AND h.an=0 ORDER BY t.luc DESC",
+        n["ma"],
+    )
 
 
 @router.delete("/trang/{ma}")

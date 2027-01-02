@@ -1,4 +1,5 @@
 """Tệp mà lượt trả lời khách được mở: nguồn của một việc trong thư mục trợ lý, trừ tệp còn cột giống giá vốn hay danh sách người. Người dùng sửa bảng giá bằng Excel thì câu kế tiếp dùng giá mới."""
+
 import contextlib
 import hashlib
 import os
@@ -15,8 +16,10 @@ DA_DAY, TEN_DA_DAY = "dieu-da-day.md", "Điều đã dạy"  # điều người 
 
 CHU, VAN_PHONG = {".md", ".markdown", ".txt"}, {".docx", ".pptx", ".xlsx", ".xlsm", ".csv", ".pdf"}
 DOC_DUOC = CHU | VAN_PHONG
-_BO = set("la va thi ma cho cua voi nhe nha a oi di phai can nen hay duoc roi moi cung mot cac nhung nay do kia khi luc trong ngoai chu nua lai vao ra nhu theo se dang da co cau tra "
-          "loi anh chi em toi ban minh zero gi nao sao the bao nhieu ai dau may khong biet giup hoi xem noi lam viec o tu den toi ngay thang nam hom con bi tai".split())
+_BO = set(
+    "la va thi ma cho cua voi nhe nha a oi di phai can nen hay duoc roi moi cung mot cac nhung nay do kia khi luc trong ngoai chu nua lai vao ra nhu theo se dang da co cau tra "
+    "loi anh chi em toi ban minh zero gi nao sao the bao nhieu ai dau may khong biet giup hoi xem noi lam viec o tu den toi ngay thang nam hom con bi tai".split()
+)
 
 
 @lru_cache(8192)
@@ -44,7 +47,10 @@ def chon(b: str, viec: str) -> str:
     """Việc người vừa chọn. "moi" là việc Bán hàng, chưa có thì tạo."""
     ds = cac(b)
     if viec == "moi":
-        return next((d for d, t in ds.items() if t.lower() == "bán hàng"), "") or mang_viec.tao("Bán hàng", "trả lời khách, báo giá, nhận đơn", thu_muc.nha(b), b)["duong"]
+        return (
+            next((d for d, t in ds.items() if t.lower() == "bán hàng"), "")
+            or mang_viec.tao("Bán hàng", "trả lời khách, báo giá, nhận đơn", thu_muc.nha(b), b)["duong"]
+        )
     if viec not in ds:
         raise Loi("Chọn một việc để bot đọc tài liệu và quy định ở đó.")
     return viec
@@ -57,7 +63,14 @@ def con(b: str, viec: str) -> bool:
 def cac_tep(b: str, viec: str) -> dict[str, os.stat_result]:
     """Tệp ghi ở mục Nguồn của việc, rồi mọi tệp trong `_du-lieu/` của nó, kèm cỡ và giờ sửa. Tệp có dòng "Không dùng" thì thôi."""
     goc = ghi_chu.goc_tep(b)
-    ghi, rieng = mang_viec._lay_so(goc, viec), {t.path[len(str(goc)) + 1:].replace(os.sep, "/"): t.stat() for t in kho.cac_tep(goc / viec / "_du-lieu") if not tep._AN.match(t.name)}
+    ghi, rieng = (
+        mang_viec._lay_so(goc, viec),
+        {
+            t.path[len(str(goc)) + 1 :].replace(os.sep, "/"): t.stat()
+            for t in kho.cac_tep(goc / viec / "_du-lieu")
+            if not tep._AN.match(t.name)
+        },
+    )
     thoi, ra = {d for x in ghi if x["khong"] for d in x["cac"]}, {}
     for d in dict.fromkeys([*(d for x in ghi if not x["khong"] for d in x["cac"]), *sorted(rieng)]):
         if d not in thoi and "/luu-tru/" not in d and os.path.splitext(d)[1].lower() in DOC_DUOC:
@@ -115,11 +128,15 @@ def _gom(b: str, viec: str) -> dict[str, Tep]:
         if d in cu and cu[d].moc == _moc(s):
             moi[d] = cu[d]
         elif not kho.chua_tai_ve(s):
-            with contextlib.suppress(Loi, OSError, ValueError, KeyError):  # tệp hỏng hay đang bị khoá: các tệp khác vẫn dùng được, câu sau thử lại
+            with contextlib.suppress(
+                Loi, OSError, ValueError, KeyError
+            ):  # tệp hỏng hay đang bị khoá: các tệp khác vẫn dùng được, câu sau thử lại
                 chu = _doc(goc / d, goc)
                 kin = cot_kin.soi(goc / d, chu)
                 if Path(d).suffix.lower() not in doc_vp.BANG:
-                    chu = "\n\n".join(ghi_chu.tach_doan(chu))  # mỗi đoạn mang tên mục của nó: "25.000đ" dưới mục Giao hàng không phải là giá một món
+                    chu = "\n\n".join(
+                        ghi_chu.tach_doan(chu)
+                    )  # mỗi đoạn mang tên mục của nó: "25.000đ" dưới mục Giao hàng không phải là giá một món
                 moi[d] = Tep(_moc(s), chu[:TRAN_CHU], kin, len(chu) > TRAN_CHU)
     _da_doc[k] = moi
     return moi
@@ -139,7 +156,15 @@ def doc_duoc(b: str, viec: str) -> dict[str, str]:
 def cho_doc(b: str, duong: str, kin: list[dict], nguoi: str) -> None:
     """Người vừa xem và nói các chỗ này khách nghe được."""
     for x in kin:
-        kho.ghi(b, "INSERT OR REPLACE INTO bk_cho_doc(duong, trang, cot, nguoi, luc) VALUES(?,?,?,?,?)", duong, x["trang"], x["cot"], nguoi, kho.bay_gio())
+        kho.ghi(
+            b,
+            "INSERT OR REPLACE INTO bk_cho_doc(duong, trang, cot, nguoi, luc) VALUES(?,?,?,?,?)",
+            duong,
+            x["trang"],
+            x["cot"],
+            nguoi,
+            kho.bay_gio(),
+        )
 
 
 def bo_cot(b: str, viec: str, duong: str) -> None:
@@ -160,11 +185,17 @@ def ten_tep(duong: str) -> str:
 
 def ke_tep(b: str, viec: str) -> list[dict]:
     """Các tệp nguồn cho trang bot: {duong, ten, thieu, bang, kin}. `kin`: các cột làm bot chưa đọc tệp này."""
-    return [{"duong": d, "ten": ten_tep(d), "thieu": t.thieu, "bang": Path(d).suffix.lower() in doc_vp.BANG, "kin": _con_kin(b, d, t)} for d, t in _gom(b, viec).items() if t.chu.strip()]
+    return [
+        {"duong": d, "ten": ten_tep(d), "thieu": t.thieu, "bang": Path(d).suffix.lower() in doc_vp.BANG, "kin": _con_kin(b, d, t)}
+        for d, t in _gom(b, viec).items()
+        if t.chu.strip()
+    ]
 
 
 # ---------- điều đã dạy ----------
-_CHUNG = set("thoi gian gia tien bao lau gio ngay cach loai size co so luong con hang chinh sach may giao doi tra nhan lam xong mau hoi khach muon can dat mua ban nhieu duoc".split())  # chữ của kiểu câu hỏi, không nói lên món nào
+_CHUNG = set(
+    "thoi gian gia tien bao lau gio ngay cach loai size co so luong con hang chinh sach may giao doi tra nhan lam xong mau hoi khach muon can dat mua ban nhieu duoc".split()
+)  # chữ của kiểu câu hỏi, không nói lên món nào
 
 
 def tu_rieng(cau: str) -> set[str]:
@@ -208,4 +239,8 @@ def day(b: str, viec: str, y: str, dap: str) -> None:
         chu, ma = tep.doc_chu(p) if p.is_file() else ("# Điều đã dạy lúc trả lời khách\n\n", "utf-8")
         cu = re.compile(rf"- (?:Khách hỏi )?{re.escape(y)}:", re.I)
         p.parent.mkdir(exist_ok=True)
-        p.write_bytes(tep.chu_ra_byte("\n".join([*(d for d in chu.splitlines() if not cu.match(d)), *([f"- Khách hỏi {y}: {dap}"] if dap else [])]) + "\n", ma))
+        p.write_bytes(
+            tep.chu_ra_byte(
+                "\n".join([*(d for d in chu.splitlines() if not cu.match(d)), *([f"- Khách hỏi {y}: {dap}"] if dap else [])]) + "\n", ma
+            )
+        )

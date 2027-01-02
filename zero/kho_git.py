@@ -1,6 +1,7 @@
 """Git cho trang Code: mốc khôi phục, khác biệt từng dòng, cây làm việc riêng, đẩy nhánh, hỏi GitHub qua `gh`.
 
 Mốc nằm ở một kho git riêng của Zero (`bong`), không đụng kho của người dùng, nên thư mục chưa có git cũng quay lại được. Tệp vào mốc giữ đúng từng byte."""
+
 import json
 import os
 import re
@@ -17,7 +18,12 @@ TRAN_KHAC = 400_000  # chữ khác biệt của một tệp, quá thì cắt
 def bien_sach() -> dict:
     """Biến môi trường như người dùng tự mở cửa sổ lệnh: bỏ python riêng của Zero, bỏ biến git của lệnh git đang gọi Zero."""
     rieng = str(Path(__file__).resolve().parent.parent / ".venv").lower()
-    bien = {k: v for k, v in os.environ.items() if not k.upper().startswith(("GIT_", "CLAUDE", "ZERO_", "UV_")) and k.upper() not in ("VIRTUAL_ENV", "PYTHONUTF8", "PYTHONIOENCODING", "PYTHONPATH")}
+    bien = {
+        k: v
+        for k, v in os.environ.items()
+        if not k.upper().startswith(("GIT_", "CLAUDE", "ZERO_", "UV_"))
+        and k.upper() not in ("VIRTUAL_ENV", "PYTHONUTF8", "PYTHONIOENCODING", "PYTHONPATH")
+    }
     ten = next((k for k in bien if k.upper() == "PATH"), "PATH")
     bien[ten] = os.pathsep.join(p for p in bien.get(ten, "").split(os.pathsep) if not p.lower().startswith(rieng))
     return bien | {"GIT_TERMINAL_PROMPT": "0", "GCM_INTERACTIVE": "never"}
@@ -26,12 +32,24 @@ def bien_sach() -> dict:
 def chay(lenh: list[str], cwd: Path, vao: str | None = None, cho: float = 120, bo_loi: bool = False) -> str:
     """Chạy một lệnh, trả về chữ in ra. Hỏng thì ném Loi kèm nguyên văn, `bo_loi` thì trả về trống."""
     try:
-        p = subprocess.run(lenh, cwd=cwd, env=bien_sach(), input=vao.encode() if vao is not None else None, stdin=subprocess.DEVNULL if vao is None else None, capture_output=True, timeout=cho,
-                           creationflags=he_may.AN)
+        p = subprocess.run(
+            lenh,
+            cwd=cwd,
+            env=bien_sach(),
+            input=vao.encode() if vao is not None else None,
+            stdin=subprocess.DEVNULL if vao is None else None,
+            capture_output=True,
+            timeout=cho,
+            creationflags=he_may.AN,
+        )
     except subprocess.TimeoutExpired:
         raise Loi(f"Lệnh {Path(lenh[0]).stem} chạy quá {cho:.0f} giây nên đã dừng.") from None
     except OSError as e:
-        raise Loi(f"Không chạy được {lenh[0]}: {e.strerror or e}.", "Cài Git cho Windows ở git-scm.com rồi thử lại." if lenh[0] == "git" else None, 503) from None
+        raise Loi(
+            f"Không chạy được {lenh[0]}: {e.strerror or e}.",
+            "Cài Git cho Windows ở git-scm.com rồi thử lại." if lenh[0] == "git" else None,
+            503,
+        ) from None
     if p.returncode and not bo_loi:
         raise Loi(f"{Path(lenh[0]).stem} báo lỗi: {(p.stderr or p.stdout).decode('utf-8', 'replace').strip()[-1500:]}", ma=409)
     return "" if p.returncode else p.stdout.decode("utf-8", "replace")
@@ -51,7 +69,14 @@ def chup(bong: Path, thu_muc: Path) -> str:
     if not (bong / "zero").exists():
         shutil.rmtree(bong, ignore_errors=True)
         chay(["git", "init", "-q", "--bare", str(bong)], thu_muc)
-        for ten, gia in {"core.autocrlf": "false", "core.longpaths": "true", "core.quotepath": "false", "gc.auto": "0", "core.fsmonitor": "false", "core.symlinks": "false"}.items():
+        for ten, gia in {
+            "core.autocrlf": "false",
+            "core.longpaths": "true",
+            "core.quotepath": "false",
+            "gc.auto": "0",
+            "core.fsmonitor": "false",
+            "core.symlinks": "false",
+        }.items():
             _bong(bong, thu_muc, "config", ten, gia)
         (bong / "info").mkdir(exist_ok=True)
         (bong / "info/attributes").write_text("* -text -eol -ident -filter -working-tree-encoding\n", "utf-8")
@@ -100,9 +125,16 @@ def nhanh(thu_muc: Path) -> str:
 
 def _ban_chinh(thu_muc: Path) -> tuple[str, str]:
     """(tên nhánh chính, mốc để so): theo nơi đẩy lên, không có thì main hay master đang có."""
-    ds = [d.split() for d in git(thu_muc, "for-each-ref", "--format=%(refname:lstrip=1) %(symref:lstrip=3)", "refs/heads", "refs/remotes/origin", bo_loi=True).splitlines()]
+    ds = [
+        d.split()
+        for d in git(
+            thu_muc, "for-each-ref", "--format=%(refname:lstrip=1) %(symref:lstrip=3)", "refs/heads", "refs/remotes/origin", bo_loi=True
+        ).splitlines()
+    ]
     co = {d[0] for d in ds}
-    chinh = next((d[1] for d in ds if d[0] == "remotes/origin/HEAD" and len(d) > 1), "") or next((t for t in ("main", "master") if co & {f"heads/{t}", f"remotes/origin/{t}"}), "main")
+    chinh = next((d[1] for d in ds if d[0] == "remotes/origin/HEAD" and len(d) > 1), "") or next(
+        (t for t in ("main", "master") if co & {f"heads/{t}", f"remotes/origin/{t}"}), "main"
+    )
     return chinh, next((f"refs/{m}" for m in (f"remotes/origin/{chinh}", f"heads/{chinh}") if m in co), "HEAD")
 
 
@@ -121,8 +153,14 @@ def tinh_trang(thu_muc: Path) -> dict:
     if dau.get("branch.oid", "(initial)") == "(initial)":
         return {"git": False}
     chinh, moc = _ban_chinh(thu_muc)
-    return {"git": True, "nhanh": dau["branch.head"].replace("(detached)", ""), "chinh": chinh, "sua": sum(d[0] != "#" for d in ds),
-            "hon": int(git(thu_muc, "rev-list", "--count", f"{moc}..HEAD", bo_loi=True) or 0), "xa": "origin" in git(thu_muc, "remote", bo_loi=True).split()}
+    return {
+        "git": True,
+        "nhanh": dau["branch.head"].replace("(detached)", ""),
+        "chinh": chinh,
+        "sua": sum(d[0] != "#" for d in ds),
+        "hon": int(git(thu_muc, "rev-list", "--count", f"{moc}..HEAD", bo_loi=True) or 0),
+        "xa": "origin" in git(thu_muc, "remote", bo_loi=True).split(),
+    }
 
 
 def mo_cay(kho_goc: Path, cay: Path, ten: str) -> None:
@@ -159,7 +197,11 @@ def lenh_gh() -> list[str]:
 
 def gh(thu_muc: Path, *doi: str, **kem) -> str:
     if not lenh_gh():
-        raise Loi("Máy này chưa có chương trình gh nên Zero chưa làm việc được với GitHub.", f"Mở {he_may.CUA_LENH}, chạy: winget install GitHub.cli, rồi gõ gh auth login. Xong thì thử lại.", 503)
+        raise Loi(
+            "Máy này chưa có chương trình gh nên Zero chưa làm việc được với GitHub.",
+            f"Mở {he_may.CUA_LENH}, chạy: winget install GitHub.cli, rồi gõ gh auth login. Xong thì thử lại.",
+            503,
+        )
     return chay([*lenh_gh(), *doi], thu_muc, **kem).strip()
 
 
@@ -174,7 +216,12 @@ def kiem_tra(thu_muc: Path, so: int) -> dict:
         elif kq not in ("SUCCESS", "NEUTRAL", "SKIPPED"):
             lan = re.search(r"/runs/(\d+)", k.get("detailsUrl") or k.get("targetUrl") or "")
             truot.append({"ten": k.get("name") or k.get("context") or "", "lan": lan[1] if lan else ""})
-    return {"ma": d.get("headRefOid", ""), "trang_thai": "dang" if dang else "do" if truot else "xanh" if ds else "khong", "truot": truot, "pr": d.get("state", "")}
+    return {
+        "ma": d.get("headRefOid", ""),
+        "trang_thai": "dang" if dang else "do" if truot else "xanh" if ds else "khong",
+        "truot": truot,
+        "pr": d.get("state", ""),
+    }
 
 
 def nhat_ky_do(thu_muc: Path, truot: list[dict], tran: int = 12_000) -> str:

@@ -1,6 +1,7 @@
 """Giọng nói trên trang web: nói để gõ, gọi thoại, đọc to câu trả lời. Câu nói đi vào hội thoại như chat thường, chỉ khác là model nhanh đáp trước.
 
 Tiếng nói tới máy chủ qua một ổ cắm, và chỉ khi người dùng chọn nghe trên máy này. Máy nghe, máy đọc ở `may_tieng.py`, luật đọc số và bỏ Markdown ở `doc_loi.py`."""
+
 import asyncio
 import json
 
@@ -22,7 +23,13 @@ THU = "Chào {}. Hôm nay bán được 12.500.000 đ, tăng 8% so với hôm qu
 TRAN_THOAI, TRAN_TIN_THOAI = 700, 1500  # số chữ đọc ra trong một câu trả lời lúc gọi, trong một tin thoại Telegram
 CON_NUA = "Phần còn lại {} xem trên màn hình."
 
-CONG_CU = [mt.Tool(name="giao_lai", description="Chỉ dùng khi đang gọi thoại: giao câu này cho model chính làm. Gọi xong là hết phần của bạn.", inputSchema={"type": "object", "properties": {}})]
+CONG_CU = [
+    mt.Tool(
+        name="giao_lai",
+        description="Chỉ dùng khi đang gọi thoại: giao câu này cho model chính làm. Gọi xong là hết phần của bạn.",
+        inputSchema={"type": "object", "properties": {}},
+    )
+]
 
 
 def goi(l, ten: str, a: dict) -> str:
@@ -33,9 +40,15 @@ def goi(l, ten: str, a: dict) -> str:
 
 
 def kem_cau(l) -> str:
-    return ("[Đang gọi thoại. Câu dưới đây do máy nghe ra chữ, không dấu câu, có thể sai vài từ: đoán theo ngữ cảnh, chỉ hỏi lại khi đoán sai là hỏng việc. Câu trả lời được đọc thành tiếng: "
+    return (
+        (
+            "[Đang gọi thoại. Câu dưới đây do máy nghe ra chữ, không dấu câu, có thể sai vài từ: đoán theo ngữ cảnh, chỉ hỏi lại khi đoán sai là hỏng việc. Câu trả lời được đọc thành tiếng: "
             "nói như người nói chuyện, một tới ba câu ngắn, không danh sách, không bảng, không Markdown, không đường dẫn. Trả lời được ngay thì trả lời. Việc phải mở tệp, tra ứng dụng, tính số liệu, "
-            "soạn tài liệu, gửi hay sửa thứ gì thì nói đúng một câu ngắn là đang làm, rồi gọi `giao_lai` ngay, đừng tự làm.]\n") if l.thoai else ""
+            "soạn tài liệu, gửi hay sửa thứ gì thì nói đúng một câu ngắn là đang làm, rồi gọi `giao_lai` ngay, đừng tự làm.]\n"
+        )
+        if l.thoai
+        else ""
+    )
 
 
 # ---------- cài đặt ----------
@@ -60,7 +73,11 @@ def dat_lai(bo_nao: str, nguoi: str, **moi) -> dict:
 
 
 def _ra(b: str, n: dict) -> dict:
-    return {"dat": dat(b, n["ma"]), "giong": [{"ma": g["ma"], "ten": g["ten"], "tren_may": isinstance(g["noi"], int)} for g in may_tieng.GIONG], "goi": {k: g.ra() for k, g in may_tieng.GOI.items()}}
+    return {
+        "dat": dat(b, n["ma"]),
+        "giong": [{"ma": g["ma"], "ten": g["ten"], "tren_may": isinstance(g["noi"], int)} for g in may_tieng.GIONG],
+        "goi": {k: g.ra() for k, g in may_tieng.GOI.items()},
+    }
 
 
 @router.get("/api/giong")
@@ -87,6 +104,7 @@ def _tieng(cac_cau, giong: str, toc: float) -> StreamingResponse:
     async def dong():
         async for tieng in _lan_luot(cac_cau, giong, toc):
             yield tieng
+
     return StreamingResponse(dong(), media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
 
 
@@ -123,6 +141,7 @@ async def _doc(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
         yield dau
         async for k in than:
             yield k
+
     tra.body_iterator = ca()
     return tra
 
@@ -262,6 +281,7 @@ class _Cuoc:
                         xep(f"Chưa làm xong. {sk['tin']['loi']}")
             finally:
                 hang.put_nowait(None)
+
         doc = asyncio.create_task(viet())
         try:
             while m := await hang.get():
@@ -288,7 +308,9 @@ async def _noi(o: WebSocket):
         return
     await o.accept()
     if may_tieng.GOI["doc"].co():
-        asyncio.get_running_loop().run_in_executor(None, may_tieng._may_doc, may_tieng.GOI["doc"].cho)  # nạp sẵn giọng trên máy, để câu đầu tiên không phải đợi
+        asyncio.get_running_loop().run_in_executor(
+            None, may_tieng._may_doc, may_tieng.GOI["doc"].cho
+        )  # nạp sẵn giọng trên máy, để câu đầu tiên không phải đợi
     cuoc = _Cuoc(o, b, n)
     try:
         await cuoc.chay()

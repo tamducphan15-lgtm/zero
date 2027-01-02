@@ -1,4 +1,5 @@
 """Mang lời dặn từ ChatGPT, Claude sang: người dùng dán đoạn chép bên kia, máy tách thành từng dòng, họ chọn dòng nào thì dòng đó thành quy định trong QUY-DINH.md của trợ lý. Không gọi model, không tự ghi gì."""
+
 import re
 from pathlib import Path
 

@@ -1,4 +1,5 @@
 """Canh từng bước của một lượt: làm đi làm lại mà không ra gì mới thì nhắc rồi dừng, kết quả quá dài thì ra tệp cho model tra."""
+
 import json
 import re
 import time
@@ -38,9 +39,14 @@ def dem(l, ma: str, ten: str, tham_so: dict, kq: str, hong: bool, ms: float = 0)
 
 
 def loi_nhac(lan: int) -> str:
-    return "" if lan < NHAC else (
-        f"Zero nhắc: đã gọi y hệt {lan} lần, kết quả không đổi. Đừng gọi lại như vậy nữa: đổi tham số, dùng công cụ khác, hoặc dừng và nói rõ kẹt ở đâu. "
-        "Đang đợi ứng dụng làm xong thì gọi `doi` rồi mới hỏi lại.")
+    return (
+        ""
+        if lan < NHAC
+        else (
+            f"Zero nhắc: đã gọi y hệt {lan} lần, kết quả không đổi. Đừng gọi lại như vậy nữa: đổi tham số, dùng công cụ khác, hoặc dừng và nói rõ kẹt ở đâu. "
+            "Đang đợi ứng dụng làm xong thì gọi `doi` rồi mới hỏi lại."
+        )
+    )
 
 
 async def canh(l, luong):
@@ -56,8 +62,11 @@ async def canh(l, luong):
             elif sk[0] == "kq" and sk[1] in goi and (lan := dem(l, sk[1], *goi[sk[1]], sk[2], sk[3])) >= DUNG:
                 nhan = l.buoc.get(sk[1], {}).get("nhan") or goi[sk[1]][0]
                 l.vet["lap"] = lan  # bị cắt ngang nên không có dòng kết quả của Claude, để vet.py biết đây không phải lỗi mạng
-                raise Loi(f"Zero dừng vì làm đi làm lại một bước mà không ra gì mới. Kẹt ở bước \"{nhan}\", {lan} lần đều trả về: {re.sub(r'\s+', ' ', sk[2]).strip()[:200] or 'trống'}",
-                          "Nhắn cho Zero cách khác, hoặc xem lại chỗ đó rồi bấm Thử lại.", loai="model")
+                raise Loi(
+                    f'Zero dừng vì làm đi làm lại một bước mà không ra gì mới. Kẹt ở bước "{nhan}", {lan} lần đều trả về: {re.sub(r"\s+", " ", sk[2]).strip()[:200] or "trống"}',
+                    "Nhắn cho Zero cách khác, hoặc xem lại chỗ đó rồi bấm Thử lại.",
+                    loai="model",
+                )
     finally:
         await luong.aclose()
 
@@ -76,9 +85,11 @@ def rut_gon(l, ten: str, kq: str) -> str | None:
         tep = cho_kq(l.bo_nao) / f"{l.ma}-{len(l.lap_ma)}-{ten.rsplit('__', 1)[-1][:40]}.txt"
         tep.parent.mkdir(parents=True, exist_ok=True)
         tep.write_text(kq, "utf-8", newline="")
-    return (f"[Kết quả dài {len(kq)} chữ, {kq.count(chr(10)) + 1} dòng nên dưới đây chỉ có đoạn đầu và đoạn cuối. Bản đủ ở: {tep}\n"
-            f"Cần dòng nào thì {'Grep trong tệp đó, hoặc Read với offset, limit' if l.ma_nguon else 'search_files với path là tệp đó, hoặc read_file với from_line'}. Đừng kết luận về cả danh sách khi mới xem hai đoạn này.]\n"
-            f"{kq[:DAU]}\n\n… (còn {len(kq) - DAU - CUOI} chữ) …\n\n{kq[-CUOI:]}")
+    return (
+        f"[Kết quả dài {len(kq)} chữ, {kq.count(chr(10)) + 1} dòng nên dưới đây chỉ có đoạn đầu và đoạn cuối. Bản đủ ở: {tep}\n"
+        f"Cần dòng nào thì {'Grep trong tệp đó, hoặc Read với offset, limit' if l.ma_nguon else 'search_files với path là tệp đó, hoặc read_file với from_line'}. Đừng kết luận về cả danh sách khi mới xem hai đoạn này.]\n"
+        f"{kq[:DAU]}\n\n… (còn {len(kq) - DAU - CUOI} chữ) …\n\n{kq[-CUOI:]}"
+    )
 
 
 def don(l) -> None:

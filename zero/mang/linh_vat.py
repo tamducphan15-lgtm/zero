@@ -1,4 +1,5 @@
 """Linh vật ở mép màn: Zero đang làm gì ngay lúc này, đọc từ các lượt đang chạy. Không giữ sổ nào riêng; hình dáng linh vật nằm ở `giao_dien`."""
+
 import hashlib
 import json
 from datetime import datetime
@@ -36,12 +37,24 @@ def tam_trang(n: dict = Depends(ai), b: str = Depends(bo)):
     can = len(bang_viec._can(b, n["ma"], kho.doc(b, bang_viec._GAN, n["ma"])))
     if vua:  # sau dòng xong còn có thể có điều mảng khác kể thêm
         vua = {"ma": vua.ma, "trang_thai": next(s["tin"]["trang_thai"] for s in reversed(vua.su_kien) if s["kieu"] == "xong")}
-    return {**(dang[0] if dang else {"trang_thai": "ranh", "buoc": ""}), "dang": len(dang), "can": can, "vua": vua,
-            "dau": hashlib.md5(json.dumps(giao_dien.ra(n["ma"]), sort_keys=True).encode()).hexdigest()[:8]}
+    return {
+        **(dang[0] if dang else {"trang_thai": "ranh", "buoc": ""}),
+        "dang": len(dang),
+        "can": can,
+        "vua": vua,
+        "dau": hashlib.md5(json.dumps(giao_dien.ra(n["ma"]), sort_keys=True).encode()).hexdigest()[:8],
+    }
 
 
 @router.get("/api/linh-vat/ky-niem")
 def ky_niem(n: dict = Depends(ai), b: str = Depends(bo)):
     """Zero đã ở cùng người này bao lâu, trả lời xong bao nhiêu câu."""
     tu = datetime.fromisoformat(kho.mot("", "SELECT luc FROM nguoi WHERE ma=?", n["ma"])["luc"])
-    return {"ngay": (datetime.now(tu.tzinfo) - tu).days, "viec": kho.mot(b, "SELECT COUNT(*) AS so FROM tin t JOIN hoi_thoai h ON h.ma=t.hoi_thoai WHERE h.nguoi=? AND t.vai='zero' AND t.trang_thai='xong'", n["ma"])["so"]}
+    return {
+        "ngay": (datetime.now(tu.tzinfo) - tu).days,
+        "viec": kho.mot(
+            b,
+            "SELECT COUNT(*) AS so FROM tin t JOIN hoi_thoai h ON h.ma=t.hoi_thoai WHERE h.nguoi=? AND t.vai='zero' AND t.trang_thai='xong'",
+            n["ma"],
+        )["so"],
+    }

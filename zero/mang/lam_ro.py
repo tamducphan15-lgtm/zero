@@ -8,16 +8,31 @@ from ..loi import Loi
 
 router = APIRouter()
 CONG_CU = [
-    mt.Tool(name="hoi_lai", description=(
-        "Hỏi người dùng MỘT câu có nút bấm, rồi dừng lượt để đợi họ chọn. Chỉ dùng khi đủ cả ba: câu giao hiểu được từ hai cách trở lên, chọn sai thì hại (gửi nhầm người, sửa nhầm tệp, huỷ nhầm, "
-        "phải làm lại cả việc), và đã tra bằng công cụ mà vẫn không rõ. Không hỏi về văn phong, độ dài, định dạng, tên tệp, hay để xin phép làm tiếp."),
-        inputSchema={"type": "object", "required": ["cau", "lua_chon"], "properties": {
-            "cau": {"type": "string", "description": "Một câu hỏi ngắn, đọc riêng vẫn hiểu."},
-            "lua_chon": {"type": "array", "minItems": 2, "maxItems": 4, "items": {"type": "string"},
-                         "description": "Hai tới bốn câu trả lời khác hẳn nhau, vài chữ mỗi câu, đủ để phân biệt (tên kèm số cuối điện thoại, tên tệp). Cách hiểu hợp lý nhất đứng đầu."}}}),
+    mt.Tool(
+        name="hoi_lai",
+        description=(
+            "Hỏi người dùng MỘT câu có nút bấm, rồi dừng lượt để đợi họ chọn. Chỉ dùng khi đủ cả ba: câu giao hiểu được từ hai cách trở lên, chọn sai thì hại (gửi nhầm người, sửa nhầm tệp, huỷ nhầm, "
+            "phải làm lại cả việc), và đã tra bằng công cụ mà vẫn không rõ. Không hỏi về văn phong, độ dài, định dạng, tên tệp, hay để xin phép làm tiếp."
+        ),
+        inputSchema={
+            "type": "object",
+            "required": ["cau", "lua_chon"],
+            "properties": {
+                "cau": {"type": "string", "description": "Một câu hỏi ngắn, đọc riêng vẫn hiểu."},
+                "lua_chon": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 4,
+                    "items": {"type": "string"},
+                    "description": "Hai tới bốn câu trả lời khác hẳn nhau, vài chữ mỗi câu, đủ để phân biệt (tên kèm số cuối điện thoại, tên tệp). Cách hiểu hợp lý nhất đứng đầu.",
+                },
+            },
+        },
+    ),
 ]
 for c in CONG_CU:
     c.meta = {"anthropic/alwaysLoad": True}
+
 
 async def goi(l: "luot.Luot", ten: str, a: dict) -> str:
     return _hoi(l, a)

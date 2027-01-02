@@ -1,4 +1,5 @@
 """Lời dẫn khi trả lời trong thư mục trợ lý: cửa vào và quy định của chính thư mục đó, rồi một đoạn ngắn nói trang Zero có gì. Cách làm việc là của harness, ở đây không dạy lại."""
+
 from pathlib import Path
 
 from . import cach_ly, ket_noi, loi_dan
@@ -95,4 +96,9 @@ def cua(l) -> str:
     dan += _ung_dung(l)
     if not la_quan_ly(l.bo_nao, l.nguoi):
         dan += IT_QUYEN.format(ten=l.nguoi["ten"])
-    return dan + "\n## Khối vẽ được trên trang\n\n" + tro_chuyen.TRINH_BAY + "".join(m.loi_dan(l.bo_nao, l.nguoi) for m in (giao_dien, khach, khach_doi))
+    return (
+        dan
+        + "\n## Khối vẽ được trên trang\n\n"
+        + tro_chuyen.TRINH_BAY
+        + "".join(m.loi_dan(l.bo_nao, l.nguoi) for m in (giao_dien, khach, khach_doi))
+    )

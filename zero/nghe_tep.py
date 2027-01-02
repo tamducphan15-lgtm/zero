@@ -1,4 +1,5 @@
 """Nghe một tệp ghi âm dài: mở tệp loại nào cũng được, cắt ở chỗ im, ra từng đoạn chữ có mốc giờ. Đọc tới đâu nghe tới đó nên cuộc họp ba tiếng cũng không chiếm bộ nhớ."""
+
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
@@ -30,6 +31,7 @@ class Doan:
 
 def _mo(tep: Path):
     import av
+
     try:
         o = av.open(str(tep))
     except av.FFmpegError as e:
@@ -53,6 +55,7 @@ def _tieng(tep: Path) -> Iterator:
     """Từng khúc một giây, một kênh, 16.000 mẫu một giây. Gói hỏng giữa tệp thì bỏ qua gói đó."""
     import av
     import numpy as np
+
     with _mo(tep) as o:
         doi, gom, co = av.AudioResampler(format="flt", layout="mono", rate=NHIP), [], 0
         for goi in o.demux(o.streams.audio[0]):
@@ -75,8 +78,11 @@ class _Nghe:
 
     def __init__(self, dau: int):
         import numpy as np
+
         self.np, self.tai = np, may_tieng._tai_nghe(0.5, nhay=0.2, ngan=0.1)
-        self.dau = self.giu_tu = self.xong = self.den = dau  # mẫu đầu tiên đưa cho tai, mẫu đầu còn giữ, đã nghe xong tới đâu, đã nhận tới đâu
+        self.dau = self.giu_tu = self.xong = self.den = (
+            dau  # mẫu đầu tiên đưa cho tai, mẫu đầu còn giữ, đã nghe xong tới đâu, đã nhận tới đâu
+        )
         self.giu = self.le = np.zeros(0, "float32")
         self.to: list[float] = []  # mức to của từng khung từ đầu, để biết phòng im thì to chừng nào
 
@@ -98,7 +104,7 @@ class _Nghe:
         yield from self._quang(self.den)
 
     def _mau(self, tu: int, den: int):
-        return self.giu[max(0, tu - self.giu_tu):max(0, den - self.giu_tu)]
+        return self.giu[max(0, tu - self.giu_tu) : max(0, den - self.giu_tu)]
 
     def _lay(self) -> Iterator[Doan]:
         while not self.tai.empty():
@@ -115,7 +121,7 @@ class _Nghe:
         while den > self.xong:
             tu, toi = self.xong, min(den, self.xong + QUANG)
             self.xong, mau = toi, self._mau(tu, toi)
-            muc = [float(self.np.sqrt((mau[i:i + KHUNG] ** 2).mean())) for i in range(0, len(mau) - KHUNG + 1, KHUNG)]
+            muc = [float(self.np.sqrt((mau[i : i + KHUNG] ** 2).mean())) for i in range(0, len(mau) - KHUNG + 1, KHUNG)]
             self.to += muc
             im = max(0.001, 3 * sorted(self.to)[len(self.to) // 10]) if self.to else 0
             if sum(x > im for x in muc) < 2:
@@ -133,6 +139,6 @@ def nghe(tep: Path, tu: float = 0, thoi: Callable[[], bool] = lambda: False) -> 
         if thoi():
             return
         if qua > bo:
-            yield from may.vao(khuc[max(0, bo - (qua - len(khuc))):])
+            yield from may.vao(khuc[max(0, bo - (qua - len(khuc))) :])
             yield may.xong / NHIP
     yield from may.het()

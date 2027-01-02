@@ -1,4 +1,5 @@
 """Ghi xlsx, docx. Sửa xlsx đang có thì vá thẳng vào XML của trang tính bên trong tệp: mọi thứ không đụng tới (định dạng, biểu đồ, macro, trang khác) giữ nguyên từng byte."""
+
 import io
 import os
 import re
@@ -33,7 +34,9 @@ def q(ten: str) -> str:
     return f"{{{M}}}{ten}"
 
 
-vua_ghi: dict[str, tuple[int, list[str]]] = {}  # tệp → (giờ sửa, các trang tính vừa ghi): mở xem thì vào đúng trang đó. Ai sửa tệp sau đó thì giờ lệch, coi như không có
+vua_ghi: dict[
+    str, tuple[int, list[str]]
+] = {}  # tệp → (giờ sửa, các trang tính vừa ghi): mở xem thì vào đúng trang đó. Ai sửa tệp sau đó thì giờ lệch, coi như không có
 
 
 def ghi_bang(goc: Path, duong: Path, viec: list[dict]) -> str:
@@ -52,7 +55,7 @@ def ghi_bang(goc: Path, duong: Path, viec: list[dict]) -> str:
     ra = [f"Đã {'tạo' if moi else 'sửa'} {ten}. Đọc lại từ đĩa:", *doc_vp.so_luoc(t)[1:]]
     con = 8000
     for trang in dict.fromkeys(v[0] for v in vung):
-        ra.append(f"\n## Trang \"{trang}\", các dòng vừa ghi")
+        ra.append(f'\n## Trang "{trang}", các dòng vừa ghi')
         for _, r1, r2 in (v for v in vung if v[0] == trang):
             dong, toi = doc_vp.hang(t, trang, r1, r2, max(con, 1500))
             con -= sum(map(len, dong))
@@ -62,7 +65,11 @@ def ghi_bang(goc: Path, duong: Path, viec: list[dict]) -> str:
     for v, (trang, r1, _) in zip(viec, vung):
         if (v.get("dinh_dang") or {}).get("so"):
             o = str(v.get("o") or f"A{r1}").upper().replace("$", "").split(":")[0]
-            ra += [f"Dạng số ở {trang}!{o} đọc lại từ đĩa: {lai._dang_so(c.get('s'))}" for c in lai.mo(lai.trang[trang]).iter(q("c")) if c.get("r") == o]
+            ra += [
+                f"Dạng số ở {trang}!{o} đọc lại từ đĩa: {lai._dang_so(c.get('s'))}"
+                for c in lai.mo(lai.trang[trang]).iter(q("c"))
+                if c.get("r") == o
+            ]
     return "\n".join(ra)
 
 
@@ -75,7 +82,10 @@ def thay_tep(duong: Path, tho: bytes) -> None:
             f.write(tho)
         kho.doi_cho(tam, duong)
     except PermissionError:
-        raise Loi(f"Không ghi được {duong.name} vì đang mở ở chương trình khác.", "Đóng tệp đó trong Excel hay Word rồi làm lại, hoặc ghi ra tên khác.") from None
+        raise Loi(
+            f"Không ghi được {duong.name} vì đang mở ở chương trình khác.",
+            "Đóng tệp đó trong Excel hay Word rồi làm lại, hoặc ghi ra tên khác.",
+        ) from None
     finally:
         Path(tam).unlink(missing_ok=True)
 
@@ -96,7 +106,9 @@ class _Ban:
             with zipfile.ZipFile(io.BytesIO(tho)) as z:
                 self.phan = {i: z.read(i) for i in z.infolist()}
         except zipfile.BadZipFile:
-            raise Loi(f"Không mở được {duong.name}: tệp hỏng hoặc có mật khẩu.", "Mở bằng Excel, bỏ mật khẩu, lưu lại thành .xlsx.") from None
+            raise Loi(
+                f"Không mở được {duong.name}: tệp hỏng hoặc có mật khẩu.", "Mở bằng Excel, bỏ mật khẩu, lưu lại thành .xlsx."
+            ) from None
         self.ten = {i.filename: i for i in self.phan}
         self.xml: dict[str, etree._Element] = {}
         self.luc_mo: dict[str, bytes] = {}
@@ -105,7 +117,11 @@ class _Ban:
         self.moi = duong is None
         self.sach = self.mo("xl/workbook.xml")
         noi = {n.get("Id"): n.get("Target") for n in self.mo("xl/_rels/workbook.xml.rels")}
-        self.trang = {t.get("name"): "xl/" + noi[t.get(f"{{{R}}}id")].removeprefix("/xl/") for t in self.sach.find(q("sheets")) if "worksheets" in noi[t.get(f"{{{R}}}id")]}
+        self.trang = {
+            t.get("name"): "xl/" + noi[t.get(f"{{{R}}}id")].removeprefix("/xl/")
+            for t in self.sach.find(q("sheets"))
+            if "worksheets" in noi[t.get(f"{{{R}}}id")]
+        }
 
     def mo(self, ten: str) -> etree._Element:
         if ten not in self.xml:
@@ -117,7 +133,7 @@ class _Ban:
     def lam(self, v: dict) -> tuple[str, int, int]:
         dong, dd = v.get("dong") or [], v.get("dinh_dang") or {}
         if not all(isinstance(d, list) for d in dong):
-            raise Loi("`dong` là danh sách các dòng, mỗi dòng là một danh sách ô. Ví dụ: [[\"Tổng\", null, \"=SUM(C2:C9)\"]].")
+            raise Loi('`dong` là danh sách các dòng, mỗi dòng là một danh sách ô. Ví dụ: [["Tổng", null, "=SUM(C2:C9)"]].')
         ten = (v.get("trang") or "").strip() or next((t for t in self.trang if t != "zero tam"), "Trang 1")
         ten = next((t for t in self.trang if t.lower() == ten.lower()), ten)
         la_moi = ten not in self.trang
@@ -131,7 +147,7 @@ class _Ban:
                 if None in (c1, r1, c2, r2):
                     raise ValueError
             except (ValueError, TypeError):
-                raise Loi(f"Không hiểu ô \"{v['o']}\".", "Viết như B12, hoặc A1:F1 khi chỉ đổi định dạng.") from None
+                raise Loi(f'Không hiểu ô "{v["o"]}".', "Viết như B12, hoặc A1:F1 khi chỉ đổi định dạng.") from None
         else:
             co = [d for d in dl if any(o.find(q("v")) is not None or o.find(q("f")) is not None or o.find(q("is")) is not None for o in d)]
             c1, r1 = 1, int(co[-1].get("r")) + 1 if co else 1
@@ -207,7 +223,10 @@ class _Ban:
                 for j, gia in enumerate(ds):
                     r, k = r1 + i, c1 + j
                     if gia not in (None, "") and b <= r <= d and a <= k <= c and (r, k) != (b, a):
-                        raise Loi(f"Ô {cot_chu(k)}{r} ở trang \"{ten}\" nằm trong ô gộp {g.get('ref')}.", f"Ghi vào {cot_chu(a)}{b}, hoặc chọn dòng khác.")
+                        raise Loi(
+                            f'Ô {cot_chu(k)}{r} ở trang "{ten}" nằm trong ô gộp {g.get("ref")}.',
+                            f"Ghi vào {cot_chu(a)}{b}, hoặc chọn dòng khác.",
+                        )
 
     def _tach_cong_thuc_chung(self, tam) -> None:
         """Excel cho nhiều ô dùng chung một công thức viết ở ô đầu. Sửa ô đầu là hỏng cả nhóm, nên viết riêng ra từng ô trước."""
@@ -241,6 +260,7 @@ class _Ban:
             ds.append(vat)
             ds.set("count", str(len(ds)))
             return str(len(ds) - 1)
+
         if {"dam", "nghieng", "mau_chu"} & dd.keys():
             f = deepcopy(k.find(q("fonts"))[int(x.get("fontId") or 0)])
             for ten, co in (("i", dd.get("nghieng")), ("b", dd.get("dam"))):
@@ -296,8 +316,16 @@ class _Ban:
     # ---------- trang mới ----------
     def _them_trang(self, ten: str, dong: list) -> None:
         if len(ten) > 31 or re.search(r"[\[\]:*?/\\]", ten):
-            raise Loi(f"Tên trang \"{ten}\" Excel không nhận.", "Tối đa 31 chữ, không có [ ] : * ? / \\")
-        rong = [min(60, max(8, *(len(str(d[c])) + 2 if c < len(d) and d[c] is not None and not str(d[c]).startswith("=") else 0 for d in dong[:200]))) for c in range(max(map(len, dong), default=0))]
+            raise Loi(f'Tên trang "{ten}" Excel không nhận.', "Tối đa 31 chữ, không có [ ] : * ? / \\")
+        rong = [
+            min(
+                60,
+                max(
+                    8, *(len(str(d[c])) + 2 if c < len(d) and d[c] is not None and not str(d[c]).startswith("=") else 0 for d in dong[:200])
+                ),
+            )
+            for c in range(max(map(len, dong), default=0))
+        ]
         wb = openpyxl.Workbook()
         for i, k in enumerate(rong, 1):
             wb.active.column_dimensions[cot_chu(i)].width = max(k, 12)
@@ -316,7 +344,12 @@ class _Ban:
         phan, noi = f"xl/worksheets/sheet{so}.xml", self.mo("xl/_rels/workbook.xml.rels")
         ma = f"rIdZero{so}"
         etree.SubElement(noi, f"{{{G}}}Relationship", Id=ma, Type=f"{R}/worksheet", Target=f"worksheets/sheet{so}.xml")
-        etree.SubElement(self.mo("[Content_Types].xml"), "{http://schemas.openxmlformats.org/package/2006/content-types}Override", PartName="/" + phan, ContentType=LOAI_TRANG)
+        etree.SubElement(
+            self.mo("[Content_Types].xml"),
+            "{http://schemas.openxmlformats.org/package/2006/content-types}Override",
+            PartName="/" + phan,
+            ContentType=LOAI_TRANG,
+        )
         etree.SubElement(ds, q("sheet"), {"name": ten, "sheetId": str(max(int(t.get("sheetId")) for t in ds) + 1), f"{{{R}}}id": ma})
         self.ten[phan] = zipfile.ZipInfo(phan)
         self.trang[ten], self.xml[phan] = phan, etree.fromstring(xml)
@@ -327,7 +360,10 @@ class _Ban:
         ra = io.BytesIO()
         with zipfile.ZipFile(ra, "w", zipfile.ZIP_DEFLATED) as z:
             for ten, tin in self.ten.items():
-                z.writestr(tin.filename, etree.tostring(doi[ten], xml_declaration=True, encoding="UTF-8", standalone=True) if ten in doi else self.phan[tin])
+                z.writestr(
+                    tin.filename,
+                    etree.tostring(doi[ten], xml_declaration=True, encoding="UTF-8", standalone=True) if ten in doi else self.phan[tin],
+                )
         return ra.getvalue()
 
     def dong_goi(self) -> bytes:
@@ -345,7 +381,9 @@ class _Ban:
         tinh = self.sach.find(q("calcPr"))
         if tinh is None:
             tinh = etree.Element(q("calcPr"))
-            [n for n in self.sach if etree.QName(n).localname in ("sheets", "functionGroups", "externalReferences", "definedNames")][-1].addnext(tinh)
+            [n for n in self.sach if etree.QName(n).localname in ("sheets", "functionGroups", "externalReferences", "definedNames")][
+                -1
+            ].addnext(tinh)
         tinh.set("fullCalcOnLoad", "1")
 
     def _tinh_lai(self) -> None:
@@ -364,16 +402,25 @@ class _Ban:
             if (r2 - r1 + 1) * (c2 - c1 + 1) <= 60:
                 o_nho = [(r, c) for r in range(r1, r2 + 1) for c in range(c1, c2 + 1)]
                 return any(k in doi[t] for k in o_nho) or any(k in ct[t] and bi_lay(t, *k) for k in o_nho)
-            return any(r1 <= r <= r2 and c1 <= c <= c2 for r, c in doi[t]) or any(r1 <= r <= r2 and c1 <= c <= c2 and bi_lay(t, r, c) for r, c in ct[t])
+            return any(r1 <= r <= r2 and c1 <= c <= c2 for r, c in doi[t]) or any(
+                r1 <= r <= r2 and c1 <= c <= c2 and bi_lay(t, r, c) for r, c in ct[t]
+            )
 
         def bi_lay(trang: str, r: int, c: int) -> bool:
             """Ô công thức này có dùng tới ô vừa đổi không."""
             k = (trang, r, c)
             if k not in nho:
                 nho[k] = (r, c) in doi[trang]
-                nho[k] = nho[k] or any(t.type == Token.OPERAND and t.subtype == Token.RANGE and dung_toi(trang, t.value) for t in Tokenizer(o[trang][r, c]).items)
+                nho[k] = nho[k] or any(
+                    t.type == Token.OPERAND and t.subtype == Token.RANGE and dung_toi(trang, t.value)
+                    for t in Tokenizer(o[trang][r, c]).items
+                )
             return nho[k]
-        ct = {t: dict.fromkeys(sorted(k for k, v in ds.items() if isinstance(v, str) and v.startswith("=") and len(v) > 1)) for t, ds in o.items()}
+
+        ct = {
+            t: dict.fromkeys(sorted(k for k, v in ds.items() if isinstance(v, str) and v.startswith("=") and len(v) > 1))
+            for t, ds in o.items()
+        }
         lay = {(t, *k) for t, ds in ct.items() for k in ds if bi_lay(t, *k)}
         for t, r, c in lay:
             so.luu[t].pop((r, c), None)
@@ -428,6 +475,7 @@ _DONG = re.compile(r"(\*\*.+?\*\*|__.+?__|(?<![\w*])\*[^*\s](?:[^*]*[^*\s])?\*(?
 def ghi_van_ban(goc: Path, duong: Path, noi_dung: str, che_do: str = "moi") -> str:
     import docx
     from docx.shared import Pt
+
     ten = duong.relative_to(goc).as_posix()
     if duong.suffix.lower() != ".docx":
         raise Loi("ghi_van_ban chỉ ghi tệp .docx.", "Đổi tên tệp thành .docx. Cần .txt, .md thì dùng Write.")
@@ -435,7 +483,10 @@ def ghi_van_ban(goc: Path, duong: Path, noi_dung: str, che_do: str = "moi") -> s
         raise Loi("Chưa có nội dung để ghi.")
     co = duong.exists()
     if co and che_do not in ("noi_tiep", "thay"):
-        raise Loi(f"Đã có tệp {ten}.", "Chọn tên khác. Người dùng muốn viết thêm vào cuối tệp thì che_do=noi_tiep, muốn thay hẳn nội dung cũ thì che_do=thay.")
+        raise Loi(
+            f"Đã có tệp {ten}.",
+            "Chọn tên khác. Người dùng muốn viết thêm vào cuối tệp thì che_do=noi_tiep, muốn thay hẳn nội dung cũ thì che_do=thay.",
+        )
     try:
         tl = docx.Document(str(duong) if co and che_do == "noi_tiep" else None)
     except Exception as e:
@@ -449,11 +500,15 @@ def ghi_van_ban(goc: Path, duong: Path, noi_dung: str, che_do: str = "moi") -> s
     dong = doc_vp.doc_docx(duong)
     bang = sum(d.startswith("|---") for d in dong)
     dau = dong if len(dong) <= 40 else [*dong[:20], f"… ({len(dong) - 35} đoạn ở giữa) …", *dong[-15:]]
-    return f"Đã {'viết thêm vào cuối' if co and che_do == 'noi_tiep' else 'thay nội dung' if co else 'tạo'} {ten}: {len(dong)} đoạn, {bang} bảng. Đọc lại từ đĩa:\n" + "\n".join(d[:300] for d in dau)
+    return (
+        f"Đã {'viết thêm vào cuối' if co and che_do == 'noi_tiep' else 'thay nội dung' if co else 'tạo'} {ten}: {len(dong)} đoạn, {bang} bảng. Đọc lại từ đĩa:\n"
+        + "\n".join(d[:300] for d in dau)
+    )
 
 
 def _markdown(tl, md: str) -> None:
     from docx.shared import Cm
+
     dong, i = md.replace("\r\n", "\n").split("\n"), 0
     kieu = {s.name for s in tl.styles}
 
@@ -461,6 +516,7 @@ def _markdown(tl, md: str) -> None:
         p = tl.add_paragraph(style=ten if ten in kieu else None)
         _chu_dam(p, chu)
         return p
+
     while i < len(dong):
         d = dong[i].rstrip()
         i += 1
@@ -478,7 +534,12 @@ def _markdown(tl, md: str) -> None:
             while i < len(dong) and dong[i].lstrip().startswith("|"):
                 hang.append(dong[i])
                 i += 1
-            _bang(tl, [[o.strip() for o in re.split(r"(?<!\\)\|", h.strip().strip("|"))] for h in hang], can, "Table Grid" if "Table Grid" in kieu else None)
+            _bang(
+                tl,
+                [[o.strip() for o in re.split(r"(?<!\\)\|", h.strip().strip("|"))] for h in hang],
+                can,
+                "Table Grid" if "Table Grid" in kieu else None,
+            )
         elif re.fullmatch(r"\s*([-*_])(\s*\1){2,}\s*", d):
             doan("")
         elif m := re.match(r"(\s*)(?:([-*+•])|(\d+)[.)])\s+(.*)", d):
@@ -514,6 +575,7 @@ def _chu_dam(p, chu: str) -> None:
 
 def _bang(tl, hang: list[list[str]], can: list[str], kieu: str | None) -> None:
     from docx.enum.text import WD_ALIGN_PARAGRAPH as A
+
     cot = max(map(len, hang))
     b = tl.add_table(rows=len(hang), cols=cot, style=kieu)
     for r, h in enumerate(hang):

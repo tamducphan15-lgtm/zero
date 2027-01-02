@@ -1,4 +1,5 @@
 """Bước cuối của bộ cài (`cai.ps1`, `cai.sh`): chọn cổng, rồi đặt biểu tượng Zero ở chỗ người dùng quen tìm. Chạy lại thì ghi đè đúng các biểu tượng đó."""
+
 import hashlib
 import os
 import plistlib
@@ -15,6 +16,7 @@ def _cho_bieu_tuong() -> list[Path]:
     if thu := os.environ.get("ZERO_BIEU_TUONG"):
         return [Path(thu)]
     from win32com.shell import shell, shellcon
+
     return [Path(shell.SHGetFolderPath(0, m, None, 0)) for m in (shellcon.CSIDL_DESKTOPDIRECTORY, shellcon.CSIDL_PROGRAMS)]
 
 
@@ -42,7 +44,11 @@ def chon_cong() -> int:
 def _bieu_tuong_khac() -> Path:
     """Biểu tượng trên Mac là một ứng dụng nhỏ, trên Linux là một tệp .desktop."""
     ten, cho = he_may.ten(), os.environ.get("ZERO_BIEU_TUONG")
-    return Path(cho or Path.home() / "Applications") / f"{ten}.app" if he_may.MAC else Path(cho or Path.home() / ".local/share/applications") / f"{ten.lower().replace(' ', '')}.desktop"
+    return (
+        Path(cho or Path.home() / "Applications") / f"{ten}.app"
+        if he_may.MAC
+        else Path(cho or Path.home() / ".local/share/applications") / f"{ten.lower().replace(' ', '')}.desktop"
+    )
 
 
 def dat_bieu_tuong() -> list[Path]:
@@ -62,11 +68,25 @@ def dat_bieu_tuong() -> list[Path]:
         mo.chmod(0o755)
         if (icns := he_may.MA / "web/anh/zero.icns").exists():
             shutil.copy(icns, app / "Resources/zero.icns")
-        (app / "Info.plist").write_bytes(plistlib.dumps({"CFBundleName": ten, "CFBundleIdentifier": f"com.{ten.lower().replace(' ', '')}.trolyai", "CFBundleExecutable": "zero", "CFBundleIconFile": "zero", "CFBundlePackageType": "APPL", "LSUIElement": True}))
+        (app / "Info.plist").write_bytes(
+            plistlib.dumps(
+                {
+                    "CFBundleName": ten,
+                    "CFBundleIdentifier": f"com.{ten.lower().replace(' ', '')}.trolyai",
+                    "CFBundleExecutable": "zero",
+                    "CFBundleIconFile": "zero",
+                    "CFBundlePackageType": "APPL",
+                    "LSUIElement": True,
+                }
+            )
+        )
         return [app.parent]
     tep = _bieu_tuong_khac()
     tep.parent.mkdir(parents=True, exist_ok=True)
-    tep.write_text(f'[Desktop Entry]\nType=Application\nName={ten}\nComment=Trợ lý AI chạy trên máy của bạn\nExec=/bin/sh "{lenh}"\nIcon={hinh}\nPath={he_may.MA}\nTerminal=false\nCategories=Office;\n', "utf-8")
+    tep.write_text(
+        f'[Desktop Entry]\nType=Application\nName={ten}\nComment=Trợ lý AI chạy trên máy của bạn\nExec=/bin/sh "{lenh}"\nIcon={hinh}\nPath={he_may.MA}\nTerminal=false\nCategories=Office;\n',
+        "utf-8",
+    )
     return [tep]
 
 
@@ -77,7 +97,11 @@ def ma_ung_dung(dia_chi: str) -> str:
 
 def _cac_loi_tat() -> list[Path]:
     """Mọi lối tắt ở màn hình, menu Start, thanh tác vụ của người này."""
-    cho = [Path(thu)] if (thu := os.environ.get("ZERO_BIEU_TUONG")) else [_cho_bieu_tuong()[1], Path(os.environ["APPDATA"]) / "Microsoft/Internet Explorer/Quick Launch/User Pinned"]
+    cho = (
+        [Path(thu)]
+        if (thu := os.environ.get("ZERO_BIEU_TUONG"))
+        else [_cho_bieu_tuong()[1], Path(os.environ["APPDATA"]) / "Microsoft/Internet Explorer/Quick Launch/User Pinned"]
+    )
     return list(dict.fromkeys([*_cho_bieu_tuong()[0].glob("*.lnk"), *(t for c in cho for t in c.rglob("*.lnk"))]))
 
 
@@ -98,11 +122,15 @@ def sua_logo(cong: int) -> list[Path]:
     if not he_may.WIN:
         return []
     lenh, ma = os.path.normcase(he_may.MA / he_may.TEP_MO), {ma_ung_dung(f"http://{h}:{cong}/") for h in ("127.0.0.1", "localhost")}
-    return he_may.sua_hinh_loi_tat(_cac_loi_tat(), lambda dich, tham: os.path.normcase(dich) == lenh or bool((m := re.search(r"--app-id=([a-p]{32})", tham)) and m[1] in ma))
+    return he_may.sua_hinh_loi_tat(
+        _cac_loi_tat(),
+        lambda dich, tham: os.path.normcase(dich) == lenh or bool((m := re.search(r"--app-id=([a-p]{32})", tham)) and m[1] in ma),
+    )
 
 
 if __name__ == "__main__":
     from . import goc_zero, kho
+
     chon_cong()
     dat_bieu_tuong()
     if not (kho.dat_goc(he_may.cho_du_lieu()) / "he_thong.db").exists():

@@ -1,5 +1,6 @@
 """Gọi người dùng đúng cách họ đã chọn ở màn chào, cùng luật với `web/js/xung-ho.js`. Chưa chọn thì "anh chị".
 Câu nằm lại trong sổ mà nhiều người đọc, hay đọc sau khi đã đổi cách gọi (lỗi của ứng dụng, lý do một lần chạy) thì viết không cần gọi ai. Dòng chuông thì đặt `bao.NGUOI_XEM` ở chỗ gọi."""
+
 import re
 
 from . import nguoi

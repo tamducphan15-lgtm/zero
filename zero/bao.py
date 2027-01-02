@@ -1,4 +1,5 @@
 """Chuông: điều người dùng cần biết khi không ngồi trước trang. `gui` là cửa duy nhất: ghi vào chuông, thứ cần để ý ngay thì gửi cả sang Telegram."""
+
 import re
 
 from . import kho, mang, telegram
@@ -11,13 +12,37 @@ CUA_KHACH = "viec LIKE 'khach/%' AND viec NOT IN ('khach/kenh', 'khach/don')"  #
 SANG_TELEGRAM = ("nhac", "can_quyet", "hong")  # câu 24, 67: kết quả bình thường chỉ nằm ở chuông
 
 
-def gui(bo_nao: str, nguoi: str, loai: str, tieu_de: str, chu: str, *, hoi_thoai: str = "", tin: str = "", viec: str = "", the: str = "", ma: str = "", gop: str = "") -> dict:
+def gui(
+    bo_nao: str,
+    nguoi: str,
+    loai: str,
+    tieu_de: str,
+    chu: str,
+    *,
+    hoi_thoai: str = "",
+    tin: str = "",
+    viec: str = "",
+    the: str = "",
+    ma: str = "",
+    gop: str = "",
+) -> dict:
     """Bấm vào thì mở `tin` trong `hoi_thoai`, không có thì mở `viec`: mã một việc theo lịch, hoặc `su-kien/<mã>`, `cua-toi/<mã>` để mở đúng dòng ở trang đó. `the` là thẻ đang chờ bấm, `luot.bam` nhận bấm từ bất cứ đâu.
     `ma`: nơi gọi tự đặt mã thì gọi lại bao nhiêu lần cũng chỉ một dòng, một tin Telegram.
     `gop`: các dòng cùng một chuyện kéo dài, như một khách đang đợi. Chuông chỉ hiện dòng mới nhất, dòng trước coi như đã đọc."""
     assert loai in LOAI
-    dong = {"ma": ma or kho.ma_moi(), "nguoi": nguoi, "loai": loai, "tieu_de": tieu_de[:200], "chu": chu.strip()[:4000 if loai == "nhac" else 600], "hoi_thoai": hoi_thoai, "tin": tin, "viec": viec,
-            "the": the, "luc": kho.bay_gio(), "gop": gop}
+    dong = {
+        "ma": ma or kho.ma_moi(),
+        "nguoi": nguoi,
+        "loai": loai,
+        "tieu_de": tieu_de[:200],
+        "chu": chu.strip()[: 4000 if loai == "nhac" else 600],
+        "hoi_thoai": hoi_thoai,
+        "tin": tin,
+        "viec": viec,
+        "the": the,
+        "luc": kho.bay_gio(),
+        "gop": gop,
+    }
     moi = kho.ghi(bo_nao, f"INSERT OR IGNORE INTO bao({','.join(dong)}) VALUES({','.join('?' * len(dong))})", *dong.values())
     if loai in SANG_TELEGRAM:
         telegram.xep(bo_nao, nguoi, "the" if the else "bao", the or dong["ma"])
@@ -42,10 +67,17 @@ def _bo_dau_md(chu: str) -> str:
 
 
 def danh_sach(bo_nao: str, nguoi: str) -> dict:
-    ds = kho.doc(bo_nao, """SELECT ma, nguoi, loai, tieu_de, chu, hoi_thoai, tin, viec, the, da_doc, luc, gop FROM bao b WHERE nguoi=?
-        AND (gop='' OR rowid=(SELECT max(rowid) FROM bao x WHERE x.nguoi=b.nguoi AND x.gop=b.gop)) ORDER BY rowid DESC LIMIT ?""", nguoi, GIU)
+    ds = kho.doc(
+        bo_nao,
+        """SELECT ma, nguoi, loai, tieu_de, chu, hoi_thoai, tin, viec, the, da_doc, luc, gop FROM bao b WHERE nguoi=?
+        AND (gop='' OR rowid=(SELECT max(rowid) FROM bao x WHERE x.nguoi=b.nguoi AND x.gop=b.gop)) ORDER BY rowid DESC LIMIT ?""",
+        nguoi,
+        GIU,
+    )
     ds = [{**viet(d), "da_doc": bool(d["da_doc"])} for d in ds]
-    for _, ham in mang.gop("chuong_hien"):  # (trợ lý, các dòng): mảng nào có dòng nói về thứ còn đang đổi thì sửa câu theo lúc này, sổ giữ nguyên
+    for _, ham in mang.gop(
+        "chuong_hien"
+    ):  # (trợ lý, các dòng): mảng nào có dòng nói về thứ còn đang đổi thì sửa câu theo lúc này, sổ giữ nguyên
         ham(bo_nao, ds)
     dem = kho.mot(bo_nao, f"SELECT count(*) n FROM bao WHERE nguoi=? AND da_doc=0 AND NOT ({CUA_KHACH})", nguoi)["n"]
     return {"chua_doc": dem, "ds": ds}

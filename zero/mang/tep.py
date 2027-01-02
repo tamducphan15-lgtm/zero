@@ -1,5 +1,6 @@
 """Tệp của trợ lý trên trang: duyệt, tìm, xem, sửa, tải lên, tải về, thùng rác 30 ngày, các bản trước.
 Tệp thật ở `kho.thu_muc_tep`. Bản trước (`ban_cu`), thùng rác (`thung_rac`) và chỉ mục tìm (`tim.db`) nằm cạnh đó, ngoài thư mục làm việc của model. Phần đổi Office thành thứ trang vẽ được ở `zero/xem_vp.py`."""
+
 import asyncio
 import errno
 import hashlib
@@ -36,21 +37,46 @@ from .goi_tro_ly import Ong
 
 
 router = APIRouter()
-BANG = ["""
+BANG = [
+    """
     CREATE TABLE tep_rac(ma TEXT PRIMARY KEY, duong TEXT NOT NULL, thu_muc INTEGER NOT NULL, co INTEGER NOT NULL, luc TEXT NOT NULL);
     CREATE TABLE tep_ban(ma TEXT PRIMARY KEY, duong TEXT NOT NULL, moc TEXT NOT NULL, co INTEGER NOT NULL, vi TEXT NOT NULL, tin TEXT NOT NULL DEFAULT '', luc TEXT NOT NULL);
     CREATE INDEX tep_ban_theo_duong ON tep_ban(duong);
-""", "CREATE TABLE tep_doi_rieng(duong TEXT PRIMARY KEY, dong TEXT NOT NULL, nguoi TEXT NOT NULL, luc TEXT NOT NULL)", "CREATE TABLE tep_cho(cu TEXT PRIMARY KEY, moi TEXT NOT NULL, luc TEXT NOT NULL)", "CREATE TABLE tep_co_y(duong TEXT PRIMARY KEY, luc TEXT NOT NULL)"]  # tep_co_y: tệp mất ngoài Zero mà người dùng nói là cố ý xoá. tep_cho: tệp Zero đã dời đi đâu, để thẻ và lời cũ vẫn mở được. tep_doi_rieng: không còn dùng
+""",
+    "CREATE TABLE tep_doi_rieng(duong TEXT PRIMARY KEY, dong TEXT NOT NULL, nguoi TEXT NOT NULL, luc TEXT NOT NULL)",
+    "CREATE TABLE tep_cho(cu TEXT PRIMARY KEY, moi TEXT NOT NULL, luc TEXT NOT NULL)",
+    "CREATE TABLE tep_co_y(duong TEXT PRIMARY KEY, luc TEXT NOT NULL)",
+]  # tep_co_y: tệp mất ngoài Zero mà người dùng nói là cố ý xoá. tep_cho: tệp Zero đã dời đi đâu, để thẻ và lời cũ vẫn mở được. tep_doi_rieng: không còn dùng
 GIU_RAC = timedelta(days=30)
 TRAN_CHU = 2 * 1024 * 1024  # tệp chữ lớn hơn thì chỉ xem phần đầu, không sửa trên trang
 TRAN_BAN, SO_BAN, TRAN_CAC_BAN = 30 * 1024 * 1024, 50, 500 * 1024 * 1024  # một bản, mỗi tệp, cả trợ lý
 GOP_LUU = 600  # giây: tự lưu liên tục của một người thì mỗi mười phút giữ một bản trước
-KIEU = {d: k for k, ds in {
-    "md": ".md .markdown", "html": ".html .htm", "bang": ".xlsx .xlsm .csv .tsv", "word": ".docx", "slide": ".pptx", "pdf": ".pdf",
-    "anh": ".png .jpg .jpeg .gif .webp .bmp .svg .avif .ico", "video": ".mp4 .webm .mov .m4v .ogv", "am_thanh": ".mp3 .wav .m4a .ogg .oga .opus .aac .flac"}.items() for d in ds.split()}
-LOAI = {d: k for k, ds in {  # các dòng Loại ở cột lọc của trang, tên và hình của chúng nằm ở web/js/mang/tep.js
-    "ghi": ".md", "van": ".doc .docx .pdf .txt .ppt .pptx .rtf .odt .htm .html", "bang": ".xls .xlsx .xlsm .csv .tsv",
-    "anh": ".png .jpg .jpeg .gif .webp .bmp .svg .avif .ico", "phim": ".mp4 .webm .mov .m4v .mp3 .wav .m4a .ogg"}.items() for d in ds.split()}
+KIEU = {
+    d: k
+    for k, ds in {
+        "md": ".md .markdown",
+        "html": ".html .htm",
+        "bang": ".xlsx .xlsm .csv .tsv",
+        "word": ".docx",
+        "slide": ".pptx",
+        "pdf": ".pdf",
+        "anh": ".png .jpg .jpeg .gif .webp .bmp .svg .avif .ico",
+        "video": ".mp4 .webm .mov .m4v .ogv",
+        "am_thanh": ".mp3 .wav .m4a .ogg .oga .opus .aac .flac",
+    }.items()
+    for d in ds.split()
+}
+LOAI = {
+    d: k
+    for k, ds in {  # các dòng Loại ở cột lọc của trang, tên và hình của chúng nằm ở web/js/mang/tep.js
+        "ghi": ".md",
+        "van": ".doc .docx .pdf .txt .ppt .pptx .rtf .odt .htm .html",
+        "bang": ".xls .xlsx .xlsm .csv .tsv",
+        "anh": ".png .jpg .jpeg .gif .webp .bmp .svg .avif .ico",
+        "phim": ".mp4 .webm .mov .m4v .mp3 .wav .m4a .ogg",
+    }.items()
+    for d in ds.split()
+}
 VAN_PHONG = {".xlsx", ".xls", ".csv", ".docx", ".doc", ".rtf", ".pptx", ".ppt"}
 CO_CHU = {"md", "html", "", "bang"}  # các loại mà bản chất có thể là chữ, sửa thô được
 _AN = re.compile(r"~\$|(?:desktop\.ini|thumbs\.db|_muc-luc\.md)$", re.I)
@@ -91,7 +117,10 @@ def _co(bo_nao: str, duong: str, goc: bool = False) -> Path:
 def _ten_moi(ten: str) -> str:
     ten = unicodedata.normalize("NFC", ten.strip())
     if not ten or _CAM.search(ten):
-        raise Loi(f'Máy không nhận tên "{ten}".' if ten else "Chưa có tên.", 'Tên không có các dấu < > : " / \\ | ? * và không kết thúc bằng dấu chấm.')
+        raise Loi(
+            f'Máy không nhận tên "{ten}".' if ten else "Chưa có tên.",
+            'Tên không có các dấu < > : " / \\ | ? * và không kết thúc bằng dấu chấm.',
+        )
     return ten
 
 
@@ -101,7 +130,9 @@ def _duong_moi(bo_nao: str, duong: str) -> Path:
 
 def _vua_dai(p: Path) -> Path:
     """Dài hơn thì có ghi được, Excel, Explorer, bản sao lưu và lần dời chỗ sau này cũng không mở được."""
-    if len(str(p)) > may.TRAN_DUONG if may.WIN else any(len(os.fsencode(x)) > 255 for x in p.parts):  # Windows đếm cả đường dẫn, máy khác đếm từng tên
+    if (
+        len(str(p)) > may.TRAN_DUONG if may.WIN else any(len(os.fsencode(x)) > 255 for x in p.parts)
+    ):  # Windows đếm cả đường dẫn, máy khác đếm từng tên
         raise Loi("Tên dài quá, tính cả tên các thư mục, nên máy không nhận.", "Rút ngắn tên tệp hay tên thư mục rồi làm lại.", 409)
     return p
 
@@ -126,7 +157,11 @@ def _sua(bo_nao: str = ""):
         try:
             yield
         except PermissionError:
-            raise Loi("Tệp đang mở ở chương trình khác nên máy chưa cho đổi.", "Đóng tệp ở Excel, Word hay chương trình đang mở nó rồi thử lại.", 409) from None
+            raise Loi(
+                "Tệp đang mở ở chương trình khác nên máy chưa cho đổi.",
+                "Đóng tệp ở Excel, Word hay chương trình đang mở nó rồi thử lại.",
+                409,
+            ) from None
         except OSError as e:
             nhat_ky.log.warning("Máy không đổi được tệp: %s", e)
             raise Loi("Máy không làm được việc này với tệp.", "Thử tên ngắn hơn, hoặc xem ổ đĩa còn chỗ không.") from None
@@ -144,8 +179,13 @@ def _giu(bo_nao: str, p: Path, vi: str, tin: str = "") -> str:
     ma = kho.ma_moi()
     shutil.copyfile(p, _rieng(bo_nao, "ban_cu") / ma)
     kho.them(bo_nao, "tep_ban", ma=ma, duong=ten, moc=dau, co=co, vi=vi, tin=tin, luc=kho.bay_gio())
-    for x in kho.doc(bo_nao, """SELECT ma FROM (SELECT ma, row_number() OVER (PARTITION BY duong ORDER BY rowid DESC) n, sum(co) OVER (ORDER BY rowid DESC) tong FROM tep_ban)
-            WHERE n>? OR tong>?""", SO_BAN, TRAN_CAC_BAN):
+    for x in kho.doc(
+        bo_nao,
+        """SELECT ma FROM (SELECT ma, row_number() OVER (PARTITION BY duong ORDER BY rowid DESC) n, sum(co) OVER (ORDER BY rowid DESC) tong FROM tep_ban)
+            WHERE n>? OR tong>?""",
+        SO_BAN,
+        TRAN_CAC_BAN,
+    ):
         _bo_ban(bo_nao, x["ma"])
     return ma
 
@@ -258,7 +298,10 @@ def _ve_ban(bo_nao: str, ma: str) -> dict:
     """Đưa một bản trước lên làm bản đang dùng. Bản đang dùng cũng được giữ, nên quay đi quay lại được."""
     b = _ban(bo_nao, ma)
     with _sua(bo_nao):
-        p, tho = luot.duong_tep(bo_nao, b["duong"]), (_rieng(bo_nao, "ban_cu") / ma).read_bytes()  # đọc trước: cất thêm một bản có thể đẩy chính bản này ra khỏi trần
+        p, tho = (
+            luot.duong_tep(bo_nao, b["duong"]),
+            (_rieng(bo_nao, "ban_cu") / ma).read_bytes(),
+        )  # đọc trước: cất thêm một bản có thể đẩy chính bản này ra khỏi trần
         truoc = _giu(bo_nao, p, "lay_lai") if p.is_file() else ""
         return {"duong": b["duong"], "moc": _dat(bo_nao, p, tho), "truoc": truoc}
 
@@ -321,7 +364,15 @@ def _doi(bo_nao: str, p: Path, dich: Path) -> str:
 
 def ghi_cho(bo_nao: str, cu: str, moi: str) -> None:
     """Tệp hay thư mục `cu` vừa dời sang `moi`: mọi sổ đang trỏ tới nó đi theo. Làm lại lần nữa cũng không sao."""
-    kho.ghi(bo_nao, "UPDATE tep_ban SET duong=?||substr(duong, ?) WHERE duong=? OR substr(duong, 1, ?)=?", moi, len(cu) + 1, cu, len(cu) + 1, cu + "/")
+    kho.ghi(
+        bo_nao,
+        "UPDATE tep_ban SET duong=?||substr(duong, ?) WHERE duong=? OR substr(duong, 1, ?)=?",
+        moi,
+        len(cu) + 1,
+        cu,
+        len(cu) + 1,
+        cu + "/",
+    )
     kho.ghi(bo_nao, "UPDATE tep_cho SET moi=?1 || substr(moi, ?2) WHERE moi=?3 OR substr(moi, 1, ?2)=?3 || '/'", moi, len(cu) + 1, cu)
     _chu("doi_tep", bo_nao, cu, moi)
     kho.ghi(bo_nao, "INSERT OR REPLACE INTO tep_cho(cu, moi, luc) VALUES(?,?,?)", cu, moi, kho.bay_gio())
@@ -336,7 +387,16 @@ def zero_doi_cho(l: "luot.Luot", p: Path, dich: Path) -> None:
         dich.parent.mkdir(parents=True, exist_ok=True)
         moi = _doi(l.bo_nao, p, dich)
     if dich.is_file():
-        _ke(l, moi, tu=cu, vao=thu_muc.ten_mang(_goc(l.bo_nao) / m) if (m := thu_muc.goc_viec(moi)) else "chỗ dùng chung cho mọi việc" if moi.startswith("_du-lieu/") else "")
+        _ke(
+            l,
+            moi,
+            tu=cu,
+            vao=thu_muc.ten_mang(_goc(l.bo_nao) / m)
+            if (m := thu_muc.goc_viec(moi))
+            else "chỗ dùng chung cho mọi việc"
+            if moi.startswith("_du-lieu/")
+            else "",
+        )
 
 
 def zero_da_tao(l: "luot.Luot", p: Path) -> None:
@@ -413,7 +473,9 @@ def mo(duong: str = "", n: dict = Depends(ai), b: str = Depends(bo)):
                 elif not _AN.match(e.name):
                     s, thu_muc = e.stat(follow_symlinks=False), e.is_dir(follow_symlinks=False)
                     muc.append([e.name, thu_muc, _so_tep(e) if thu_muc else s.st_size, s.st_mtime])
-        return JSONResponse(ra | {"kieu": "thu_muc", "muc": muc, "cua_zero": sorted(cua_zero)})  # trả thẳng: FastAPI soi lại từng dòng của 5.000 tệp mất 80 ms
+        return JSONResponse(
+            ra | {"kieu": "thu_muc", "muc": muc, "cua_zero": sorted(cua_zero)}
+        )  # trả thẳng: FastAPI soi lại từng dòng của 5.000 tệp mất 80 ms
     ra["may"]["mo_bang"] = _mo_bang(p, n)
     return mo_tep(p, ra["duong"]) | {"may": ra["may"], "ban": kho.mot(b, "SELECT count(*) n FROM tep_ban WHERE duong=?", ra["duong"])["n"]}
 
@@ -432,7 +494,11 @@ def mo_tep(p: Path, duong: str) -> dict:
             tho = f.read(TRAN_CHU + 1)
         if _la_chu(tho) and not (kieu == "bang" and p.suffix.lower().startswith(".xls")):
             cat = len(tho) > TRAN_CHU
-            ra |= {"kieu": kieu or "chu", "chu": _giai(tho[:TRAN_CHU].rsplit(b"\n", 1)[0] if cat else tho)[0].replace("\r\n", "\n"), "cat": cat}
+            ra |= {
+                "kieu": kieu or "chu",
+                "chu": _giai(tho[:TRAN_CHU].rsplit(b"\n", 1)[0] if cat else tho)[0].replace("\r\n", "\n"),
+                "cat": cat,
+            }
     return ra | {"kieu": ra["kieu"] or "khac"}
 
 
@@ -491,7 +557,11 @@ def doc_anh_trong(p: Path, ten: str) -> Response:
             tho = z.read(ten)
     except (KeyError, zipfile.BadZipFile):
         raise Loi("Không có ảnh này.", ma=404) from None
-    return Response(tho, media_type=mimetypes.guess_type(ten)[0] or "application/octet-stream", headers={"Content-Security-Policy": "sandbox", "Cache-Control": "private, max-age=600"})
+    return Response(
+        tho,
+        media_type=mimetypes.guess_type(ten)[0] or "application/octet-stream",
+        headers={"Content-Security-Policy": "sandbox", "Cache-Control": "private, max-age=600"},
+    )
 
 
 # ---------- tạo, sửa, chuyển, xoá ----------
@@ -509,7 +579,13 @@ def tao(duong: str = can(), thu_muc: bool = Body(False, embed=True), b: str = De
 
 
 @router.put("/api/tep/chu")
-def luu_chu(duong: str = can(), chu: str = can(), moc_cu: str | None = Body(None, embed=True, alias="moc"), n: dict = Depends(ai), b: str = Depends(bo)):
+def luu_chu(
+    duong: str = can(),
+    chu: str = can(),
+    moc_cu: str | None = Body(None, embed=True, alias="moc"),
+    n: dict = Depends(ai),
+    b: str = Depends(bo),
+):
     """`moc` trống là cứ ghi: người đã chọn giữ bản của mình."""
     try:
         p = luot.duong_tep(b, duong)
@@ -545,7 +621,9 @@ def _doi_ghi_chu(bo_nao: str, p: Path, dich: Path) -> dict:
     khoa, nguon = ghi_chu.noi_toi(bo_nao, cu)
     moi = _doi(bo_nao, p, dich)
     ghi_chu.dong_bo(bo_nao, True)
-    ten = dich.stem if (ghi_chu.tim_trang(bo_nao, dich.stem) or {}).get("duong") == moi else moi[:-3]  # nơi khác đã có ghi chú trùng tên: nối bằng đường dẫn cho khỏi nhầm
+    ten = (
+        dich.stem if (ghi_chu.tim_trang(bo_nao, dich.stem) or {}).get("duong") == moi else moi[:-3]
+    )  # nơi khác đã có ghi chú trùng tên: nối bằng đường dẫn cho khỏi nhầm
     tong, o, sot = 0, [], []
     for d in dict.fromkeys([moi, *(moi if d == cu else d for d in nguon)]):
         cha = posixpath.dirname(d)
@@ -553,12 +631,17 @@ def _doi_ghi_chu(bo_nao: str, p: Path, dich: Path) -> dict:
         def md(den: str) -> str:
             that = unquote(den)
             return moi if that == cu else posixpath.relpath(moi, cha or ".") if posixpath.normpath(posixpath.join(cha, that)) == cu else ""
+
         try:
             chu = _giai((_goc(bo_nao) / d).read_bytes())[0].replace("\r\n", "\n")
             chu_moi, so = ghi_chu.doi_noi(chu, lambda t: ten if ghi_chu.khoa_ten(t) in khoa else "", md)
             if d == moi:
                 dau = len(chu_moi) - len(ghi_chu.tach_dau(chu_moi)[1])
-                chu_moi = chu_moi[:dau] + re.sub(r"\A(\s*# )(.+)", lambda m: m[1] + dich.stem if ghi_chu.khoa_ten(m[2]) == ghi_chu.khoa_ten(p.stem) else m[0], chu_moi[dau:])
+                chu_moi = chu_moi[:dau] + re.sub(
+                    r"\A(\s*# )(.+)",
+                    lambda m: m[1] + dich.stem if ghi_chu.khoa_ten(m[2]) == ghi_chu.khoa_ten(p.stem) else m[0],
+                    chu_moi[dau:],
+                )
             if chu_moi != chu:
                 ghi_tep(bo_nao, d, chu_moi, vi="doi_ten")
         except (Loi, OSError):
@@ -626,8 +709,15 @@ def _cac_mat(b: str) -> list[dict]:
 
     def tinh(x: dict) -> bool:
         ten, con = Path(x["duong"]).name, gio(x["con_luc"] or x["luc"])
-        return (ten.upper() == "QUY-DINH.MD" or kho.cua_nha(nha / "cong-viec" / x["duong"]) != "khoa") and not _AN.match(ten) and ten[0] != "~" and not ten.lower().endswith(".tmp") \
-            and not any(trong(x["duong"], d) and con <= luc + timedelta(seconds=1) for d, luc in trong_zero) and not any(trong(x["duong"], d) and gio(x["luc"]) <= luc for d, luc in co_y)  # còn thấy nó sau lần xoá trong Zero: đã tạo lại rồi mới mất
+        return (
+            (ten.upper() == "QUY-DINH.MD" or kho.cua_nha(nha / "cong-viec" / x["duong"]) != "khoa")
+            and not _AN.match(ten)
+            and ten[0] != "~"
+            and not ten.lower().endswith(".tmp")
+            and not any(trong(x["duong"], d) and con <= luc + timedelta(seconds=1) for d, luc in trong_zero)
+            and not any(trong(x["duong"], d) and gio(x["luc"]) <= luc for d, luc in co_y)
+        )  # còn thấy nó sau lần xoá trong Zero: đã tạo lại rồi mới mất
+
     ra, lan_mat = [x for x in chu_nha.cua(nha).da_mat() if tinh(x)], {}  # mới trước
     for x in ra:  # `mang`: tệp này mất cùng lúc với cả mảng việc. Thứ đã bỏ từ trước thì vẫn là tệp lẻ
         dau = thu_muc.goc_viec(x["duong"])
@@ -646,7 +736,9 @@ def ds_mat(b: str = Depends(bo)):
         o = ra.setdefault(mang or x["duong"], {"duong": mang or x["duong"], "ten": "", "so": 0, "luc": x["luc"], "mang": bool(mang)})
         o["so"] += 1
         if mang and x["duong"] == f"{mang}/QUY-DINH.md":
-            o["ten"] = next((d.strip("# ") for d in _giai(c.doc_theo_dau([x["dau"]]).get(x["dau"], b""))[0].splitlines() if d.startswith("#")), "")
+            o["ten"] = next(
+                (d.strip("# ") for d in _giai(c.doc_theo_dau([x["dau"]]).get(x["dau"], b""))[0].splitlines() if d.startswith("#")), ""
+            )
     return sorted(ra.values(), key=lambda o: (not o["mang"], o["duong"]))[:200]
 
 
@@ -703,7 +795,17 @@ def _dau_git(p: Path) -> str:
 
 def _cho_cu(b: str, duong: str) -> list[str]:
     """Chỗ đang nằm, rồi những chỗ tệp này từng nằm."""
-    return [duong, *(h["d"] for h in kho.doc(b, "SELECT cu || substr(?1, length(moi) + 1) d FROM tep_cho WHERE moi=?1 OR substr(?1, 1, length(moi) + 1)=moi || '/'", duong))]
+    return [
+        duong,
+        *(
+            h["d"]
+            for h in kho.doc(
+                b,
+                "SELECT cu || substr(?1, length(moi) + 1) d FROM tep_cho WHERE moi=?1 OR substr(?1, 1, length(moi) + 1)=moi || '/'",
+                duong,
+            )
+        ),
+    ]
 
 
 def _tho_ban(b: str, ma: str, duong: str) -> bytes:
@@ -777,6 +879,7 @@ async def tai_len(yc: Request, duong: str, thay: bool = False, luc: float = 0, b
             _dua(tam, p)
             ghi_chu.can_soat(b)
             return _ten(b, p)
+
     try:
         with open(tam, "wb") as f:
             async for khuc in yc.stream():
@@ -798,7 +901,11 @@ def _nen(ds: list[Path]) -> Iterator[bytes]:
         for p in ds:
             for ten, tep in [(f"{p.name}/{t}", Path(e.path)) for t, e in _moi_tep(p, het=True)] if p.is_dir() else [(p.name, p)]:
                 tin = zipfile.ZipInfo.from_file(tep, ten, strict_timestamps=False)
-                tin.compress_type = zipfile.ZIP_STORED if KIEU.get(tep.suffix.lower()) in ("anh", "video", "am_thanh", "word", "slide") else zipfile.ZIP_DEFLATED
+                tin.compress_type = (
+                    zipfile.ZIP_STORED
+                    if KIEU.get(tep.suffix.lower()) in ("anh", "video", "am_thanh", "word", "slide")
+                    else zipfile.ZIP_DEFLATED
+                )
                 with open(tep, "rb") as f, z.open(tin, "w") as ra:
                     while khuc := f.read(1 << 20):
                         ra.write(khuc)
@@ -812,7 +919,9 @@ def tai_ve(duong: list[str] = Query(), b: str = Depends(bo)):
     if len(ds) == 1 and ds[0].is_file():
         return FileResponse(ds[0], filename=ds[0].name)
     ten = (ds[0].name if len(ds) == 1 and _ten(b, ds[0]) else "Tệp Zero") + ".zip"
-    return StreamingResponse(_nen(ds), media_type="application/zip", headers={"Content-Disposition": f"attachment; filename*=utf-8''{quote(ten)}"})
+    return StreamingResponse(
+        _nen(ds), media_type="application/zip", headers={"Content-Disposition": f"attachment; filename*=utf-8''{quote(ten)}"}
+    )
 
 
 # ---------- tìm ----------
@@ -830,8 +939,16 @@ def tim(q: str, trong: str = "ten", cho: str = "", b: str = Depends(bo)):
     if trong == "chu":
         ds = _tim_chu(b, tu, cho and cho + "/")
     else:
-        ds = [(0 if all(x in kho.bo_dau(e.name) for x in tu) else 1, ten, e) for thu_muc in (True, False) for ten, e in _moi_tep(_goc(b), thu_muc=thu_muc) if ten.startswith(cho and cho + "/") and all(x in kho.bo_dau(ten[len(cho):]) for x in tu)]
-        ds = [{"duong": ten, "thu_muc": e.is_dir(), "co": e.stat().st_size, "luc": e.stat().st_mtime} for _, ten, e in sorted(ds, key=lambda x: (x[0], len(x[1])))]
+        ds = [
+            (0 if all(x in kho.bo_dau(e.name) for x in tu) else 1, ten, e)
+            for thu_muc in (True, False)
+            for ten, e in _moi_tep(_goc(b), thu_muc=thu_muc)
+            if ten.startswith(cho and cho + "/") and all(x in kho.bo_dau(ten[len(cho) :]) for x in tu)
+        ]
+        ds = [
+            {"duong": ten, "thu_muc": e.is_dir(), "co": e.stat().st_size, "luc": e.stat().st_mtime}
+            for _, ten, e in sorted(ds, key=lambda x: (x[0], len(x[1])))
+        ]
     return {"thay": ds[:200], "con": max(len(ds) - 200, 0)}
 
 
@@ -846,11 +963,17 @@ def theo_loai(loai: str = "", b: str = Depends(bo)):
         if k == loai or loai == "tep" and not thu_muc:
             with suppress(OSError):  # tệp vừa bị xoá
                 muc.append([e.name, thu_muc, (s := e.stat()).st_size, s.st_mtime, ten])
-    return JSONResponse({"dem": dem, "tong": sum(dem.values()) - dem["thu_muc"], "rac": kho.mot(b, "SELECT count(*) n FROM tep_rac")["n"], "muc": muc})
+    return JSONResponse(
+        {"dem": dem, "tong": sum(dem.values()) - dem["thu_muc"], "rac": kho.mot(b, "SELECT count(*) n FROM tep_rac")["n"], "muc": muc}
+    )
 
 
 _khoa_tim = threading.Lock()
-_TRONG_OFFICE = {".docx": r"word/document\.xml", ".pptx": r"ppt/slides/slide\d+\.xml", **dict.fromkeys((".xlsx", ".xlsm"), r"xl/(?:sharedStrings|worksheets/sheet\d+)\.xml")}
+_TRONG_OFFICE = {
+    ".docx": r"word/document\.xml",
+    ".pptx": r"ppt/slides/slide\d+\.xml",
+    **dict.fromkeys((".xlsx", ".xlsm"), r"xl/(?:sharedStrings|worksheets/sheet\d+)\.xml"),
+}
 
 
 @contextmanager
@@ -858,25 +981,36 @@ def _chi_muc(bo_nao: str) -> Iterator[sqlite3.Connection]:
     """Chỉ mục nằm ở tệp riêng, mất thì tự dựng lại. Mỗi lần tìm chỉ đọc lại tệp vừa đổi."""
     with _khoa_tim, closing(sqlite3.connect(kho.goc / "bo_nao" / bo_nao / "tim.db", timeout=15)) as con:
         con.execute("PRAGMA journal_mode=WAL")
-        con.execute("CREATE TABLE IF NOT EXISTS chu(duong TEXT PRIMARY KEY, moc TEXT NOT NULL, luc REAL NOT NULL, chu TEXT NOT NULL, tim TEXT NOT NULL)")
+        con.execute(
+            "CREATE TABLE IF NOT EXISTS chu(duong TEXT PRIMARY KEY, moc TEXT NOT NULL, luc REAL NOT NULL, chu TEXT NOT NULL, tim TEXT NOT NULL)"
+        )
         _cap_nhat(con, bo_nao)
         yield con
 
 
 def _tim_chu(bo_nao: str, tu: list[str], dau: str = "") -> list[dict]:
     with _chi_muc(bo_nao) as con:
-        dong = con.execute(f"SELECT duong, luc, chu, instr(tim, ?) FROM chu WHERE {' AND '.join(['instr(tim, ?)>0'] * len(tu)) or '0'} AND substr(duong, 1, length(?))=? ORDER BY luc DESC", (tu[0] if tu else "", *tu, dau, dau)).fetchall()
-    goc, bang = _goc(bo_nao), [d for d, *_ in dong if d.lower().endswith((".xlsx", ".xlsm"))][:12]  # đọc tới dòng thì chậm hơn, nên chỉ làm cho các tệp hiện đầu
+        dong = con.execute(
+            f"SELECT duong, luc, chu, instr(tim, ?) FROM chu WHERE {' AND '.join(['instr(tim, ?)>0'] * len(tu)) or '0'} AND substr(duong, 1, length(?))=? ORDER BY luc DESC",
+            (tu[0] if tu else "", *tu, dau, dau),
+        ).fetchall()
+    goc, bang = (
+        _goc(bo_nao),
+        [d for d, *_ in dong if d.lower().endswith((".xlsx", ".xlsm"))][:12],
+    )  # đọc tới dòng thì chậm hơn, nên chỉ làm cho các tệp hiện đầu
     with ThreadPoolExecutor(4) as nhom:
         theo_dong = dict(zip(bang, nhom.map(lambda d: _dong_bang(goc / d, tu), bang)))
-    return [{"duong": d, "thu_muc": False, "luc": luc, "doan": theo_dong.get(d) or _trich(chu, o - 1, d.lower().endswith((".csv", ".tsv")))} for d, luc, chu, o in dong]
+    return [
+        {"duong": d, "thu_muc": False, "luc": luc, "doan": theo_dong.get(d) or _trich(chu, o - 1, d.lower().endswith((".csv", ".tsv")))}
+        for d, luc, chu, o in dong
+    ]
 
 
 def _trich(chu: str, o: int, ca_dong: bool) -> str:
     """Đoạn quanh chỗ khớp, không cắt giữa chữ. Bảng dạng chữ thì đúng dòng có chỗ khớp."""
     if ca_dong:
         a, so = chu.rfind("\n", 0, o) + 1, chu.count("\n", 0, o) + 1
-        return f"Dòng {so}: " + ", ".join(x.strip() for x in re.split(r"[,;\t]", chu[a:a + 300].split("\n")[0]) if x.strip())
+        return f"Dòng {so}: " + ", ".join(x.strip() for x in re.split(r"[,;\t]", chu[a : a + 300].split("\n")[0]) if x.strip())
     a, z = max(o - 40, 0), min(o + 120, len(chu))
     while a > 0 and not chu[a - 1].isspace() and o - a < 80:
         a -= 1
@@ -910,11 +1044,17 @@ def _cac_dong(p: Path, _moc: int) -> list[tuple[str, int, str, str]]:
 def _cap_nhat(con: sqlite3.Connection, bo_nao: str) -> None:
     cu, moi = dict(con.execute("SELECT duong, moc FROM chu")), {}
     for ten, e in _moi_tep(_goc(bo_nao)):
-        if KIEU.get(Path(ten).suffix.lower()) in (None, "md", "html", "bang", "word", "slide", "pdf") and (s := e.stat()).st_size <= (200_000_000 if ten.lower().endswith(".pdf") else 20_000_000) and not kho.chua_tai_ve(s):  # tệp OneDrive chưa tải về: đọc là kéo cả kho về máy
+        if (
+            KIEU.get(Path(ten).suffix.lower()) in (None, "md", "html", "bang", "word", "slide", "pdf")
+            and (s := e.stat()).st_size <= (200_000_000 if ten.lower().endswith(".pdf") else 20_000_000)
+            and not kho.chua_tai_ve(s)
+        ):  # tệp OneDrive chưa tải về: đọc là kéo cả kho về máy
             moi[ten] = (f"{s.st_mtime_ns:x}-{s.st_size:x}", s.st_mtime, e.path)
     con.executemany("DELETE FROM chu WHERE duong=?", [(d,) for d in cu.keys() - moi.keys()])
     can = [t for t, x in moi.items() if cu.get(t) != x[0]]
-    with ThreadPoolExecutor(8) as nhom:  # lần đầu đọc một tệp, phần quét virus của Windows giữ khoảng 18 ms: đọc nhiều tệp một lúc thì nhanh hơn sáu lần
+    with ThreadPoolExecutor(
+        8
+    ) as nhom:  # lần đầu đọc một tệp, phần quét virus của Windows giữ khoảng 18 ms: đọc nhiều tệp một lúc thì nhanh hơn sáu lần
         for ten, chu in zip(can, nhom.map(lambda t: _chu_de_tim(moi[t][2]), can)):
             con.execute("INSERT OR REPLACE INTO chu VALUES(?,?,?,?,?)", (ten, *moi[ten][:2], chu, kho.bo_dau(chu)))
     con.commit()
@@ -931,8 +1071,14 @@ def _chu_de_tim(duong: str) -> str:
             return _gon("\f".join(t or "" for t in doc_vp.doc_pdf(p)))
         if mau := _TRONG_OFFICE.get(p.suffix.lower()):
             with zipfile.ZipFile(p) as z:
-                xml = "\n".join(z.read(t).decode("utf-8", "replace") for t in z.namelist() if re.fullmatch(mau, t) and z.getinfo(t).file_size < 50_000_000)
-            xml = re.sub(r"<sheetData.*?</sheetData>", lambda m: "".join(re.findall(r"<is>.*?</is>", m[0], re.S)), xml, flags=re.S)  # trong ô chỉ lấy chữ, số thì không
+                xml = "\n".join(
+                    z.read(t).decode("utf-8", "replace")
+                    for t in z.namelist()
+                    if re.fullmatch(mau, t) and z.getinfo(t).file_size < 50_000_000
+                )
+            xml = re.sub(
+                r"<sheetData.*?</sheetData>", lambda m: "".join(re.findall(r"<is>.*?</is>", m[0], re.S)), xml, flags=re.S
+            )  # trong ô chỉ lấy chữ, số thì không
             return _gon(html.unescape(re.sub(r"<[^>]+>", "", re.sub(r"</(?:w:p|a:p|si|is|w:tc)>|<w:tab/>|<w:br/>", " ", xml))))
         with open(p, "rb") as f:
             tho = f.read(1_000_000)
@@ -955,7 +1101,9 @@ def truoc_buoc(l: "luot.Luot", ten: str, a: dict) -> None:
             with _sua(l.bo_nao):
                 if ma := _giu(l.bo_nao, p, "zero", l.ma):
                     _lenh_dung.setdefault(l.ma, {}).setdefault(_ten(l.bo_nao, p), ma)
-    elif ten in ("Write", "Edit", "NotebookEdit", "ghi_bang", "ghi_van_ban") and (duong := a.get("file_path") or a.get("notebook_path") or a.get("tep")):
+    elif ten in ("Write", "Edit", "NotebookEdit", "ghi_bang", "ghi_van_ban") and (
+        duong := a.get("file_path") or a.get("notebook_path") or a.get("tep")
+    ):
         p = kho.that(l.cwd / str(duong))
         if p.is_file() and p.is_relative_to(_goc(l.bo_nao)):
             with _sua(l.bo_nao):
@@ -983,8 +1131,14 @@ def _ke(l: "luot.Luot", duong: str, **kem) -> None:
 def _xet_lenh(l: "luot.Luot") -> None:
     """Lệnh máy đã đổi tệp nào thì kể, đã xoá tệp nào thì đưa vào thùng rác, đã làm ra tệp mới nào mà chính lượt này gọi tên thì kể là mới."""
     if (cu := _truoc_lenh.pop(l.ma, None)) is not None:
-        noi = json.dumps([b["tham_so"] for b in l.buoc.values()], ensure_ascii=False) + l.chu  # tên tệp có khi nằm trong kịch bản chứ không trong câu lệnh
-        for duong in [t for t, e in _moi_tep(_goc(l.bo_nao)) if t not in cu and e.name in noi and not any(b.get("tep", {}).get("duong") == t for b in l.buoc.values())][:10]:
+        noi = (
+            json.dumps([b["tham_so"] for b in l.buoc.values()], ensure_ascii=False) + l.chu
+        )  # tên tệp có khi nằm trong kịch bản chứ không trong câu lệnh
+        for duong in [
+            t
+            for t, e in _moi_tep(_goc(l.bo_nao))
+            if t not in cu and e.name in noi and not any(b.get("tep", {}).get("duong") == t for b in l.buoc.values())
+        ][:10]:
             _ke(l, duong, moi=True)
     for duong, ma in _lenh_dung.pop(l.ma, {}).items():
         p = luot.duong_tep(l.bo_nao, duong)
@@ -1016,6 +1170,8 @@ def kem_cau(l: "luot.Luot") -> str:
     if not mo_ or not (p := luot.duong_tep(l.bo_nao, str(mo_.get("duong")))).is_file():
         return ""
     ten, doan = _ten(l.bo_nao, p), str(mo_.get("doan") or "")[:8000]
-    trang = f", trang tính \"{str(mo_['trang'])[:80]}\"" if mo_.get("trang") else ""
-    return (f'[Người dùng đang mở sẵn tệp {ten}{trang} cạnh khung chat. Câu dưới nói "tệp này", "đoạn này", "chỗ này" là nói tệp đó. Bảo sửa thì đọc rồi sửa thẳng trong tệp.]\n'
-            + (f"[Đoạn họ đang bôi đen trong tệp:\n{doan}\n]\n" if doan else ""))
+    trang = f', trang tính "{str(mo_["trang"])[:80]}"' if mo_.get("trang") else ""
+    return (
+        f'[Người dùng đang mở sẵn tệp {ten}{trang} cạnh khung chat. Câu dưới nói "tệp này", "đoạn này", "chỗ này" là nói tệp đó. Bảo sửa thì đọc rồi sửa thẳng trong tệp.]\n'
+        + (f"[Đoạn họ đang bôi đen trong tệp:\n{doan}\n]\n" if doan else "")
+    )

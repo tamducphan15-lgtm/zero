@@ -1,4 +1,5 @@
 """Giữ khoá của ứng dụng: mã hoá khi cất, che khi hiện."""
+
 import hashlib
 import json
 import os

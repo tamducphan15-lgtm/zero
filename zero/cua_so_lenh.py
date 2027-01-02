@@ -1,4 +1,5 @@
 """Cửa sổ dòng lệnh thật. Cửa sổ sống ở máy chủ, trang chỉ là người xem: đổi trang hay mất mạng thì lệnh vẫn chạy, mở lại thì vẽ lại màn hình."""
+
 import asyncio
 import json
 import threading
@@ -29,7 +30,12 @@ class CuaSo:
                 chu = self.pt.read(65536)
             except (EOFError, OSError):
                 break
-            for hoi, dap in HOI.items():  # Windows hỏi loại cửa sổ: máy chủ trả lời một lần, kẻo mỗi trang đang xem lại trả lời một lần và chữ đó lọt vào dòng lệnh
+            for (
+                hoi,
+                dap,
+            ) in (
+                HOI.items()
+            ):  # Windows hỏi loại cửa sổ: máy chủ trả lời một lần, kẻo mỗi trang đang xem lại trả lời một lần và chữ đó lọt vào dòng lệnh
                 if hoi in chu:
                     chu = chu.replace(hoi, "")
                     self.pt.write(dap)
@@ -79,6 +85,7 @@ async def noi(o: WebSocket, ma: str, thu_muc: Path) -> None:
                     chu += them
             await o.send_text(chu)
         await o.close(4000)
+
     gui = asyncio.create_task(ra())
     try:
         while c.song:

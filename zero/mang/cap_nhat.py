@@ -3,6 +3,7 @@
 Bài kiểm chỉ chạy một lần cho mỗi cây mã: `.githooks/pre-commit` chạy lúc ghi và để lại dấu trong thư mục git chung của kho. Có dấu thì một lần bấm là đủ, chừng nửa phút. Không có dấu thì chạy ở đây, vài phút, và người dùng bấm chuyển lúc nào tiện.
 
 Đường về không dựa vào code mới: trước khi chuyển, bản cũ viết sẵn `ve-ban-cu.cmd` ở gốc kho mã. Người canh (`zero/canh.py`) thấy Zero tắt ngoài ý muốn mà tệp đó còn thì chạy nó, bỏ nó, rồi mở lại. Bản mới mở được thì tự xoá tệp đó."""
+
 import asyncio
 import json
 import os
@@ -56,18 +57,28 @@ def dich(ma: Path) -> str:
     if "origin" in git("remote").split():
         kho_git.git(ma, "fetch", "-q", "origin", cho=120)
     chinh = kho_git.ban_chinh(ma)
-    return git("rev-parse", "--verify", "-q", "@{u}") or git("rev-parse", "--verify", "-q", f"refs/remotes/origin/{chinh}") or git("rev-parse", "--verify", "-q", f"refs/heads/{chinh}")
+    return (
+        git("rev-parse", "--verify", "-q", "@{u}")
+        or git("rev-parse", "--verify", "-q", f"refs/remotes/origin/{chinh}")
+        or git("rev-parse", "--verify", "-q", f"refs/heads/{chinh}")
+    )
 
 
 def da_kiem(den: str, ma: Path = GOC_MA) -> dict | None:
     """{luc, so}: bản này đã qua cả bộ bài kiểm trên máy này lúc nào, bao nhiêu bài. Hook `pre-commit` để dấu theo mã cây, nên dấu chỉ đúng cho bản có nội dung y hệt."""
     cay = kho_git.git(ma, "rev-parse", f"{den}^{{tree}}")
     try:
-        luc, so = (Path(kho_git.git(ma, "rev-parse", "--path-format=absolute", "--git-common-dir")) / "zero-da-kiem" / cay).read_text("utf-8").split()
+        luc, so = (
+            (Path(kho_git.git(ma, "rev-parse", "--path-format=absolute", "--git-common-dir")) / "zero-da-kiem" / cay)
+            .read_text("utf-8")
+            .split()
+        )
         return {"luc": int(luc), "so": int(so)}
     except (OSError, ValueError):
         pass
-    if so := re.search(r"Đã qua (\d+) bài kiểm", kho_git.git(ma, "log", "-1", "--format=%b", den)):  # bản công khai không mang theo bài kiểm: dung/phat_hanh.py chỉ xuất bản đã qua, và ghi số bài vào lời ghi
+    if so := re.search(
+        r"Đã qua (\d+) bài kiểm", kho_git.git(ma, "log", "-1", "--format=%b", den)
+    ):  # bản công khai không mang theo bài kiểm: dung/phat_hanh.py chỉ xuất bản đã qua, và ghi số bài vào lời ghi
         return {"luc": int(kho_git.git(ma, "log", "-1", "--format=%ct", den)), "so": int(so[1])}
     return None
 
@@ -77,14 +88,23 @@ def tinh_hinh(ma: Path = GOC_MA) -> dict:
     if not kho_git.la_kho(ma):
         return {"nay": "", "ma": "", "den": "", "moi": [], "ly_do": "Zero trên máy này không cài từ kho mã nên không tự cập nhật được."}
     nay, den = kho_git.git(ma, "rev-parse", "HEAD"), dich(ma)
-    ra = {"nay": kho_git.git(ma, "log", "-1", "--format=%cd", "--date=format:%d/%m/%Y, %H:%M", "HEAD"), "ma": nay[:7], "den": den, "moi": [], "ly_do": ""}
+    ra = {
+        "nay": kho_git.git(ma, "log", "-1", "--format=%cd", "--date=format:%d/%m/%Y, %H:%M", "HEAD"),
+        "ma": nay[:7],
+        "den": den,
+        "moi": [],
+        "ly_do": "",
+    }
     if not den or den == nay or kho_git.git(ma, "merge-base", nay, den, bo_loi=True) == den:
         return ra | {"den": ""}
     if kho_git.git(ma, "merge-base", nay, den, bo_loi=True) != nay:
         return ra | {"ly_do": "Bản đang chạy có thay đổi riêng, không nối thẳng sang bản mới được. Nhờ người viết code gộp trước."}
     if n := len(kho_git.git(ma, "status", "--porcelain", "--untracked-files=no").splitlines()):
         ra["ly_do"] = f"Thư mục {ma} có {n} tệp mã đang sửa dở. Lưu hoặc bỏ phần đó trước."
-    return ra | {"moi": kho_git.git(ma, "log", "--format=%s", "--no-merges", f"{nay}..{den}").splitlines()[:30], "da_kiem": da_kiem(den, ma)}
+    return ra | {
+        "moi": kho_git.git(ma, "log", "--format=%s", "--no-merges", f"{nay}..{den}").splitlines()[:30],
+        "da_kiem": da_kiem(den, ma),
+    }
 
 
 # ---------- kiểm ----------
@@ -94,7 +114,11 @@ def _lenh_bai() -> list[str]:
 
 def _python(den: str, ma: Path) -> list[str]:
     """Python để mở thử bản mới: danh sách thư viện không đổi thì dùng luôn bộ đang chạy, khỏi dựng bộ mới."""
-    return ["uv", "run", "--locked", "python"] if kho_git.git(ma, "diff", "--name-only", "HEAD", den, "--", "uv.lock", "pyproject.toml") else [sys.executable]
+    return (
+        ["uv", "run", "--locked", "python"]
+        if kho_git.git(ma, "diff", "--name-only", "HEAD", den, "--", "uv.lock", "pyproject.toml")
+        else [sys.executable]
+    )
 
 
 def kiem(den: str, ma: Path = GOC_MA, buoc=lambda chu: None) -> None:
@@ -106,17 +130,40 @@ def kiem(den: str, ma: Path = GOC_MA, buoc=lambda chu: None) -> None:
         luu.trai_so(luu.chup("truoc_cap_nhat", chi_so=True)["ten"], cho / "du_lieu")
         viec = {"Đang mở thử trên bản sao dữ liệu": [*_python(den, ma), "-m", "zero", "kiem", "--goc", str(cho / "du_lieu")]}
         if dau := da_kiem(den, ma):
-            nhat_ky.ghi("", "Cập nhật", f"Bản {den[:7]} đã qua {dau['so']} bài kiểm lúc {time.strftime('%H:%M %d/%m/%Y', time.localtime(dau['luc']))}, không chạy lại")
+            nhat_ky.ghi(
+                "",
+                "Cập nhật",
+                f"Bản {den[:7]} đã qua {dau['so']} bài kiểm lúc {time.strftime('%H:%M %d/%m/%Y', time.localtime(dau['luc']))}, không chạy lại",
+            )
         else:
             viec = {"Đang chạy bài kiểm, mất vài phút": _lenh_bai()} | viec
         for ten, lenh in viec.items():
             buoc(ten)
-            p = subprocess.run(lenh, cwd=cho / "ma", env=kho_git.bien_sach() | {"PYTHONUTF8": "1", "UV_CACHE_DIR": str(ma / ".uv-cache"), **{k: v for k, v in os.environ.items() if k == "UV_PYTHON_INSTALL_DIR"}}, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                               stderr=subprocess.STDOUT, timeout=3600, creationflags=he_may.AN)
+            p = subprocess.run(
+                lenh,
+                cwd=cho / "ma",
+                env=kho_git.bien_sach()
+                | {
+                    "PYTHONUTF8": "1",
+                    "UV_CACHE_DIR": str(ma / ".uv-cache"),
+                    **{k: v for k, v in os.environ.items() if k == "UV_PYTHON_INSTALL_DIR"},
+                },
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                timeout=3600,
+                creationflags=he_may.AN,
+            )
             if p.returncode:
-                chu = re.sub(r"(?m)^test_\w+: \d+ passed.*\n?", "", p.stdout.decode("utf-8", "replace")).strip()  # bỏ các tệp bài kiểm đã qua, kẻo che mất bài trượt
+                chu = re.sub(
+                    r"(?m)^test_\w+: \d+ passed.*\n?", "", p.stdout.decode("utf-8", "replace")
+                ).strip()  # bỏ các tệp bài kiểm đã qua, kẻo che mất bài trượt
                 nhat_ky.ghi("", "Bản mới không đạt", chu[-4000:], loi=True)
-                raise Loi(f"Bản mới chưa đạt nên Zero giữ bản đang chạy. {ten.removeprefix('Đang ').split(',')[0].capitalize()} thì hỏng: {chu[-600:]}", "Báo người viết code. Toàn bộ chữ nằm trong zero.log.", 409)
+                raise Loi(
+                    f"Bản mới chưa đạt nên Zero giữ bản đang chạy. {ten.removeprefix('Đang ').split(',')[0].capitalize()} thì hỏng: {chu[-600:]}",
+                    "Báo người viết code. Toàn bộ chữ nằm trong zero.log.",
+                    409,
+                )
     except subprocess.TimeoutExpired:
         raise Loi("Bài kiểm của bản mới chạy quá một giờ nên đã dừng. Zero giữ bản đang chạy.", ma=409) from None
     finally:
@@ -167,11 +214,15 @@ def luc_mo(ma: Path = GOC_MA) -> str:
 
 def canh_ban_moi(dia_chi: str, ma: Path = GOC_MA) -> None:
     """Bản mới trả lời được thì bỏ đường về. Quá hạn thì tắt ngang, người canh đưa về bản cũ."""
+
     def canh() -> None:
         han = time.monotonic() + CHO_MO
         while time.monotonic() < han:
             try:
-                if httpx.get(dia_chi + "/api/toi", timeout=5).status_code in (200, 401) and httpx.get(dia_chi, timeout=5).status_code == 200:
+                if (
+                    httpx.get(dia_chi + "/api/toi", timeout=5).status_code in (200, 401)
+                    and httpx.get(dia_chi, timeout=5).status_code == 200
+                ):
                     _tep_ve(ma).unlink(missing_ok=True)
                     _ghi(_doc() | {"trang_thai": "xong"})
                     return
@@ -181,6 +232,7 @@ def canh_ban_moi(dia_chi: str, ma: Path = GOC_MA) -> None:
         nhat_ky.log.error("Bản mới không trả lời trong %s giây, về bản cũ", CHO_MO)
         khoi_dong.ghi_ly_do(f"bản mới không trả lời trong {CHO_MO} giây")
         os._exit(3)
+
     threading.Thread(target=canh, daemon=True).start()
 
 
@@ -193,7 +245,16 @@ async def chay_nen() -> None:
             chu_ = kho.mot("", "SELECT ma FROM nguoi WHERE la_chu=1")
             if chu_ and (nao := nguoi.bo_nao_cua(chu_["ma"])):
                 xong = d["trang_thai"] == "xong"
-                bao.gui(nao[0]["ma"], chu_["ma"], "ket_qua" if xong else "hong", "Đã sang bản mới" if xong else "Đã về bản cũ", "Zero mở được và đang chạy bản mới." if xong else "Bản mới không mở được trên máy này. Dữ liệu và chương trình đã trở lại như trước khi cập nhật.", viec="cap-nhat/")
+                bao.gui(
+                    nao[0]["ma"],
+                    chu_["ma"],
+                    "ket_qua" if xong else "hong",
+                    "Đã sang bản mới" if xong else "Đã về bản cũ",
+                    "Zero mở được và đang chạy bản mới."
+                    if xong
+                    else "Bản mới không mở được trên máy này. Dữ liệu và chương trình đã trở lại như trước khi cập nhật.",
+                    viec="cap-nhat/",
+                )
             _ghi(d | {"da_bao": True})
             return
         if d.get("trang_thai") != "chuyen":
@@ -205,7 +266,13 @@ async def chay_nen() -> None:
 @router.get("")
 def xem(n: dict = Depends(chi_chu)):
     dang = _viec["dang"]  # trang hỏi mỗi giây: lúc đang làm thì không gọi git, kẻo giữ khoá của kho đúng lúc chuyển
-    return {**(_luc_bam["tinh_hinh"] if dang else tinh_hinh(GOC_MA)), "viec": _viec, "giay": round(time.monotonic() - _luc_bam["moc"]) if dang else 0, "tu_mo_lai": bool(os.environ.get("ZERO_CMD")), "truoc": {k: v for k, v in _doc().items() if k in ("trang_thai", "luc")} or None}
+    return {
+        **(_luc_bam["tinh_hinh"] if dang else tinh_hinh(GOC_MA)),
+        "viec": _viec,
+        "giay": round(time.monotonic() - _luc_bam["moc"]) if dang else 0,
+        "tu_mo_lai": bool(os.environ.get("ZERO_CMD")),
+        "truoc": {k: v for k, v in _doc().items() if k in ("trang_thai", "luc")} or None,
+    }
 
 
 def _khong_ban_tra_loi() -> None:
@@ -215,9 +282,11 @@ def _khong_ban_tra_loi() -> None:
 
 def _lam(den: str, can_kiem: bool, sang: bool) -> None:
     """Chạy ở luồng riêng. Từng bước ghi vào zero.log để biết bước nào lâu."""
+
     def buoc(chu: str) -> None:
         _viec.update(buoc=chu, thu=_viec["thu"] + 1)
         nhat_ky.ghi("", "Cập nhật", chu)
+
     try:
         if can_kiem:
             kiem(den, GOC_MA, buoc)
@@ -243,7 +312,17 @@ def _bat_dau(t: dict, can_kiem: bool, sang: bool) -> dict:
     if _viec["dang"]:
         raise Loi("Đang cập nhật rồi.", ma=409)
     _luc_bam.update(moc=time.monotonic(), tinh_hinh=t)
-    _viec.update(dang=True, buoc="", thu=0, tong=(2 if t.get("da_kiem") else 3) * can_kiem + (1 + bool(os.environ.get("ZERO_CMD"))) * sang, loi="", cach_sua="", san="" if can_kiem else t["den"], sang=sang, da_chuyen=False)
+    _viec.update(
+        dang=True,
+        buoc="",
+        thu=0,
+        tong=(2 if t.get("da_kiem") else 3) * can_kiem + (1 + bool(os.environ.get("ZERO_CMD"))) * sang,
+        loi="",
+        cach_sua="",
+        san="" if can_kiem else t["den"],
+        sang=sang,
+        da_chuyen=False,
+    )
     viec_nen.chay_nen(asyncio.to_thread(_lam, t["den"], can_kiem, sang))
     return _viec
 

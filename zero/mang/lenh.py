@@ -1,4 +1,5 @@
 """Lệnh gạch chéo dùng chung cho trang và Telegram: kế hoạch, nén cuộc, nhớ, đổi model, xuất. Trong sổ và trong mã, lệnh giữ tên cũ: plan, goal, model."""
+
 import io
 import json
 from datetime import datetime
@@ -30,7 +31,7 @@ def _cach_lam(l, duong: str) -> str:
     if "_skill" not in Path(duong).parts or p.suffix.lower() != ".md" or not p.is_file():
         return "[Cách làm người dùng vừa chọn không còn trong thư mục. Nói cho họ biết trước khi làm.]\n"
     ten = co_san.ten(duong) or next((d.strip("# ") for d in thu_muc.doc(p).splitlines() if d.startswith("#")), p.stem)
-    return f"[Người dùng gọi kỹ năng \"{ten}\" rồi viết thêm câu dưới đây. Việc được nhờ là \"{ten}\", câu viết thêm chỉ nói làm với thứ gì. Mở `{duong}` đọc hết rồi làm đúng theo, kể cả điều tệp đó bảo đừng làm.]\n"
+    return f'[Người dùng gọi kỹ năng "{ten}" rồi viết thêm câu dưới đây. Việc được nhờ là "{ten}", câu viết thêm chỉ nói làm với thứ gì. Mở `{duong}` đọc hết rồi làm đúng theo, kể cả điều tệp đó bảo đừng làm.]\n'
 
 
 def kem_cau(l) -> str:
@@ -47,15 +48,28 @@ def kem_cau(l) -> str:
 # ---------- /gon: nén cuộc ----------
 GIU_CUOI, KHUC = 2, 80_000  # hai lượt hỏi đáp cuối giữ nguyên văn; cuộc dài hơn chừng này chữ thì nén từng khúc nối nhau
 _DS = {"type": "array", "items": {"type": "string"}}
-KHUON_GON = {"type": "object", "required": ["muc_tieu", "da_chot", "dang_do", "du_kien", "dan_do"], "properties": {
-    "muc_tieu": {"type": "string", "description": "Người dùng đang muốn đạt điều gì, một hai câu."},
-    "da_chot": {**_DS, "description": "Mọi quyết định, lựa chọn đã chốt, mỗi điều một dòng, kèm lý do nếu có nói. Điều sau thay điều trước thì chỉ ghi điều sau và ghi rõ là thay gì."},
-    "dang_do": {**_DS, "description": "Việc còn dở, câu hỏi còn treo, đang ở bước nào."},
-    "du_kien": {**_DS, "description": "Số liệu, tên người, ngày giờ, đường dẫn tệp, mã, địa chỉ đã xuất hiện và còn cần, chép đúng từng ký tự."},
-    "dan_do": {**_DS, "description": "Cách làm, cách trình bày mà người dùng đã dặn trong cuộc này."}}}
-LOI_GON = ("Bạn nén một cuộc trò chuyện để trợ lý làm tiếp mà không cần đọc lại từ đầu. Thứ không có trong bản nén thì trợ lý coi như chưa từng nghe, nên thà dài thêm một dòng còn hơn sót. "
-           "Giữ đủ: điều đã chốt, con số, tên riêng, ngày giờ, đường dẫn, lời dặn, việc còn dở. Bỏ: lời chào, cách trợ lý đã làm từng bước, ý đã bị bác (chỉ ghi là đã bác và vì sao). "
-           "Chép số và tên y nguyên, không suy thêm. Có bản nén trước đó thì gộp vào, không làm rơi điều nào còn đúng. Tiếng Việt có dấu.")
+KHUON_GON = {
+    "type": "object",
+    "required": ["muc_tieu", "da_chot", "dang_do", "du_kien", "dan_do"],
+    "properties": {
+        "muc_tieu": {"type": "string", "description": "Người dùng đang muốn đạt điều gì, một hai câu."},
+        "da_chot": {
+            **_DS,
+            "description": "Mọi quyết định, lựa chọn đã chốt, mỗi điều một dòng, kèm lý do nếu có nói. Điều sau thay điều trước thì chỉ ghi điều sau và ghi rõ là thay gì.",
+        },
+        "dang_do": {**_DS, "description": "Việc còn dở, câu hỏi còn treo, đang ở bước nào."},
+        "du_kien": {
+            **_DS,
+            "description": "Số liệu, tên người, ngày giờ, đường dẫn tệp, mã, địa chỉ đã xuất hiện và còn cần, chép đúng từng ký tự.",
+        },
+        "dan_do": {**_DS, "description": "Cách làm, cách trình bày mà người dùng đã dặn trong cuộc này."},
+    },
+}
+LOI_GON = (
+    "Bạn nén một cuộc trò chuyện để trợ lý làm tiếp mà không cần đọc lại từ đầu. Thứ không có trong bản nén thì trợ lý coi như chưa từng nghe, nên thà dài thêm một dòng còn hơn sót. "
+    "Giữ đủ: điều đã chốt, con số, tên riêng, ngày giờ, đường dẫn, lời dặn, việc còn dở. Bỏ: lời chào, cách trợ lý đã làm từng bước, ý đã bị bác (chỉ ghi là đã bác và vì sao). "
+    "Chép số và tên y nguyên, không suy thêm. Có bản nén trước đó thì gộp vào, không làm rơi điều nào còn đúng. Tiếng Việt có dấu."
+)
 _TEN_MUC = {"da_chot": "Đã chốt", "dang_do": "Còn dở", "du_kien": "Số liệu, tên, tệp", "dan_do": "Lời dặn"}
 
 
@@ -65,19 +79,36 @@ async def gon(bo_nao: str, nguoi: str, ma: str) -> dict:
         raise Loi("Phòng này thuộc cách làm việc cũ nên chỉ còn xem lại được.", ma=409)
     if any(l.hoi_thoai == ma for l in luot.dang_chay.values()):
         raise Loi("Zero còn đang trả lời.", "Đợi xong rồi nén.", 409)
-    hoi = kho.doc(bo_nao, "SELECT so FROM tin WHERE hoi_thoai=? AND vai='nguoi' AND so>ifnull((SELECT gon_so FROM cuoc WHERE ma=?), 0) ORDER BY so DESC LIMIT ?", ma, ma, GIU_CUOI + 1)
+    hoi = kho.doc(
+        bo_nao,
+        "SELECT so FROM tin WHERE hoi_thoai=? AND vai='nguoi' AND so>ifnull((SELECT gon_so FROM cuoc WHERE ma=?), 0) ORDER BY so DESC LIMIT ?",
+        ma,
+        ma,
+        GIU_CUOI + 1,
+    )
     if len(hoi) <= GIU_CUOI:
         raise Loi("Cuộc này còn ngắn, chưa cần nén.", ma=409)
     toi = kho.mot(bo_nao, "SELECT ma, so FROM tin WHERE hoi_thoai=? AND so>=? ORDER BY so LIMIT 1", ma, hoi[GIU_CUOI - 1]["so"])
     chu, cu, kq = hoi_thoai.ke_lai(bo_nao, ma, toi["ma"], tran=10**9), "", None
     for i in range(0, len(chu), KHUC):
-        kq = await dong_co.hoi_json((f"# Bản nén của phần trước\n{cu}\n\n" if cu else "") + f"# Cuộc trò chuyện cần nén\n{chu[i:i + KHUC]}", LOI_GON, KHUON_GON, kho.goc, bo_nao=bo_nao)
+        kq = await dong_co.hoi_json(
+            (f"# Bản nén của phần trước\n{cu}\n\n" if cu else "") + f"# Cuộc trò chuyện cần nén\n{chu[i : i + KHUC]}",
+            LOI_GON,
+            KHUON_GON,
+            kho.goc,
+            bo_nao=bo_nao,
+        )
         cu = _ve_gon(kq)
-    with hoi_thoai.ghi_lien(bo_nao) as con:  # nén mất cả chục giây: trong lúc đó người dùng lật sang bản khác thì bản nén này không phải của những tin đang nằm ở đây
+    with hoi_thoai.ghi_lien(
+        bo_nao
+    ) as con:  # nén mất cả chục giây: trong lúc đó người dùng lật sang bản khác thì bản nén này không phải của những tin đang nằm ở đây
         con_day = con.execute("SELECT 1 FROM tin WHERE ma=? AND hoi_thoai=?", (toi["ma"], ma)).fetchone()
         if con_day:
             so = con.execute("SELECT max(so) FROM tin WHERE hoi_thoai=? AND so<?", (ma, toi["so"])).fetchone()[0]
-            con.execute("INSERT INTO cuoc(ma, gon, gon_so, gon_luc) VALUES(?,?,?,?) ON CONFLICT(ma) DO UPDATE SET gon=excluded.gon, gon_so=excluded.gon_so, gon_luc=excluded.gon_luc", (ma, cu, so, kho.bay_gio()))
+            con.execute(
+                "INSERT INTO cuoc(ma, gon, gon_so, gon_luc) VALUES(?,?,?,?) ON CONFLICT(ma) DO UPDATE SET gon=excluded.gon, gon_so=excluded.gon_so, gon_luc=excluded.gon_luc",
+                (ma, cu, so, kho.bay_gio()),
+            )
             con.execute("UPDATE hoi_thoai SET phien=NULL WHERE ma=?", (ma,))  # phiên cũ còn mang trọn cuộc: câu sau mở phiên mới từ bản nén
     if not con_day:
         raise Loi("Cuộc vừa lật sang bản khác nên bản nén vừa làm không dùng được.", "Nén lại ở bản đang xem.", 409)
@@ -86,7 +117,16 @@ async def gon(bo_nao: str, nguoi: str, ma: str) -> dict:
 
 
 def _ve_gon(d: dict) -> str:
-    return "\n\n".join([f"**Mục tiêu:** {d['muc_tieu'].strip() or 'chưa rõ'}", *(f"**{ten}**\n" + "\n".join(f"- {x.strip()}" for x in d[k] if x.strip()) for k, ten in _TEN_MUC.items() if any(x.strip() for x in d[k]))])
+    return "\n\n".join(
+        [
+            f"**Mục tiêu:** {d['muc_tieu'].strip() or 'chưa rõ'}",
+            *(
+                f"**{ten}**\n" + "\n".join(f"- {x.strip()}" for x in d[k] if x.strip())
+                for k, ten in _TEN_MUC.items()
+                if any(x.strip() for x in d[k])
+            ),
+        ]
+    )
 
 
 @router.post("/api/hoi-thoai/{ma}/gon")
@@ -105,8 +145,7 @@ def _bo_gon(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
 # ---------- Telegram ----------
 TEN_MOI = {"ke_hoach": "plan", "doi_model": "model"}  # Telegram không nhận gạch ngang trong tên lệnh
 TREN_TG = ("plan", "nho", "gon", "model", "xuat", *TEN_MOI)
-_DUNG = {"plan": "Ví dụ: /ke_hoach dời cửa hàng sang mặt bằng mới trong tháng 1",
-         "nho": "Ví dụ: /nho quán nghỉ chiều Chủ nhật"}
+_DUNG = {"plan": "Ví dụ: /ke_hoach dời cửa hàng sang mặt bằng mới trong tháng 1", "nho": "Ví dụ: /nho quán nghỉ chiều Chủ nhật"}
 
 
 def model_cua(bo_nao: str, cuoc: str) -> dict | None:
@@ -117,6 +156,7 @@ def model_cua(bo_nao: str, cuoc: str) -> dict | None:
 
 async def _dat_model(bo_nao: str, cuoc: str, ten: str) -> str:
     from . import model
+
     ds = [(m["may"], x) for m in await model._cho_cuoc(None, bo_nao) for x in m["model"]]
     nay, ke = model_cua(bo_nao, cuoc), ", ".join(x["ten"] for _, x in ds)
     if not ten:
@@ -134,6 +174,7 @@ async def _dat_model(bo_nao: str, cuoc: str, ten: str) -> str:
 async def tren_telegram(bot, chat: str, d: dict, n: dict, lenh: str, con: str, nhom: list[dict]) -> None:
     b, cuoc, lenh = bot.bo_nao, d["hoi_thoai"], TEN_MOI.get(lenh, lenh)
     from html import escape
+
     noi = lambda chu: bot.noi(chat, escape(chu, quote=False))  # noqa: E731
     if lenh in _DUNG and not con:
         return await noi(_DUNG[lenh])
@@ -148,9 +189,17 @@ async def tren_telegram(bot, chat: str, d: dict, n: dict, lenh: str, con: str, n
             kq = await gon(b, n["ma"], cuoc)
         except Loi as e:
             return await noi(f"{e.loi} {e.cach_sua or ''}".strip())
-        await noi(f"Đã nén từ {kq['truoc']:,} chữ còn {kq['sau']:,} chữ. Nhắn tiếp như thường, Zero vẫn nhớ điều đã chốt.".replace(",", "."))
+        await noi(
+            f"Đã nén từ {kq['truoc']:,} chữ còn {kq['sau']:,} chữ. Nhắn tiếp như thường, Zero vẫn nhớ điều đã chốt.".replace(",", ".")
+        )
     elif lenh == "model":
         await noi(await _dat_model(b, cuoc, con))
     else:
         ten, chu = hoi_thoai.xuat(b, n["ma"], cuoc)
-        await bot.goi("sendDocument", tep={"document": (ten, io.BytesIO(chu.encode()))}, cho=120, chat_id=chat, caption=f"Cả cuộc tới {datetime.now():%H:%M %d/%m/%Y}")
+        await bot.goi(
+            "sendDocument",
+            tep={"document": (ten, io.BytesIO(chu.encode()))},
+            cho=120,
+            chat_id=chat,
+            caption=f"Cả cuộc tới {datetime.now():%H:%M %d/%m/%Y}",
+        )

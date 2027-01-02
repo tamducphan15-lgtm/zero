@@ -1,6 +1,7 @@
 """Mọi thứ của Zero nằm trong một thư mục (`may.goc_zero`): ngoài cùng là tài liệu từng trợ lý, phần của máy trong `he-thong`. Tệp này giữ đồ của các công cụ đi kèm ở trong đó, và kể những gì buộc phải nằm ngoài. Gỡ Zero ở `go_zero`.
 
 `<dữ liệu>/cong-cu` giữ Python và uv bộ cài tải về, chỗ lưu riêng của Claude Code, đồ npm và uv tải cho ứng dụng đã nối. Không vào bản sao lưu: tải lại, đăng nhập lại là có."""
+
 import json
 import os
 import sys
@@ -83,7 +84,15 @@ def tai_lieu() -> list[tuple[Path, Path]]:
 
 def _vung_cach_ly() -> list[Path]:
     goi = Path(os.environ.get("LOCALAPPDATA", "")) / "Packages"
-    return [p for nha in (kho.goc / "tro-ly").glob("*") if (p := goi / cach_ly.ten_vung(cho_de.thu_muc_that(nha) or nha / "cong-viec")).is_dir()] if may.WIN else []
+    return (
+        [
+            p
+            for nha in (kho.goc / "tro-ly").glob("*")
+            if (p := goi / cach_ly.ten_vung(cho_de.thu_muc_that(nha) or nha / "cong-viec")).is_dir()
+        ]
+        if may.WIN
+        else []
+    )
 
 
 def ban_cai() -> bool:
@@ -97,15 +106,30 @@ def ngoai_le() -> list[dict]:
     trong = [goc] if goc else [may.MA, kho.goc]
     ngoai = lambda p: not any(Path(p).is_relative_to(t) for t in trong)  # noqa: E731
     sao = kho.mot("", "SELECT gia FROM sl_dat WHERE ten='ngoai'")
-    claude = [p for p in (nha / ".local/bin" / ("claude.exe" if may.WIN else "claude"), nha / ".local/share/claude", Path(os.environ.get("LOCALAPPDATA", nha / "Library/Caches")) / "claude-cli-nodejs") if p.exists()]
+    claude = [
+        p
+        for p in (
+            nha / ".local/bin" / ("claude.exe" if may.WIN else "claude"),
+            nha / ".local/share/claude",
+            Path(os.environ.get("LOCALAPPDATA", nha / "Library/Caches")) / "claude-cli-nodejs",
+        )
+        if p.exists()
+    ]
     uv, python = os.environ.get("UV"), sys.base_prefix
-    ds = [("Biểu tượng Zero", "Để ở nơi máy tìm biểu tượng", cai_dat.bieu_tuong(may.MA), True),
-          (f"Tự mở cùng {may.TEN}", "Máy đòi để ở đó", [may.tep_mo_cung()] if may.tep_mo_cung().exists() else [], True),
-          ("Vùng chạy mã khoá kín", "Windows giữ chỗ cho mã trợ lý viết ra, để mã đó không đọc được gì khác", _vung_cach_ly(), True),
-          ("Tài liệu trợ lý để ở chỗ khác", "Nơi bạn đã chọn", [that for _, that in tai_lieu() if ngoai(that)], True),
-          ("Bản sao lưu ra ngoài", "Nơi bạn đã chọn, để máy hỏng vẫn còn", [Path(json.loads(sao["gia"])["thu_muc"])] if sao else [], False),
-          ("Chương trình Claude Code", "Chương trình và nhật ký tạm ở chỗ của hãng, việc khác cũng dùng được", claude, False),
-          ("Đăng nhập và phiên của Claude Code", "Zero đang dùng chung với Claude Code trên máy", [] if claude_rieng() else [Path(os.environ.get("CLAUDE_CONFIG_DIR") or nha / ".claude")], False),
-          ("ChatGPT qua Codex", "Đăng nhập chung với Codex trên máy", [p for p in [nha / ".codex"] if p.is_dir()], False),
-          ("Python và uv của máy", "Có sẵn từ trước, chương trình khác cũng dùng", [Path(p) for p in (python, uv) if p and ngoai(p)], False)]
+    ds = [
+        ("Biểu tượng Zero", "Để ở nơi máy tìm biểu tượng", cai_dat.bieu_tuong(may.MA), True),
+        (f"Tự mở cùng {may.TEN}", "Máy đòi để ở đó", [may.tep_mo_cung()] if may.tep_mo_cung().exists() else [], True),
+        ("Vùng chạy mã khoá kín", "Windows giữ chỗ cho mã trợ lý viết ra, để mã đó không đọc được gì khác", _vung_cach_ly(), True),
+        ("Tài liệu trợ lý để ở chỗ khác", "Nơi bạn đã chọn", [that for _, that in tai_lieu() if ngoai(that)], True),
+        ("Bản sao lưu ra ngoài", "Nơi bạn đã chọn, để máy hỏng vẫn còn", [Path(json.loads(sao["gia"])["thu_muc"])] if sao else [], False),
+        ("Chương trình Claude Code", "Chương trình và nhật ký tạm ở chỗ của hãng, việc khác cũng dùng được", claude, False),
+        (
+            "Đăng nhập và phiên của Claude Code",
+            "Zero đang dùng chung với Claude Code trên máy",
+            [] if claude_rieng() else [Path(os.environ.get("CLAUDE_CONFIG_DIR") or nha / ".claude")],
+            False,
+        ),
+        ("ChatGPT qua Codex", "Đăng nhập chung với Codex trên máy", [p for p in [nha / ".codex"] if p.is_dir()], False),
+        ("Python và uv của máy", "Có sẵn từ trước, chương trình khác cũng dùng", [Path(p) for p in (python, uv) if p and ngoai(p)], False),
+    ]
     return [{"ten": t, "vi_sao": v, "duong": [str(p) for p in d], "go": g} for t, v, d, g in ds if d]

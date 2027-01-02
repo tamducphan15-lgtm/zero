@@ -1,4 +1,5 @@
 """Mở Zero: `uv run python -m zero`. Thêm `kiem` là mở thử mọi sổ rồi thôi (dùng trước khi cập nhật)."""
+
 import argparse
 import gc
 import os
@@ -23,6 +24,7 @@ def _kiem(goc: str) -> int:
     for b in ["", *nao]:
         kho.doc(b, "SELECT count(*) FROM sqlite_master")
     from .may_chu import app
+
     print(f"Mở được {len(nao)} trợ lý, {len(app.routes)} đường.")
     return 0
 
@@ -59,6 +61,7 @@ def main() -> int:
 def _chay(v: argparse.Namespace, dia_chi: str) -> int:
     from . import doi_nha
     from .mang import cap_nhat, nha_zero
+
     luot.cong = v.cong
     try:
         nha_zero.vua_doi = doi_nha.luc_mo(v.cong)
@@ -69,6 +72,7 @@ def _chay(v: argparse.Namespace, dia_chi: str) -> int:
     _giu_so_truoc_ban_moi()
     luot.don_sau_khi_tat()
     from .may_chu import app
+
     print(f"Zero đang chạy ở {dia_chi}\nDữ liệu ở {kho.goc}", flush=True)
     if not v.khong_mo and not os.environ.get("ZERO_MO_LAI"):
         threading.Timer(1.5, he_may.mo_trinh_duyet, [v.cong]).start()
@@ -76,7 +80,17 @@ def _chay(v: argparse.Namespace, dia_chi: str) -> int:
         threading.Thread(target=cai_dat.sua_logo, args=(v.cong,), daemon=True).start()
     if vua == "moi":
         cap_nhat.canh_ban_moi(dia_chi)
-    khoi_dong.may = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=v.cong, log_level="warning", server_header=False, headers=[("Server", "zero")], timeout_graceful_shutdown=3))
+    khoi_dong.may = uvicorn.Server(
+        uvicorn.Config(
+            app,
+            host="127.0.0.1",
+            port=v.cong,
+            log_level="warning",
+            server_header=False,
+            headers=[("Server", "zero")],
+            timeout_graceful_shutdown=3,
+        )
+    )
     khoi_dong.nghe_lenh_tat()
     gc.collect()
     gc.freeze()  # mã và thư viện sống tới lúc tắt: đừng rà lại chúng mỗi lần Python dọn bộ nhớ, vì lúc dọn thì mọi lời gọi đứng đợi

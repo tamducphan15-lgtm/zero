@@ -1,4 +1,5 @@
 """Đường web: giao kèo ở THIET-KE.md. Mỗi đường gọi thẳng một hàm nghiệp vụ."""
+
 import asyncio
 import json
 import mimetypes
@@ -11,7 +12,24 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
 from starlette.exceptions import HTTPException
 
-from . import ban_goc, bao, dong_co, hoi_thoai, ket_noi, kho, khoi_dong, luot, nguoi, nhat_ky, telegram, tg_bot, tg_noi, theo_lich, trang_tinh, trang_zero
+from . import (
+    ban_goc,
+    bao,
+    dong_co,
+    hoi_thoai,
+    ket_noi,
+    kho,
+    khoi_dong,
+    luot,
+    nguoi,
+    nhat_ky,
+    telegram,
+    tg_bot,
+    tg_noi,
+    theo_lich,
+    trang_tinh,
+    trang_zero,
+)
 from . import mang
 from .duong import BANH, ai, bo, can, chi_chu, duoc_vao, qua_https, quan, tu_may_nay, tuy
 from .loi import Loi
@@ -44,8 +62,31 @@ async def tinh_trang_claude() -> dict | None:
 
 
 async def _toi(n: dict) -> dict:
-    return {"nguoi": {"ma": n["ma"], "ten": n["ten"], "la_chu": bool(n["la_chu"]), "goi": n["goi"], "dang_nhap": n["dang_nhap"], "hoi_ten": bool(n["hoi_ten"])}, "bo_nao": [{**b, "quan_ly": la_quan_ly(b["ma"], n), "co_khach": bool(kho.mot(b["ma"], "SELECT 1 FROM kh_kenh WHERE xoa=0")), "ai": [x["ten"] for x in kho.doc("", "SELECT n.ten FROM vai v JOIN nguoi n ON n.ma=v.nguoi WHERE v.bo_nao=? ORDER BY n.luc, n.rowid", b["ma"])]} for b in nguoi.bo_nao_cua(n["ma"])],
-            "claude": await tinh_trang_claude()}
+    return {
+        "nguoi": {
+            "ma": n["ma"],
+            "ten": n["ten"],
+            "la_chu": bool(n["la_chu"]),
+            "goi": n["goi"],
+            "dang_nhap": n["dang_nhap"],
+            "hoi_ten": bool(n["hoi_ten"]),
+        },
+        "bo_nao": [
+            {
+                **b,
+                "quan_ly": la_quan_ly(b["ma"], n),
+                "co_khach": bool(kho.mot(b["ma"], "SELECT 1 FROM kh_kenh WHERE xoa=0")),
+                "ai": [
+                    x["ten"]
+                    for x in kho.doc(
+                        "", "SELECT n.ten FROM vai v JOIN nguoi n ON n.ma=v.nguoi WHERE v.bo_nao=? ORDER BY n.luc, n.rowid", b["ma"]
+                    )
+                ],
+            }
+            for b in nguoi.bo_nao_cua(n["ma"])
+        ],
+        "claude": await tinh_trang_claude(),
+    }
 
 
 async def _vao(yc: Request, n: dict) -> JSONResponse:
@@ -57,7 +98,10 @@ async def _vao(yc: Request, n: dict) -> JSONResponse:
 @asynccontextmanager
 async def _song(app: FastAPI):
     ket_noi.vong = asyncio.get_running_loop()
-    nen = [asyncio.create_task(v) for v in (*(ham() for _, ham in mang.gop("chay_nen")), tinh_trang_claude(), khoi_dong.giu_cong(), theo_lich.canh_gio())]
+    nen = [
+        asyncio.create_task(v)
+        for v in (*(ham() for _, ham in mang.gop("chay_nen")), tinh_trang_claude(), khoi_dong.giu_cong(), theo_lich.canh_gio())
+    ]
     await tg_bot.mo_het()
     yield
     nen[-1].cancel()  # đang tắt thì thôi mở việc mới
@@ -74,7 +118,13 @@ app = FastAPI(title="Zero", lifespan=_song, docs_url=None, redoc_url=None, opena
 async def chi_nhan_tu_may_nay(yc: Request, tiep):
     """Trang web lạ mở trong cùng trình duyệt không gọi được vào Zero."""
     if not yc.url.path.startswith("/su-kien/") and not duoc_vao(yc):  # /su-kien là chỗ dịch vụ ngoài gọi vào, chìa là mã dài trong địa chỉ
-        return JSONResponse({"loi": "Zero chỉ nhận lời gọi từ chính trang của nó, trên máy này hay ở địa chỉ đã bật trong trang Dùng từ xa.", "cach_sua": None}, 403)
+        return JSONResponse(
+            {
+                "loi": "Zero chỉ nhận lời gọi từ chính trang của nó, trên máy này hay ở địa chỉ đã bật trong trang Dùng từ xa.",
+                "cach_sua": None,
+            },
+            403,
+        )
     tra = await tiep(yc)
     tra.headers.setdefault("X-Content-Type-Options", "nosniff")
     return tra
@@ -178,7 +228,14 @@ def ds_nguoi(n: dict = Depends(chi_chu)):
 
 
 @app.post("/api/nguoi")
-def them_nguoi(ten: str = can(), mat_khau: str = can(), ten_bo_nao: str | None = tuy(), dung_chung: str | None = tuy(), dang_nhap: str | None = tuy(), n: dict = Depends(chi_chu)):
+def them_nguoi(
+    ten: str = can(),
+    mat_khau: str = can(),
+    ten_bo_nao: str | None = tuy(),
+    dung_chung: str | None = tuy(),
+    dang_nhap: str | None = tuy(),
+    n: dict = Depends(chi_chu),
+):
     """dang_nhap trống thì lấy từ tên. dung_chung: mã trợ lý cho người này vào chung, mở Zero là vào đó trước."""
     if dung_chung:
         tro_ly.quan_nguoi(dung_chung, n)  # không có, hay không ở trong đó, thì báo trước khi lập người
@@ -213,7 +270,9 @@ def tao_hoi_thoai(n: dict = Depends(ai), b: str = Depends(bo)):
 
 @app.get("/api/hoi-thoai/{ma}")
 def mo_hoi_thoai(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
-    return JSONResponse(hoi_thoai.mo(b, n["ma"], ma))  # trả thẳng: để FastAPI soi lại từng bước của một việc dài thì vòng sự kiện đứng cả trăm mili giây
+    return JSONResponse(
+        hoi_thoai.mo(b, n["ma"], ma)
+    )  # trả thẳng: để FastAPI soi lại từng bước của một việc dài thì vòng sự kiện đứng cả trăm mili giây
 
 
 @app.patch("/api/hoi-thoai/{ma}")
@@ -235,7 +294,15 @@ def lay_lai(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
 
 
 @app.post("/api/hoi-thoai/{ma}/tin")
-async def gui_tin(ma: str, chu: str | None = tuy(), tep: list[str] | None = tuy(), trang: dict | None = tuy(), thoai: bool | None = tuy(), n: dict = Depends(ai), b: str = Depends(bo)):
+async def gui_tin(
+    ma: str,
+    chu: str | None = tuy(),
+    tep: list[str] | None = tuy(),
+    trang: dict | None = tuy(),
+    thoai: bool | None = tuy(),
+    n: dict = Depends(ai),
+    b: str = Depends(bo),
+):
     return await luot.gui(b, n, ma, chu or "", tep or [], trang=trang, thoai=bool(thoai))
 
 
@@ -246,6 +313,7 @@ async def dong_su_kien(ma: str, tu: int = 1, n: dict = Depends(ai), b: str = Dep
     async def dong():
         async for sk in luot.nghe(b, ma, tu):
             yield json.dumps(sk, ensure_ascii=False) + "\n"
+
     return StreamingResponse(dong(), media_type="application/x-ndjson", headers={"Cache-Control": "no-store"})
 
 
@@ -267,7 +335,9 @@ async def sua_tin(ma: str, dung_la: str = can(), n: dict = Depends(ai), b: str =
 
 
 @app.post("/api/the/{ma}")
-async def bam_the(ma: str, dong_y: bool = can(), luon: bool | None = tuy(), sua: list[dict] | None = tuy(), n: dict = Depends(ai), b: str = Depends(bo)):
+async def bam_the(
+    ma: str, dong_y: bool = can(), luon: bool | None = tuy(), sua: list[dict] | None = tuy(), n: dict = Depends(ai), b: str = Depends(bo)
+):
     return await luot.bam(b, n, ma, dong_y, luon=bool(luon), sua=sua)
 
 
@@ -378,9 +448,15 @@ def dat_khoi_dong(bat: bool = can(), n: dict = Depends(chi_chu)):
 @app.post("/api/tep")
 def gui_tep(tep: UploadFile, b: str = Depends(bo)):
     if not tep.size:
-        raise Loi(f"Tệp {PurePath(tep.filename or '').name} trống, không có gì bên trong.", "Mở tệp trên máy xem lại, lưu xong rồi đính lại.")
+        raise Loi(
+            f"Tệp {PurePath(tep.filename or '').name} trống, không có gì bên trong.", "Mở tệp trên máy xem lại, lưu xong rồi đính lại."
+        )
     if (tep.size or 0) > (TRAN_GHI_AM if ghi_am.la_ghi_am(tep.filename or "") else TRAN_TEP):
-        raise Loi(f"Tệp lớn hơn {'1 GB' if ghi_am.la_ghi_am(tep.filename or '') else '50 MB'}.", "Chép thẳng tệp vào thư mục của trợ lý rồi nói tên cho Zero.", 413)
+        raise Loi(
+            f"Tệp lớn hơn {'1 GB' if ghi_am.la_ghi_am(tep.filename or '') else '50 MB'}.",
+            "Chép thẳng tệp vào thư mục của trợ lý rồi nói tên cho Zero.",
+            413,
+        )
     dich = luot.cho_tep(b, tep.filename or "")
     with open(dich, "wb") as f:
         while khuc := tep.file.read(1024 * 1024):
@@ -395,8 +471,13 @@ def lay_tep(duong_dan: str, b: str = Depends(bo)):
         raise Loi(f"Không thấy tệp {duong_dan}.", ma=404)
     # Trang HTML do Zero làm ra chạy trong hộp riêng, không dùng được phiên đăng nhập. Trình xem PDF của trình duyệt thì không chạy trong hộp
     hop = {} if tep.suffix.lower() == ".pdf" else {"Content-Security-Policy": "sandbox allow-scripts"}
-    return FileResponse(tep, media_type=mimetypes.guess_type(tep.name)[0] or "application/octet-stream", filename=tep.name,
-                        content_disposition_type="inline", headers={**hop, "Cache-Control": "no-cache"})
+    return FileResponse(
+        tep,
+        media_type=mimetypes.guess_type(tep.name)[0] or "application/octet-stream",
+        filename=tep.name,
+        content_disposition_type="inline",
+        headers={**hop, "Cache-Control": "no-cache"},
+    )
 
 
 # ---------- ứng dụng: ai cũng xem phần của mình, nối, gỡ, đổi thì phải là Quản lý ----------
@@ -406,12 +487,21 @@ def ds_ket_noi(n: dict = Depends(ai), b: str = Depends(bo)):
 
 
 @app.post("/api/ket-noi")
-async def them_ket_noi(dan_vao: str = can(), ten: str | None = tuy(), bi_mat: dict[str, str] | None = tuy(), n: dict = Depends(quan), b: str = Depends(bo)):
+async def them_ket_noi(
+    dan_vao: str = can(), ten: str | None = tuy(), bi_mat: dict[str, str] | None = tuy(), n: dict = Depends(quan), b: str = Depends(bo)
+):
     return await ket_noi.them(b, dan_vao, ten or "", bi_mat, co_may=nguoi.co_may(n))
 
 
 @app.patch("/api/ket-noi/{ma}")
-async def sua_ket_noi(ma: str, bat: bool | None = tuy(), bi_mat: dict[str, str] | None = tuy(), ten: str | None = tuy(), n: dict = Depends(quan), b: str = Depends(bo)):
+async def sua_ket_noi(
+    ma: str,
+    bat: bool | None = tuy(),
+    bi_mat: dict[str, str] | None = tuy(),
+    ten: str | None = tuy(),
+    n: dict = Depends(quan),
+    b: str = Depends(bo),
+):
     if not nguoi.co_may(n):
         ket_noi.khong_bien_may(*(bi_mat or {}).values())
     return await ket_noi.sua(b, ma, bat, bi_mat, ten)
@@ -452,5 +542,8 @@ def truoc_buoc(chia: str, d: dict = Body()):
 @app.get("/api/mang")
 def ds_mang():
     """Tệp giao diện của từng mảng để trang tự nạp, và tên trang, lời hướng dẫn của từng trang."""
-    return {"js": sorted(f"/web/js/mang/{p.name}" for p in WEB.glob("js/mang/*.js")), "css": sorted(f"/web/mang/{p.name}" for p in WEB.glob("mang/*.css")),
-            "huong_dan": {"trang": trang_zero.TRANG, "hop": trang_zero.HOP}}
+    return {
+        "js": sorted(f"/web/js/mang/{p.name}" for p in WEB.glob("js/mang/*.js")),
+        "css": sorted(f"/web/mang/{p.name}" for p in WEB.glob("mang/*.css")),
+        "huong_dan": {"trang": trang_zero.TRANG, "hop": trang_zero.HOP},
+    }

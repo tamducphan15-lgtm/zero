@@ -38,6 +38,7 @@ cache-dir = ".uv-cache"
 python-preference = "system"
 
 [tool.ruff]
+line-length = 140  # `ruff format zero` giữ kiểu dòng của phần máy chủ
 extend-exclude = ["nen", "web"]  # nen/ kéo từ agent-harness, có bài kiểm nhanh của nó
 
 [tool.ruff.lint]

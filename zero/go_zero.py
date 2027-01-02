@@ -1,4 +1,5 @@
 """Gỡ Zero khỏi máy: người dùng chọn giữ hay bỏ tài liệu, phần còn lại xoá hết. Zero không tự xoá được chính nó khi đang chạy nên một lệnh đứng ngoài làm phần đó."""
+
 import base64
 import json
 import os
@@ -53,19 +54,43 @@ DA_THU = False  # nút Gỡ Zero chỉ mở khi `ZERO_THU_GO=1 pytest bai/test_n
 def ke_hoach_go(bo_tai_lieu: bool) -> dict:
     """Gỡ thì đụng tới đâu: `noi` lối nối, `rac` vào Thùng rác, `xoa` xoá hẳn, `hien` thôi ẩn, `trong` thư mục rỗng thì bỏ. Chỉ gồm thứ mang đúng dấu của Zero."""
     goc, cac = may.goc_zero(), [(p, that) for p, that in goc_zero.tai_lieu() if cho_de.ma_o(that) == p.name]
-    may_giu = [x for _, that in cac for x in (that / cho_de.DAU, that / ".claude", that / "CLAUDE.md", that / "_skill" / "mac-dinh", that / cho_de.DOC_TRUOC)]
+    may_giu = [
+        x
+        for _, that in cac
+        for x in (that / cho_de.DAU, that / ".claude", that / "CLAUDE.md", that / "_skill" / "mac-dinh", that / cho_de.DOC_TRUOC)
+    ]
     bo = [t for _, t in cac]
-    return {"noi": [p / "cong-viec" for p in (kho.goc / "tro-ly").glob("*") if may.la_loi_noi(p / "cong-viec")], "rac": bo if bo_tai_lieu else [],
-            "xoa": [*([] if bo_tai_lieu else may_giu), may.MA, kho.goc, *([goc / may.HE_THONG / "tam", goc / goc_zero.DOC_TRUOC] if goc else [])], "hien": [] if bo_tai_lieu else [t / "_skill" for t in bo],
-            "trong": [*([goc / may.HE_THONG, goc] if goc else [may.MA.parent]), *dict.fromkeys(t.parent for t in bo if t.parent != goc)]}
+    return {
+        "noi": [p / "cong-viec" for p in (kho.goc / "tro-ly").glob("*") if may.la_loi_noi(p / "cong-viec")],
+        "rac": bo if bo_tai_lieu else [],
+        "xoa": [
+            *([] if bo_tai_lieu else may_giu),
+            may.MA,
+            kho.goc,
+            *([goc / may.HE_THONG / "tam", goc / goc_zero.DOC_TRUOC] if goc else []),
+        ],
+        "hien": [] if bo_tai_lieu else [t / "_skill" for t in bo],
+        "trong": [*([goc / may.HE_THONG, goc] if goc else [may.MA.parent]), *dict.fromkeys(t.parent for t in bo if t.parent != goc)],
+    }
 
 
 def go_sach(bo_tai_lieu: bool) -> None:
     """Gỡ Zero khỏi máy. Lối tắt và vùng khoá kín gỡ ngay ở đây, còn thư mục thì một lệnh đứng ngoài xoá sau khi Zero tắt."""
     if not goc_zero.ban_cai():
         raise Loi("Zero này đang chạy thẳng từ kho mã nên không có nút gỡ.", "Xoá thư mục mã bằng tay.", 409)
-    if not bo_tai_lieu and (con := [b["ten"] for p in (kho.goc / "tro-ly").glob("*") if not cho_de.thu_muc_that(p) and (b := kho.mot("", "SELECT b.ten FROM tl_nha n JOIN bo_nao b ON b.ma=n.bo_nao WHERE n.cho=? AND b.xoa_luc=''", p.name))]):
-        raise Loi(f"Tài liệu của {con[0]} còn nằm trong phần của máy, gỡ là mất theo.", "Vào Cài đặt, mục Tài liệu của Zero, bấm Dời ra đây. Xong rồi gỡ.", 409)
+    if not bo_tai_lieu and (
+        con := [
+            b["ten"]
+            for p in (kho.goc / "tro-ly").glob("*")
+            if not cho_de.thu_muc_that(p)
+            and (b := kho.mot("", "SELECT b.ten FROM tl_nha n JOIN bo_nao b ON b.ma=n.bo_nao WHERE n.cho=? AND b.xoa_luc=''", p.name))
+        ]
+    ):
+        raise Loi(
+            f"Tài liệu của {con[0]} còn nằm trong phần của máy, gỡ là mất theo.",
+            "Vào Cài đặt, mục Tài liệu của Zero, bấm Dời ra đây. Xong rồi gỡ.",
+            409,
+        )
     ke = ke_hoach_go(bo_tai_lieu)
     if any(p in (Path(p.anchor), Path.home()) for p in (*ke["rac"], *ke["xoa"])):
         raise Loi("Zero đang nằm ở chỗ không tự xoá được.", "Xoá thư mục he-thong bằng tay.", 409)
@@ -76,11 +101,29 @@ def go_sach(bo_tai_lieu: bool) -> None:
         cach_ly.bo(cho_de.thu_muc_that(nha) or nha / "cong-viec")
     nhat_ky.ghi("", "Gỡ Zero", "bỏ cả tài liệu" if bo_tai_lieu else "giữ tài liệu")
     con = list(dict.fromkeys(str(t.parent) for _, t in goc_zero.tai_lieu()))
-    viec = {k: [str(p) for p in v] for k, v in ke.items()} | {"doi": [os.getpid()], "bao": os.environ.get("ZERO_HIEN_CHU", ""), "sot": "Zero đã gỡ gần hết. Còn mấy thứ sau đang có chương trình giữ, khởi động lại máy rồi xoá tay:",
-                                                             "xong": "Đã gỡ Zero." + (" Tài liệu đang ở Thùng rác." if bo_tai_lieu else f" Tài liệu của bạn vẫn ở {', '.join(con)}." if con else "")}
-    lenh = ["powershell", "-NoProfile", "-WindowStyle", "Hidden", "-EncodedCommand", base64.b64encode(_GO_WIN.encode("utf-16-le")).decode()] if may.WIN else ["/usr/bin/env", "python3", "-c", _GO_KHAC]
+    viec = {k: [str(p) for p in v] for k, v in ke.items()} | {
+        "doi": [os.getpid()],
+        "bao": os.environ.get("ZERO_HIEN_CHU", ""),
+        "sot": "Zero đã gỡ gần hết. Còn mấy thứ sau đang có chương trình giữ, khởi động lại máy rồi xoá tay:",
+        "xong": "Đã gỡ Zero."
+        + (" Tài liệu đang ở Thùng rác." if bo_tai_lieu else f" Tài liệu của bạn vẫn ở {', '.join(con)}." if con else ""),
+    }
+    lenh = (
+        ["powershell", "-NoProfile", "-WindowStyle", "Hidden", "-EncodedCommand", base64.b64encode(_GO_WIN.encode("utf-16-le")).decode()]
+        if may.WIN
+        else ["/usr/bin/env", "python3", "-c", _GO_KHAC]
+    )
     tam = str(Path(os.environ["LOCALAPPDATA"]) / "Temp") if may.WIN else "/tmp"  # chỗ tạm của Zero cũng sắp bị xoá
-    p = subprocess.Popen(lenh, cwd=Path.home().anchor, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=may.AN, env=os.environ | dict.fromkeys(("TEMP", "TMP", "TMPDIR"), tam), **may.NHOM)
+    p = subprocess.Popen(
+        lenh,
+        cwd=Path.home().anchor,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        creationflags=may.AN,
+        env=os.environ | dict.fromkeys(("TEMP", "TMP", "TMPDIR"), tam),
+        **may.NHOM,
+    )
     p.stdin.write(base64.b64encode(json.dumps(viec).encode()))
     p.stdin.close()
     khoi_dong.tat()

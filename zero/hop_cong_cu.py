@@ -1,6 +1,7 @@
 """Hộp công cụ gốc: công cụ của Zero, của ứng dụng đang nối. Ở phiên trang Code, máy không phải Claude Code có thêm đọc, ghi, tìm tệp, chạy lệnh ngay trong kho mã. Lượt trò chuyện thường dùng `HopNha` ở `hop_nha.py`.
 
 Claude Code và ChatGPT lấy hộp qua MCP ở /mcp-hop/{chìa}, còn Claude API và OpenRouter thì Zero tự gọi hộp giữa hai lần hỏi model. Mọi lời gọi qua đúng cửa `quyen.hoi_quyen`."""
+
 import asyncio
 import base64
 import fnmatch
@@ -33,13 +34,48 @@ def _cc(ten: str, mo_ta: str, bat_buoc: list[str], **truong) -> mt.Tool:
 
 _SO, _CO = {"type": "integer"}, {"type": "boolean"}
 MAY = [
-    _cc("Read", "Đọc một tệp chữ, ảnh hoặc PDF. Tệp văn phòng thì dùng doc_tep.", ["file_path"], file_path="Đường dẫn, tính từ thư mục làm việc.", offset={**_SO, "description": "Đọc từ dòng này."}, limit={**_SO, "description": "Số dòng, mặc định 2000."}),
-    _cc("Write", "Ghi trọn một tệp chữ, đè tệp cũ nếu có.", ["file_path", "content"], file_path="Đường dẫn, tính từ thư mục làm việc.", content="Nội dung trọn vẹn."),
-    _cc("Edit", "Thay một đoạn chữ trong tệp.", ["file_path", "old_string", "new_string"], file_path="Đường dẫn.", old_string="Đoạn cũ, phải khớp đúng một chỗ.", new_string="Đoạn mới.", replace_all={**_CO, "description": "Thay mọi chỗ khớp."}),
+    _cc(
+        "Read",
+        "Đọc một tệp chữ, ảnh hoặc PDF. Tệp văn phòng thì dùng doc_tep.",
+        ["file_path"],
+        file_path="Đường dẫn, tính từ thư mục làm việc.",
+        offset={**_SO, "description": "Đọc từ dòng này."},
+        limit={**_SO, "description": "Số dòng, mặc định 2000."},
+    ),
+    _cc(
+        "Write",
+        "Ghi trọn một tệp chữ, đè tệp cũ nếu có.",
+        ["file_path", "content"],
+        file_path="Đường dẫn, tính từ thư mục làm việc.",
+        content="Nội dung trọn vẹn.",
+    ),
+    _cc(
+        "Edit",
+        "Thay một đoạn chữ trong tệp.",
+        ["file_path", "old_string", "new_string"],
+        file_path="Đường dẫn.",
+        old_string="Đoạn cũ, phải khớp đúng một chỗ.",
+        new_string="Đoạn mới.",
+        replace_all={**_CO, "description": "Thay mọi chỗ khớp."},
+    ),
     _cc("Glob", "Tìm tệp theo tên.", ["pattern"], pattern="Mẫu tên như **/*.xlsx.", path="Thư mục bắt đầu, trống là thư mục làm việc."),
-    _cc("Grep", "Tìm chữ trong các tệp chữ.", ["pattern"], pattern="Biểu thức chính quy, không phân biệt hoa thường.", path="Tệp hoặc thư mục, trống là thư mục làm việc.", glob="Chỉ tìm trong tệp có tên khớp mẫu này."),
+    _cc(
+        "Grep",
+        "Tìm chữ trong các tệp chữ.",
+        ["pattern"],
+        pattern="Biểu thức chính quy, không phân biệt hoa thường.",
+        path="Tệp hoặc thư mục, trống là thư mục làm việc.",
+        glob="Chỉ tìm trong tệp có tên khớp mẫu này.",
+    ),
 ]
-LENH = _cc("Bash", "Chạy một lệnh máy bằng bash.", ["command", "description"], command="Câu lệnh.", description="Vài chữ nói lệnh này làm gì.", timeout={**_SO, "description": "Mili giây, mặc định 120000, tối đa 1800000."})
+LENH = _cc(
+    "Bash",
+    "Chạy một lệnh máy bằng bash.",
+    ["command", "description"],
+    command="Câu lệnh.",
+    description="Vài chữ nói lệnh này làm gì.",
+    timeout={**_SO, "description": "Mili giây, mặc định 120000, tối đa 1800000."},
+)
 
 
 class Hop:
@@ -53,7 +89,9 @@ class Hop:
         self.cong_cu: dict[str, mt.Tool] = {}
         self.rieng = {t.name: ham for t, ham in yc.them}
         self.app: dict[str, tuple[str, str]] = {}  # tên đầy đủ thành (ứng dụng, tên công cụ)
-        self.claude = yc.chon.may == "claude"  # Claude Code tự nối ứng dụng qua cổng của Zero, có sẵn công cụ tệp và tự kể các bước, hộp này chỉ lo phần còn lại
+        self.claude = (
+            yc.chon.may == "claude"
+        )  # Claude Code tự nối ứng dụng qua cổng của Zero, có sẵn công cụ tệp và tự kể các bước, hộp này chỉ lo phần còn lại
 
     async def __aenter__(self) -> "Hop":
         for t, _ in self.yc.them:
@@ -82,7 +120,9 @@ class Hop:
                 for t in cc:
                     ten = f"mcp__{slug}__{t.name}"
                     self.cong_cu[ten], self.app[ten] = t, (slug, t.name)
-        self.phat(("may_chu", [{"name": slug, "status": "failed" if isinstance(cc, BaseException) else "connected"} for slug, cc in zip(cac, ds)]))
+        self.phat(
+            ("may_chu", [{"name": slug, "status": "failed" if isinstance(cc, BaseException) else "connected"} for slug, cc in zip(cac, ds)])
+        )
 
     async def __aexit__(self, *_) -> None:
         _mo.pop(self.chia, None)
@@ -110,7 +150,12 @@ class Hop:
         chu, nhac = "\n".join(k.text if isinstance(k, mt.TextContent) else f"[{k.type}]" for k in khoi), ""
         if self.l:  # Claude Code làm hai việc này qua móc, xem mảng lam_ro
             nhac = vong.loi_nhac(vong.dem(self.l, ma, self._ten_buoc(ten), a, chu, loi)) + await asyncio.to_thread(mang.nhac_buoc, self.l)
-            if ten in self.app and not loi and all(isinstance(k, mt.TextContent) for k in khoi) and (ngan := vong.rut_gon(self.l, ten, chu)):
+            if (
+                ten in self.app
+                and not loi
+                and all(isinstance(k, mt.TextContent) for k in khoi)
+                and (ngan := vong.rut_gon(self.l, ten, chu))
+            ):
                 khoi, chu = [_chu(ngan)], ngan
         self.phat(("kq", ma, chu, loi))
         return [*khoi, _chu(nhac)] if nhac else khoi, loi
@@ -127,7 +172,9 @@ class Hop:
             a = {**a, "path": a.get("path") or "."}
         if self.l and (cam := ban_goc.cam_ma(self.l, ten, a)):
             raise Loi(cam)
-        if ten in self.app or ten == "Bash" or not self.la_chu or quyen.muc(self.l) == "doc":  # Chủ đọc, ghi tệp thì khỏi hỏi, y như Claude Code đang chạy
+        if (
+            ten in self.app or ten == "Bash" or not self.la_chu or quyen.muc(self.l) == "doc"
+        ):  # Chủ đọc, ghi tệp thì khỏi hỏi, y như Claude Code đang chạy
             ly_do, a = await quyen.xin_cua(self.l, ten, a, ma)
             if ly_do:
                 return [_chu(ly_do)], True
@@ -149,13 +196,30 @@ class Hop:
         tep = self._tep(a["file_path"])
         duoi = tep.suffix.lower()
         if duoi in ANH:
-            return [mt.ImageContent(type="image", data=base64.b64encode(tep.read_bytes()).decode(), mimeType=mimetypes.types_map.get(duoi, "image/webp"))]
+            return [
+                mt.ImageContent(
+                    type="image", data=base64.b64encode(tep.read_bytes()).decode(), mimeType=mimetypes.types_map.get(duoi, "image/webp")
+                )
+            ]
         if duoi == ".pdf":
-            return [mt.EmbeddedResource(type="resource", resource=mt.BlobResourceContents(uri=tep.as_uri(), mimeType="application/pdf", blob=base64.b64encode(tep.read_bytes()).decode()))]
+            return [
+                mt.EmbeddedResource(
+                    type="resource",
+                    resource=mt.BlobResourceContents(
+                        uri=tep.as_uri(), mimeType="application/pdf", blob=base64.b64encode(tep.read_bytes()).decode()
+                    ),
+                )
+            ]
         dong, tu = _chu_tep(tep).splitlines(), max(int(a.get("offset") or 1), 1)
-        lay = dong[tu - 1:tu - 1 + int(a.get("limit") or 2000)]
+        lay = dong[tu - 1 : tu - 1 + int(a.get("limit") or 2000)]
         con = len(dong) - (tu - 1) - len(lay)
-        return [_chu(_gon("\n".join(f"{i}\t{d[:2000]}" for i, d in enumerate(lay, tu))) + (f"\n(còn {con} dòng, đọc tiếp bằng offset)" if con > 0 else "") or "(tệp trống)")]
+        return [
+            _chu(
+                _gon("\n".join(f"{i}\t{d[:2000]}" for i, d in enumerate(lay, tu)))
+                + (f"\n(còn {con} dòng, đọc tiếp bằng offset)" if con > 0 else "")
+                or "(tệp trống)"
+            )
+        ]
 
     def _write(self, a: dict) -> list:
         tep = self.cwd / a["file_path"]
@@ -176,7 +240,11 @@ class Hop:
         mau, ra = re.compile(a["pattern"], re.I), []
         goc = self.cwd / a["path"]
         for t in [goc] if goc.is_file() else self._khop(a["path"], "**/*"):
-            if a.get("glob") and not any(fnmatch.fnmatch(t.name, m.rsplit("/", 1)[-1]) for m in _mo_ngoac(a["glob"])) or t.stat().st_size > 10_000_000:
+            if (
+                a.get("glob")
+                and not any(fnmatch.fnmatch(t.name, m.rsplit("/", 1)[-1]) for m in _mo_ngoac(a["glob"]))
+                or t.stat().st_size > 10_000_000
+            ):
                 continue
             try:
                 ra += [f"{self._ten(t)}:{i}: {d.strip()[:400]}" for i, d in enumerate(_chu_tep(t).splitlines(), 1) if mau.search(d)]
@@ -194,7 +262,14 @@ class Hop:
 
     def _khop(self, tu: str, mau: str) -> list[Path]:
         """Người không phải Chủ chỉ thấy tệp trong thư mục làm việc, kể cả khi mẫu tên có `..`."""
-        ds = [t for m in _mo_ngoac(mau) for t in (self.cwd / tu).glob(m) if t.is_file() and not kho.BO_QUA & set(t.parts) and (self.la_chu and not quyen.cho_kin(self.l, t) or t.resolve().is_relative_to(self.cwd))]
+        ds = [
+            t
+            for m in _mo_ngoac(mau)
+            for t in (self.cwd / tu).glob(m)
+            if t.is_file()
+            and not kho.BO_QUA & set(t.parts)
+            and (self.la_chu and not quyen.cho_kin(self.l, t) or t.resolve().is_relative_to(self.cwd))
+        ]
         return sorted(set(ds), key=lambda t: -t.stat().st_mtime)
 
     def _ten(self, t: Path) -> str:
@@ -219,11 +294,11 @@ def _mo_ngoac(mau: str) -> list[str]:
     """`*.{md,txt}` thành `*.md` và `*.txt`: model quen viết vậy mà pathlib không hiểu."""
     if not (n := re.search(r"\{([^{}]*)\}", mau)):
         return [mau]
-    return [r for x in n[1].split(",") for r in _mo_ngoac(mau[:n.start()] + x + mau[n.end():])]
+    return [r for x in n[1].split(",") for r in _mo_ngoac(mau[: n.start()] + x + mau[n.end() :])]
 
 
 def _gon(chu: str) -> str:
-    return chu if len(chu) <= CAT else f"{chu[:CAT // 2]}\n… (đã cắt {len(chu) - CAT} chữ) …\n{chu[-CAT // 2:]}"
+    return chu if len(chu) <= CAT else f"{chu[: CAT // 2]}\n… (đã cắt {len(chu) - CAT} chữ) …\n{chu[-CAT // 2 :]}"
 
 
 def _chu_tep(tep: Path) -> str:
@@ -238,15 +313,31 @@ def _duong_bash() -> str:
     if not he_may.WIN:
         return shutil.which("bash") or "/bin/sh"
     git = shutil.which("git")
-    ds = [os.environ.get("CLAUDE_CODE_GIT_BASH_PATH", ""), *([str(Path(git).parents[i] / "bin" / "bash.exe") for i in (1, 2)] if git else []), r"C:\Program Files\Git\bin\bash.exe"]
-    if duong := next((d for d in ds if d and Path(d).is_file()), None):  # `bash` trong PATH của Windows thường là WSL, không thấy tệp của máy
+    ds = [
+        os.environ.get("CLAUDE_CODE_GIT_BASH_PATH", ""),
+        *([str(Path(git).parents[i] / "bin" / "bash.exe") for i in (1, 2)] if git else []),
+        r"C:\Program Files\Git\bin\bash.exe",
+    ]
+    if duong := next(
+        (d for d in ds if d and Path(d).is_file()), None
+    ):  # `bash` trong PATH của Windows thường là WSL, không thấy tệp của máy
         return duong
     raise Loi("Máy này chưa có Git Bash nên không chạy được lệnh.", "Cài Git ở git-scm.com.")
 
 
 async def _bash(a: dict, cwd: Path, bien: dict | None = None, l=None) -> tuple[list, bool]:
-    p = await asyncio.create_subprocess_exec(_duong_bash(), "-c", a["command"], cwd=cwd, env=dong_co.bien_moi_truong(bien), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                                             stderr=subprocess.STDOUT, creationflags=he_may.AN, **he_may.NHOM)
+    p = await asyncio.create_subprocess_exec(
+        _duong_bash(),
+        "-c",
+        a["command"],
+        cwd=cwd,
+        env=dong_co.bien_moi_truong(bien),
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        creationflags=he_may.AN,
+        **he_may.NHOM,
+    )
     try:
         cay = dong_co.CayTienTrinh(p.pid)
     except Exception:  # lệnh ngắn đã chạy xong trước khi kịp buộc
@@ -291,6 +382,7 @@ def _cua_loi_goi() -> Hop:
 
 class DuongMCP:
     """Đường MCP của hộp, mảng `model` gắn vào máy chủ. `chay()` sống cùng máy chủ."""
+
     ql: StreamableHTTPSessionManager | None = None
 
     async def chay(self) -> None:

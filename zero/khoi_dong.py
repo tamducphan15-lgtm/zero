@@ -1,5 +1,6 @@
 """Phía Zero của việc mở và tắt: ghi lý do mỗi lần tắt cho người canh (`canh.py`) và cho lần mở sau, xin mở lại sau khi cập nhật, tắt hẳn bằng nút.
 Mở cùng máy: xem `may.dat_mo_cung`."""
+
 import asyncio
 import os
 import time
@@ -46,7 +47,12 @@ async def giu_cong() -> None:
             ghi.close()
         except ConnectionRefusedError:
             c = may.config
-            moi = await asyncio.get_running_loop().create_server(lambda: c.http_protocol_class(config=c, server_state=may.server_state, app_state=may.lifespan.state), "127.0.0.1", c.port, backlog=c.backlog)
+            moi = await asyncio.get_running_loop().create_server(
+                lambda: c.http_protocol_class(config=c, server_state=may.server_state, app_state=may.lifespan.state),
+                "127.0.0.1",
+                c.port,
+                backlog=c.backlog,
+            )
             may.servers.append(moi)
             nhat_ky.ghi("", "Mở lại cổng nghe", f"cổng {c.port} đã bị đóng ngoài ý muốn", loi=True)
         except (TimeoutError, OSError):
@@ -76,12 +82,23 @@ def bao_lan_tat() -> None:
     vao_may = he_may.luc_dang_nhap()
     ke = [x for x in lan["chua_bao"] if x["thoi"] or x["luc"] > vao_may]
     if ke and chu_ and (nao := nguoi.bo_nao_cua(chu_["ma"])):
-        cuoi, gio = ke[-1], lambda t: time.strftime("%H:%M" if time.time() - t < 43200 else "%H:%M ngày %d/%m", time.localtime(t)).removeprefix("0")
+        cuoi, gio = (
+            ke[-1],
+            lambda t: time.strftime("%H:%M" if time.time() - t < 43200 else "%H:%M ngày %d/%m", time.localtime(t)).removeprefix("0"),
+        )
         tu_mo = bool(os.environ.get("ZERO_TU_MO"))
         dau = "Zero đã tắt" if len(ke) == 1 else f"Zero đã tắt {len(ke)} lần, lần cuối"
         duoi = f"đã tự mở lại sau {max(1, round(time.time() - cuoi['luc']))} giây" if tu_mo else f"được mở lại lúc {gio(time.time())}"
         cau = f"{dau} lúc {gio(cuoi['luc'])} vì {cuoi['vi_sao'].rstrip('.')}, và {duoi}."
-        bao.gui(nao[0]["ma"], chu_["ma"], "ket_qua", "Zero vừa tự mở lại" if tu_mo else "Lần trước Zero tắt ngoài ý muốn", cau, viec="may-nay/", ma=f"tat-{cuoi['luc']:.3f}")
+        bao.gui(
+            nao[0]["ma"],
+            chu_["ma"],
+            "ket_qua",
+            "Zero vừa tự mở lại" if tu_mo else "Lần trước Zero tắt ngoài ý muốn",
+            cau,
+            viec="may-nay/",
+            ma=f"tat-{cuoi['luc']:.3f}",
+        )
         nhat_ky.ghi("", "Mở lại", cau)
     elif not ke:
         nhat_ky.ghi("", "Mở lại", "Lần trước Zero tắt theo máy (đăng xuất, tắt máy hay khởi động lại).")

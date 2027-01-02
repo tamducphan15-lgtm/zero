@@ -1,4 +1,5 @@
 """Claude API và OpenRouter: Zero tự hỏi model qua HTTP, chạy công cụ trong `hop_cong_cu` rồi hỏi tiếp tới khi model trả lời xong."""
+
 import asyncio
 import json
 import os
@@ -87,7 +88,7 @@ class _Hoi:
             try:
                 async with k.stream("POST", url, headers=dau, json=than) as t:
                     if t.status_code == 429 or t.status_code >= 500:
-                        cho = float(ra) if (ra := t.headers.get("retry-after", "")).isdigit() else 2 ** lan
+                        cho = float(ra) if (ra := t.headers.get("retry-after", "")).isdigit() else 2**lan
                         if lan < 2 and cho <= 10 and t.headers.get("x-should-retry") != "false":
                             await asyncio.sleep(cho)
                             continue
@@ -98,7 +99,9 @@ class _Hoi:
                             yield json.loads(chu)
                     return
             except httpx.HTTPError as e:
-                raise dong_co.TamNghi(f"Không nối được tới {TEN[self.chon.may]}: {e or type(e).__name__}.", "Kiểm tra mạng của máy rồi gửi lại.", 503, "mang") from e
+                raise dong_co.TamNghi(
+                    f"Không nối được tới {TEN[self.chon.may]}: {e or type(e).__name__}.", "Kiểm tra mạng của máy rồi gửi lại.", 503, "mang"
+                ) from e
 
     def _loi(self, ma, than) -> Loi:
         """`ma`: mã HTTP, hoặc loại lỗi báo giữa luồng."""
@@ -113,7 +116,12 @@ class _Hoi:
         if ma == 401 or ma == "authentication_error":
             return dong_co.ChuaDung(f"{ten} không nhận khoá đang dùng.", "Mở trang Model, dán lại khoá.", 503)
         if ma in (402, "billing_error") or ma == 400 and any(c in thap for c in ("credit balance", "usage limits", "spend limit")):
-            return dong_co.TamNghi(f"Tài khoản {ten} đã hết tiền hoặc chạm mức chi. {ten} báo: {goc}", "Nạp thêm, hoặc đổi sang model khác ở trang Model.", 503, "model")
+            return dong_co.TamNghi(
+                f"Tài khoản {ten} đã hết tiền hoặc chạm mức chi. {ten} báo: {goc}",
+                "Nạp thêm, hoặc đổi sang model khác ở trang Model.",
+                503,
+                "model",
+            )
         if ma in (429, "rate_limit_error"):
             return dong_co.TamNghi(f"{ten} đã hết lượt lúc này. {ten} báo: {goc}", "Đợi một lát rồi gửi lại.", 503, "model")
         if ma in ("overloaded_error", "api_error", "timeout_error") or isinstance(ma, int) and ma >= 500:
@@ -130,20 +138,36 @@ def _doc_tham_so(chu: str):
 
 class _ClaudeAPI(_Hoi):
     async def vong(self, k, phat):
-        than = {"model": self.chon.model, "max_tokens": RA_NHIEU_NHAT, "stream": True, "system": self.loi_dan, "messages": self.tin, "cache_control": {"type": "ephemeral"}}
-        dau_ra = {**({"effort": self.chon.muc} if self.chon.muc else {}), **({"format": {"type": "json_schema", "schema": self.khuon}} if self.khuon else {})}
+        than = {
+            "model": self.chon.model,
+            "max_tokens": RA_NHIEU_NHAT,
+            "stream": True,
+            "system": self.loi_dan,
+            "messages": self.tin,
+            "cache_control": {"type": "ephemeral"},
+        }
+        dau_ra = {
+            **({"effort": self.chon.muc} if self.chon.muc else {}),
+            **({"format": {"type": "json_schema", "schema": self.khuon}} if self.khuon else {}),
+        }
         if dau_ra:
             than["output_config"] = dau_ra
         if self.cong_cu:
-            than["tools"] = [*([{"type": "web_search_20250305", "name": "web_search"}] if self.tim_mang else []),
-                             *({"name": t, "description": c.description or "", "input_schema": c.inputSchema} for t, c in self.cong_cu.items())]
+            than["tools"] = [
+                *([{"type": "web_search_20250305", "name": "web_search"}] if self.tim_mang else []),
+                *({"name": t, "description": c.description or "", "input_schema": c.inputSchema} for t, c in self.cong_cu.items()),
+            ]
         khoi, tho, dung, truoc = {}, {}, None, ""
         dau = {"x-api-key": self.chon.khoa, "anthropic-version": "2026-10-21"}
         async for d in self._dong(k, os.environ.get("ZERO_CLAUDE_API", CLAUDE) + "/v1/messages", dau, than):
             kieu, i = d.get("type"), d.get("index")
             if kieu == "message_start":
                 u = d["message"].get("usage") or {}
-                self._cong(sum(u.get(x) or 0 for x in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")), u.get("cache_read_input_tokens"), 0)
+                self._cong(
+                    sum(u.get(x) or 0 for x in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")),
+                    u.get("cache_read_input_tokens"),
+                    0,
+                )
             elif kieu == "content_block_start":
                 khoi[i], tho[i] = d["content_block"], ""
                 if khoi[i]["type"] == "text" and truoc != "text":  # câu có dẫn nguồn bị cắt thành nhiều khối liền nhau, vẫn là một đoạn
@@ -152,7 +176,14 @@ class _ClaudeAPI(_Hoi):
                 elif khoi[i]["type"] == "web_search_tool_result":
                     kq = khoi[i].get("content")
                     hong = not isinstance(kq, list)
-                    phat(("kq", khoi[i]["tool_use_id"], f"Không tìm được: {kq}" if hong else "\n".join(f"{r.get('title')}\n{r.get('url')}" for r in kq), hong))
+                    phat(
+                        (
+                            "kq",
+                            khoi[i]["tool_use_id"],
+                            f"Không tìm được: {kq}" if hong else "\n".join(f"{r.get('title')}\n{r.get('url')}" for r in kq),
+                            hong,
+                        )
+                    )
                 truoc = khoi[i]["type"]
             elif kieu == "content_block_delta":
                 x, b = d["delta"], khoi[i]
@@ -177,11 +208,17 @@ class _ClaudeAPI(_Hoi):
                 self._cong(0, 0, (d.get("usage") or {}).get("output_tokens"))
             elif kieu == "error":
                 raise self._loi(d["error"].get("type"), d)
-        goi = [{"ma": b["id"], "ten": self.goc.get(b["name"], b["name"]), "tham_so": b["input"]} for b in khoi.values() if b["type"] == "tool_use"]
+        goi = [
+            {"ma": b["id"], "ten": self.goc.get(b["name"], b["name"]), "tham_so": b["input"]}
+            for b in khoi.values()
+            if b["type"] == "tool_use"
+        ]
         if dung == "refusal":
             raise Loi("Claude từ chối trả lời câu này.", "Viết lại câu hỏi cho rõ việc cần làm rồi gửi lại.", 503, "model")
         if dung in ("max_tokens", "model_context_window_exceeded"):
-            raise Loi("Cuộc trò chuyện hoặc câu trả lời quá dài, Claude không viết hết được.", "Bấm Cuộc mới, hoặc chia nhỏ việc.", 503, "model")
+            raise Loi(
+                "Cuộc trò chuyện hoặc câu trả lời quá dài, Claude không viết hết được.", "Bấm Cuộc mới, hoặc chia nhỏ việc.", 503, "model"
+            )
         if dung is None:
             raise dong_co.TamNghi("Claude API ngắt giữa chừng.", "Gửi lại câu này.", 503, "mang")
         for b in khoi.values():  # tham số hỏng vẫn phải gửi lại ở dạng đối tượng
@@ -192,7 +229,15 @@ class _ClaudeAPI(_Hoi):
 
     def them(self, kq: list) -> None:
         if kq:  # pause_turn: chỉ gửi lại nguyên hội thoại để Claude làm tiếp
-            self.tin.append({"role": "user", "content": [{"type": "tool_result", "tool_use_id": g["ma"], "is_error": loi, "content": [_khoi_claude(k) for k in khoi]} for g, (khoi, loi) in kq]})
+            self.tin.append(
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "tool_result", "tool_use_id": g["ma"], "is_error": loi, "content": [_khoi_claude(k) for k in khoi]}
+                        for g, (khoi, loi) in kq
+                    ],
+                }
+            )
 
 
 def _khoi_claude(k) -> dict:
@@ -208,7 +253,7 @@ def _la_pdf(k) -> bool:
 
 
 def _ra_chu(k) -> str:
-    return (getattr(k, "text", None) or getattr(getattr(k, "resource", None), "text", None) or f"[{k.type}]")
+    return getattr(k, "text", None) or getattr(getattr(k, "resource", None), "text", None) or f"[{k.type}]"
 
 
 class _OpenRouter(_Hoi):
@@ -224,8 +269,13 @@ class _OpenRouter(_Hoi):
             than["response_format"] = {"type": "json_schema", "json_schema": {"name": "tra_loi", "strict": True, "schema": self.khuon}}
             than["provider"] = {"require_parameters": True}
         if self.cong_cu:
-            than["tools"] = [*([{"type": "openrouter:web_search"}] if self.tim_mang else []),
-                             *({"type": "function", "function": {"name": t, "description": c.description or "", "parameters": c.inputSchema}} for t, c in self.cong_cu.items())]
+            than["tools"] = [
+                *([{"type": "openrouter:web_search"}] if self.tim_mang else []),
+                *(
+                    {"type": "function", "function": {"name": t, "description": c.description or "", "parameters": c.inputSchema}}
+                    for t, c in self.cong_cu.items()
+                ),
+            ]
         chu, goi, nghi, dung = "", {}, [], None
         async for d in self._dong(k, goc_openrouter() + "/chat/completions", {"authorization": f"Bearer {self.chon.khoa}"}, than):
             if d.get("error"):
@@ -243,7 +293,11 @@ class _OpenRouter(_Hoi):
                     _noi_nghi(nghi, r)
                 for g in x.get("tool_calls") or []:
                     o, ham = goi.setdefault(g.get("index", len(goi)), {"ma": "", "ten": "", "tho": ""}), g.get("function") or {}
-                    o["ma"], o["ten"], o["tho"] = g.get("id") or o["ma"], ham.get("name") or o["ten"], o["tho"] + (ham.get("arguments") or "")
+                    o["ma"], o["ten"], o["tho"] = (
+                        g.get("id") or o["ma"],
+                        ham.get("name") or o["ten"],
+                        o["tho"] + (ham.get("arguments") or ""),
+                    )
         if dung is None:
             raise dong_co.TamNghi("OpenRouter ngắt giữa chừng.", "Gửi lại câu này.", 503, "mang")
         if dung == "length":
@@ -253,19 +307,43 @@ class _OpenRouter(_Hoi):
         self.chu = chu or self.chu
         if not goi:
             return None
-        self.tin.append({"role": "assistant", "content": chu or None, **({"reasoning_details": nghi} if nghi else {}),
-                         "tool_calls": [{"id": g["ma"], "type": "function", "function": {"name": g["ten"], "arguments": g["tho"] or "{}"}} for g in goi.values()]})
+        self.tin.append(
+            {
+                "role": "assistant",
+                "content": chu or None,
+                **({"reasoning_details": nghi} if nghi else {}),
+                "tool_calls": [
+                    {"id": g["ma"], "type": "function", "function": {"name": g["ten"], "arguments": g["tho"] or "{}"}} for g in goi.values()
+                ],
+            }
+        )
         return [{"ma": g["ma"], "ten": self.goc.get(g["ten"], g["ten"]), "tham_so": _doc_tham_so(g["tho"])} for g in goi.values()]
 
     def them(self, kq: list) -> None:
         kem = []  # kết quả công cụ chỉ nhận chữ: ảnh và PDF đi trong một tin riêng ngay sau
         for g, (khoi, _) in kq:
-            self.tin.append({"role": "tool", "tool_call_id": g["ma"], "content": "\n".join("(xem ở tin ngay dưới)" if isinstance(k, mt.ImageContent) or _la_pdf(k) else _ra_chu(k) for k in khoi)})
+            self.tin.append(
+                {
+                    "role": "tool",
+                    "tool_call_id": g["ma"],
+                    "content": "\n".join(
+                        "(xem ở tin ngay dưới)" if isinstance(k, mt.ImageContent) or _la_pdf(k) else _ra_chu(k) for k in khoi
+                    ),
+                }
+            )
             for k in khoi:
                 if isinstance(k, mt.ImageContent):
                     kem.append({"type": "image_url", "image_url": {"url": f"data:{k.mimeType};base64,{k.data}"}})
                 elif _la_pdf(k):
-                    kem.append({"type": "file", "file": {"filename": Path(g["tham_so"].get("file_path", "tep.pdf")).name, "file_data": f"data:application/pdf;base64,{k.resource.blob}"}})
+                    kem.append(
+                        {
+                            "type": "file",
+                            "file": {
+                                "filename": Path(g["tham_so"].get("file_path", "tep.pdf")).name,
+                                "file_data": f"data:application/pdf;base64,{k.resource.blob}",
+                            },
+                        }
+                    )
         if kem:
             self.tin.append({"role": "user", "content": [{"type": "text", "text": "[Tệp vừa mở bằng công cụ]"}, *kem]})
 

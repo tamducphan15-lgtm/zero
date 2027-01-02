@@ -1,4 +1,5 @@
 """Kho SQLite: mở cho mỗi lần dùng, nâng cấp bằng danh sách lệnh theo thứ tự. Sao lưu ở `luu.py`."""
+
 import os
 import re
 import secrets
@@ -16,11 +17,16 @@ from . import mang, may as he_may, so_cu
 from .loi import Loi
 
 BO_QUA = {".git", "node_modules", "__pycache__", ".venv"}
-TRONG_CHAT, TRONG_CHAT_CU = "_tep-trong-chat", "gui-len"  # chỗ cất tệp gửi trong chat, và tên của nó tới 31/12/2026: máy chưa gộp xong thì còn cả hai
+TRONG_CHAT, TRONG_CHAT_CU = (
+    "_tep-trong-chat",
+    "gui-len",
+)  # chỗ cất tệp gửi trong chat, và tên của nó tới 31/12/2026: máy chưa gộp xong thì còn cả hai
 goc = Path(".")
 _da_nang: dict[str, list[sqlite3.Connection]] = {}  # sổ đã nâng cấp, kèm các kết nối đang rảnh. Mở kết nối mới tốn gấp mấy lần một câu đọc
 _khoa_nang = threading.Lock()
-_da_bo: set[str] = set()  # trợ lý vừa bỏ hẳn: nơi còn cầm danh sách cũ thì không mở lại được sổ, kẻo giữ thư mục đang dời đi hay đẻ ra một trợ lý trống
+_da_bo: set[str] = (
+    set()
+)  # trợ lý vừa bỏ hẳn: nơi còn cầm danh sách cũ thì không mở lại được sổ, kẻo giữ thư mục đang dời đi hay đẻ ra một trợ lý trống
 
 NANG_HE_THONG = [
     """
@@ -171,14 +177,25 @@ NANG_SO = [
     """
     ALTER TABLE bao ADD COLUMN gop TEXT NOT NULL DEFAULT '';
     CREATE INDEX bao_gop ON bao(nguoi, gop) WHERE gop<>'';
-    """ + "".join(f"UPDATE bao SET {cot}=substr({cot}, 1, instr({cot}, '{truoc}')+{len(truoc) - 1})||'{{người xem}}'||substr({cot}, instr({cot}, '{sau}')){them} WHERE {loc} AND {cot} LIKE '%{truoc}%{sau}%';\n" for cot, truoc, sau, loc, them in (
-        ("tieu_de", " mời ", " vào dự án ", "loai='ket_qua' AND viec LIKE 'du-an/%'", ", loai='moi', chu='Dự án nằm ở thanh bên, mục Dự án.'"),
-        ("tieu_de", " mời ", " vào ", "loai='ket_qua' AND viec='' AND hoi_thoai<>'' AND tin=''", ", loai='moi'"),
-        ("tieu_de", " có phần cần ", " quyết", "loai='can_quyet' AND hoi_thoai<>''", ""),
-        ("tieu_de", " xong, đợi ", " nghiệm thu", "loai='can_quyet' AND hoi_thoai<>''", ""),
-        ("tieu_de", "Chưa đạt, cần ", " xem: ", "loai='can_quyet'", ""),
-        ("chu", "Kỹ năng hay ứng dụng ", " lấy từ đó vừa được tác giả sửa", "tieu_de LIKE 'Kho % có bản mới'", ""),
-    )) + """
+    """
+    + "".join(
+        f"UPDATE bao SET {cot}=substr({cot}, 1, instr({cot}, '{truoc}')+{len(truoc) - 1})||'{{người xem}}'||substr({cot}, instr({cot}, '{sau}')){them} WHERE {loc} AND {cot} LIKE '%{truoc}%{sau}%';\n"
+        for cot, truoc, sau, loc, them in (
+            (
+                "tieu_de",
+                " mời ",
+                " vào dự án ",
+                "loai='ket_qua' AND viec LIKE 'du-an/%'",
+                ", loai='moi', chu='Dự án nằm ở thanh bên, mục Dự án.'",
+            ),
+            ("tieu_de", " mời ", " vào ", "loai='ket_qua' AND viec='' AND hoi_thoai<>'' AND tin=''", ", loai='moi'"),
+            ("tieu_de", " có phần cần ", " quyết", "loai='can_quyet' AND hoi_thoai<>''", ""),
+            ("tieu_de", " xong, đợi ", " nghiệm thu", "loai='can_quyet' AND hoi_thoai<>''", ""),
+            ("tieu_de", "Chưa đạt, cần ", " xem: ", "loai='can_quyet'", ""),
+            ("chu", "Kỹ năng hay ứng dụng ", " lấy từ đó vừa được tác giả sửa", "tieu_de LIKE 'Kho % có bản mới'", ""),
+        )
+    )
+    + """
     UPDATE bao SET gop=viec WHERE viec LIKE 'khach/%' AND viec NOT IN ('khach/kenh', 'khach/don') AND tieu_de NOT LIKE '% muốn đặt hàng' AND tieu_de NOT LIKE '% muốn đặt lịch' AND tieu_de NOT LIKE 'Đơn %' AND tieu_de NOT LIKE 'Lịch %';
     UPDATE bao SET da_doc=1 WHERE gop<>'' AND da_doc=0 AND rowid<(SELECT max(rowid) FROM bao x WHERE x.nguoi=bao.nguoi AND x.gop=bao.gop);
     """,
@@ -237,6 +254,7 @@ def ma_moi() -> str:
 
 class _BangBoDau(dict):
     """Mỗi chữ tính một lần rồi nhớ: một lần tìm đi qua mọi tin của mọi khách."""
+
     def __missing__(self, k: int) -> str:
         self[k] = "".join(x for x in unicodedata.normalize("NFD", chr(k)) if not unicodedata.combining(x))
         return self[k]
@@ -281,6 +299,7 @@ def trong_chat(duong: str) -> bool:
 def thu_muc_tep(bo_nao: str) -> Path:
     """Thư mục làm việc của trợ lý này. Vừa bị xoá hay đổi tên thì dựng lại rồi làm tiếp."""
     from .mang import thu_muc  # mảng nạp sau
+
     nha = thu_muc.nha(bo_nao)
     if not (nha / "cong-viec").is_dir():
         thu_muc.giu(bo_nao)
@@ -300,6 +319,7 @@ def viec_that() -> tuple[Path, ...]:
     global _viec_that
     if (ds := _viec_that) is None:
         from . import cho_de
+
         ds = _viec_that = tuple(p for so in goc.glob("du-phong/*/noi.json") if (p := cho_de.thu_muc_that(goc / "tro-ly" / so.parent.name)))
     return ds
 
@@ -313,12 +333,12 @@ def _trong_viec(p: Path) -> list[str] | None:
     """Các phần của đường dẫn tính từ thư mục tài liệu, chữ thường. None là không nằm trong trợ lý nào."""
     chu, goc_ = str(p), str(goc / "tro-ly") + os.sep
     if chu.startswith(goc_):
-        return [x.lower() for x in chu[len(goc_):].split(os.sep)[2:]]  # bỏ <mã người>/cong-viec
+        return [x.lower() for x in chu[len(goc_) :].split(os.sep)[2:]]  # bỏ <mã người>/cong-viec
     if ds := viec_that():
         thap = os.path.normcase(chu)
         for v in ds:  # người dùng đổi hoa thường ở Explorer thì vẫn là thư mục đó
             if thap.startswith(os.path.normcase(v) + os.sep):
-                return [x.lower() for x in chu[len(str(v)) + 1:].split(os.sep)]
+                return [x.lower() for x in chu[len(str(v)) + 1 :].split(os.sep)]
     return None
 
 
@@ -326,7 +346,11 @@ def cua_nha(p: Path) -> str:
     """Phần của máy trong thư mục trợ lý: "khoa" là trang không mở, không đổi được, "an" là chỉ không bày ra, trống là tài liệu thường."""
     if not (phan := _trong_viec(p)):
         return ""
-    if phan[:2] == ["_skill", "mac-dinh"] or phan == ["đọc tôi trước.txt"] or {".zero", ".claude", "claude.md", "quy-dinh.md", ".gitignore", ".gitattributes"} & set(phan):
+    if (
+        phan[:2] == ["_skill", "mac-dinh"]
+        or phan == ["đọc tôi trước.txt"]
+        or {".zero", ".claude", "claude.md", "quy-dinh.md", ".gitignore", ".gitattributes"} & set(phan)
+    ):
         return "khoa"
     return "an" if phan[:1] == ["_skill"] or phan[-1:] == ["_muc-luc.md"] else ""
 
@@ -380,9 +404,13 @@ def _nang(duong: Path, bo_nao: str) -> None:
                 con.executescript(f"BEGIN;{buoc[i]};PRAGMA user_version={i + 1};COMMIT;")
             con.execute("CREATE TABLE IF NOT EXISTS mang(ten TEXT PRIMARY KEY, buoc INTEGER NOT NULL)")
             da = dict(con.execute("SELECT ten, buoc FROM mang"))
-            for ten, ds in cac_bang() if bo_nao else mang.gop("BANG_CHUNG"):  # mỗi mảng đếm bước riêng nên thêm mảng không đụng số thứ tự của nhau
+            for ten, ds in (
+                cac_bang() if bo_nao else mang.gop("BANG_CHUNG")
+            ):  # mỗi mảng đếm bước riêng nên thêm mảng không đụng số thứ tự của nhau
                 for i in range(da.get(ten, 0), len(ds)):
-                    con.executescript(f"BEGIN;{ds[i]};INSERT INTO mang VALUES('{ten}',{i + 1}) ON CONFLICT(ten) DO UPDATE SET buoc=excluded.buoc;COMMIT;")
+                    con.executescript(
+                        f"BEGIN;{ds[i]};INSERT INTO mang VALUES('{ten}',{i + 1}) ON CONFLICT(ten) DO UPDATE SET buoc=excluded.buoc;COMMIT;"
+                    )
         except BaseException:
             con.close()
             raise
@@ -473,7 +501,11 @@ def thay_so(ds: dict[str, Path | None]) -> None:
                 con.close()
             while duong.exists() and he_may.dang_bi_giu(duong):
                 if time.monotonic() > han:
-                    raise Loi(f"Có chương trình khác đang mở sổ {duong.name} của Zero nên chưa khôi phục, dữ liệu giữ nguyên.", "Đóng chương trình đó rồi làm lại.", 409)
+                    raise Loi(
+                        f"Có chương trình khác đang mở sổ {duong.name} của Zero nên chưa khôi phục, dữ liệu giữ nguyên.",
+                        "Đóng chương trình đó rồi làm lại.",
+                        409,
+                    )
                 time.sleep(0.05)
         for bo_nao, moi in ds.items():
             duong = _duong(bo_nao)

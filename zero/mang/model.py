@@ -4,6 +4,7 @@ Ai được sang máy dự phòng khi máy chính nghỉ:
 - Câu đang hỏi trong chat và việc nhẹ (chấm, gộp bài học): sang luôn, câu trả lời ghi một dòng là model nào trả lời.
 - Việc nặng (việc dài, việc theo lịch): đợi. Chỉ sang khi người dùng bấm Đồng ý ở thẻ, hoặc đã bật sẵn ở trang Model.
 Chỉ một model Claude hết lượt thì không tự đổi sang model Claude khác: trang nói model nào còn dùng được, người dùng bấm mới đổi, cho đúng câu hay đúng việc đó (`doi_model` trong vết của câu trả lời)."""
+
 import asyncio
 import json
 import os
@@ -22,18 +23,26 @@ from ..duong import ai, bo, chi_chu, tuy
 from ..hop_cong_cu import duong_mcp
 from ..loi import Loi
 
-BANG = ["""
+BANG = [
+    """
     CREATE TABLE model_may(may TEXT PRIMARY KEY, thu_tu INTEGER NOT NULL, bat INTEGER NOT NULL, model TEXT NOT NULL DEFAULT '', bi_mat BLOB);
     CREATE TABLE model_dat(khoa TEXT PRIMARY KEY, gia TEXT NOT NULL);
-    """]
-BANG_CHUNG = ["CREATE TABLE model_do(may TEXT NOT NULL, model TEXT NOT NULL, goi INTEGER NOT NULL, json INTEGER NOT NULL, ms INTEGER NOT NULL, luc TEXT NOT NULL, PRIMARY KEY(may, model))"]
+    """
+]
+BANG_CHUNG = [
+    "CREATE TABLE model_do(may TEXT NOT NULL, model TEXT NOT NULL, goi INTEGER NOT NULL, json INTEGER NOT NULL, ms INTEGER NOT NULL, luc TEXT NOT NULL, PRIMARY KEY(may, model))"
+]
 router = APIRouter()
 router.routes.append(Route("/mcp-hop/{chia}", duong_mcp, methods=["GET", "POST", "DELETE"]))
 chay_nen = duong_mcp.chay
 
 TEN = {"claude": "Claude", "chatgpt": "ChatGPT", "claude_api": "Claude API", "openrouter": "OpenRouter"}
-CLAUDE = [{"ma": "claude-opus-5-6", "ten": "Opus 5.6", "nghia": "nghĩ sâu, cho việc khó"}, {"ma": "claude-sonnet-5-6", "ten": "Sonnet 5.6", "nghia": "đủ giỏi cho việc hằng ngày"}, {"ma": "claude-haiku-5-5", "ten": "Haiku 5.5", "nghia": "nhanh và rẻ nhất"},
-          {"ma": "claude-fable-5-2", "ten": "Fable 5.2", "nghia": "giỏi nhất, chậm và tốn nhất"}]
+CLAUDE = [
+    {"ma": "claude-opus-5-6", "ten": "Opus 5.6", "nghia": "nghĩ sâu, cho việc khó"},
+    {"ma": "claude-sonnet-5-6", "ten": "Sonnet 5.6", "nghia": "đủ giỏi cho việc hằng ngày"},
+    {"ma": "claude-haiku-5-5", "ten": "Haiku 5.5", "nghia": "nhanh và rẻ nhất"},
+    {"ma": "claude-fable-5-2", "ten": "Fable 5.2", "nghia": "giỏi nhất, chậm và tốn nhất"},
+]
 SAN = {"claude": (1, ""), "chatgpt": (1, ""), "claude_api": (0, CLAUDE[0]["ma"]), "openrouter": (0, "")}  # bật sẵn không, model đầu tiên
 MUC = ("", "low", "medium", "high", "xhigh", "max")
 BAC = {"low": "nhanh", "high": "ky", "xhigh": "ky", "max": "ky"}  # ba bậc người dùng chọn cho một cuộc; mức còn lại là "vua"
@@ -41,7 +50,9 @@ MAC_DINH = {"muc": "high", "nang": ""}  # đo 24/12/2026: mức cao không chậ
 CAN_KHOA = ("claude_api", "openrouter")
 NGHI = {"hết lượt": 300}  # giây bỏ qua một máy vừa nghỉ, để câu sau khỏi mất công thử lại nó
 NGHI_NGAN = 60
-NHANH = {"claude": CLAUDE[1]["ma"]}  # model đáp lời lúc gọi thoại, đo 24/12/2026: Sonnet mức thấp ra chữ đầu nhanh bằng Haiku. Máy khác thì vẫn model của nó, mức thấp
+NHANH = {
+    "claude": CLAUDE[1]["ma"]
+}  # model đáp lời lúc gọi thoại, đo 24/12/2026: Sonnet mức thấp ra chữ đầu nhanh bằng Haiku. Máy khác thì vẫn model của nó, mức thấp
 DO_JSON = {"type": "object", "properties": {"ket_qua": {"type": "integer"}}, "required": ["ket_qua"]}
 _nghi: dict[tuple[str, str, str | None], tuple[float, str]] = {}  # (trợ lý, máy, model). Model là None: cả máy nghỉ
 _khoa_do: dict[tuple[str, str], asyncio.Lock] = {}
@@ -51,13 +62,18 @@ _khoa_do: dict[tuple[str, str], asyncio.Lock] = {}
 def cac_may(bo_nao: str) -> list[dict]:
     """Bốn máy theo thứ tự dùng. Máy đầu là máy chính, các máy sau là dự phòng khi `bat`."""
     co = {h["may"]: h for h in kho.doc(bo_nao, "SELECT * FROM model_may")}
-    ds = [co.get(m) or {"may": m, "thu_tu": i, "bat": bat, "model": model, "bi_mat": None} for i, (m, (bat, model)) in enumerate(SAN.items())]
+    ds = [
+        co.get(m) or {"may": m, "thu_tu": i, "bat": bat, "model": model, "bi_mat": None} for i, (m, (bat, model)) in enumerate(SAN.items())
+    ]
     return sorted(ds, key=lambda h: h["thu_tu"])
 
 
 def _ghi(bo_nao: str, ds: list[dict]) -> None:
     with kho.mo(bo_nao) as con:
-        con.executemany("INSERT OR REPLACE INTO model_may(may, thu_tu, bat, model, bi_mat) VALUES(?,?,?,?,?)", [(h["may"], i, int(h["bat"]), h["model"], h["bi_mat"]) for i, h in enumerate(ds)])
+        con.executemany(
+            "INSERT OR REPLACE INTO model_may(may, thu_tu, bat, model, bi_mat) VALUES(?,?,?,?,?)",
+            [(h["may"], i, int(h["bat"]), h["model"], h["bi_mat"]) for i, h in enumerate(ds)],
+        )
 
 
 def _dat(bo_nao: str, khoa_: str) -> str:
@@ -113,8 +129,14 @@ def _ly_do(loi: Loi, may: str) -> str:
 
 def phieu_nghi(l, loi: dong_co.TamNghi) -> dict:
     con = [m for m in CLAUDE if loi.rieng and loi.rieng not in m["ma"] and not _dang_nghi(l.bo_nao, "claude", m["ma"])]
-    return {"ly_do": _ly_do(loi, loi.chon.may), "cau": loi.loi.split(". ")[0].rstrip(" ."), "ten": ten_ho(loi.rieng) if loi.rieng else f"Gói {TEN[loi.chon.may]}" if loi.chon.may not in CAN_KHOA else TEN[loi.chon.may], "goc": loi.goc,
-            "co_lai": loi.co_lai.isoformat() if loi.co_lai and loi.co_lai > datetime.now().astimezone() else None, "doi": {k: con[0][k] for k in ("ma", "ten")} if con else None}
+    return {
+        "ly_do": _ly_do(loi, loi.chon.may),
+        "cau": loi.loi.split(". ")[0].rstrip(" ."),
+        "ten": ten_ho(loi.rieng) if loi.rieng else f"Gói {TEN[loi.chon.may]}" if loi.chon.may not in CAN_KHOA else TEN[loi.chon.may],
+        "goc": loi.goc,
+        "co_lai": loi.co_lai.isoformat() if loi.co_lai and loi.co_lai > datetime.now().astimezone() else None,
+        "doi": {k: con[0][k] for k in ("ma", "ten")} if con else None,
+    }
 
 
 def _thoi_nghi(bo_nao: str, may: str) -> None:
@@ -124,14 +146,21 @@ def _thoi_nghi(bo_nao: str, may: str) -> None:
 
 def bao_nghi(bo_nao: str, chon: Chon, loi: Loi) -> None:
     ly_do = _ly_do(loi, chon.may)
-    _nghi[(bo_nao if chon.may in CAN_KHOA else "", chon.may, chon.model if getattr(loi, "rieng", "") else None)] = (time.monotonic() + NGHI.get(ly_do, NGHI_NGAN), ly_do)
+    _nghi[(bo_nao if chon.may in CAN_KHOA else "", chon.may, chon.model if getattr(loi, "rieng", "") else None)] = (
+        time.monotonic() + NGHI.get(ly_do, NGHI_NGAN),
+        ly_do,
+    )
     nhat_ky.ghi(bo_nao, f"{TEN[chon.may]} {ly_do}", f"{loi.loi} {getattr(loi, 'goc', '')}".strip(), loi=True)
 
 
 async def do(chon: Chon) -> dict:
     """Bài đo một model: gọi một công cụ để lấy mã chỉ công cụ mới biết, và trả lời đúng khuôn JSON. Máy đang nghỉ thì ném lỗi, không ghi là kém."""
     ma, dau = secrets.token_hex(4), time.monotonic()
-    cong_cu = mt.Tool(name="lay_ma", description="Trả về mã của phiên này.", inputSchema={"type": "object", "properties": {"ten": {"type": "string", "description": "Ghi: zero"}}, "required": ["ten"]})
+    cong_cu = mt.Tool(
+        name="lay_ma",
+        description="Trả về mã của phiên này.",
+        inputSchema={"type": "object", "properties": {"ten": {"type": "string", "description": "Ghi: zero"}}, "required": ["ten"]},
+    )
 
     async def goi_cong_cu() -> bool:
         chu, duoc = "", False
@@ -140,9 +169,18 @@ async def do(chon: Chon) -> dict:
             nonlocal duoc
             duoc = a.get("ten", "").strip().lower() == "zero"
             return ma
+
         with dong_co.thu_muc_tam() as tam:
-            yc = dong_co.YeuCau("Gọi công cụ lay_ma với ten là zero, rồi trả lời đúng mã nhận được, không thêm chữ nào.", tam, "Bạn là Zero. Làm đúng điều được bảo.", tam / "tam", {}, {},
-                                chon=chon, them=[(cong_cu, lay)])
+            yc = dong_co.YeuCau(
+                "Gọi công cụ lay_ma với ten là zero, rồi trả lời đúng mã nhận được, không thêm chữ nào.",
+                tam,
+                "Bạn là Zero. Làm đúng điều được bảo.",
+                tam / "tam",
+                {},
+                {},
+                chon=chon,
+                them=[(cong_cu, lay)],
+            )
             async for kieu, *d in dong_co.chay(yc):
                 chu = d[0] if kieu == "xong" else chu
         return duoc and ma in chu
@@ -155,7 +193,14 @@ async def do(chon: Chon) -> dict:
         if isinstance(e, (dong_co.TamNghi, dong_co.ChuaDung)) or isinstance(e, BaseException) and not isinstance(e, Loi):
             raise e
     ra = {"goi": int(kq[0] is True), "json": int(kq[1] is True), "ms": int((time.monotonic() - dau) * 1000)}
-    kho.ghi("", "INSERT OR REPLACE INTO model_do(may, model, goi, json, ms, luc) VALUES(?,?,?,?,?,?)", chon.may, chon.model, *ra.values(), kho.bay_gio())
+    kho.ghi(
+        "",
+        "INSERT OR REPLACE INTO model_do(may, model, goi, json, ms, luc) VALUES(?,?,?,?,?,?)",
+        chon.may,
+        chon.model,
+        *ra.values(),
+        kho.bay_gio(),
+    )
     nhat_ky.ghi("", "Đo model", f"{chon.may} {chon.model}: {ra} {'; '.join(e.loi for e in kq if isinstance(e, Loi))}")
     return ra | {"loi": next((e.loi for e in kq if isinstance(e, Loi)), "")}
 
@@ -192,7 +237,11 @@ async def lan_luot(l):
         if await _du_suc(chon, "goi"):
             da_phat = True
             ten = _ten(h["may"], h["model"] or await _model_dau(h["may"]))
-            yield _chon(h, muc, f"{_ten_nghi(l.bo_nao, chinh)} {nghi or 'chưa trả lời được'} nên {'việc' if nang else 'câu'} này {ten} {'làm' if nang else 'trả lời'}.")
+            yield _chon(
+                h,
+                muc,
+                f"{_ten_nghi(l.bo_nao, chinh)} {nghi or 'chưa trả lời được'} nên {'việc' if nang else 'câu'} này {ten} {'làm' if nang else 'trả lời'}.",
+            )
     if not da_phat:
         yield _chon(chinh, muc)
 
@@ -228,8 +277,12 @@ def ten_ngan(model: str) -> str:
 
 def _vua_dung(bo_nao: str, may: str) -> str:
     """Model đã trả lời câu gần nhất trong Trò chuyện khi người hỏi không chọn riêng: đó là mặc định của máy này lúc này. Trống là chưa có câu nào."""
-    t = kho.mot(bo_nao, """SELECT t.vet ->> '$.model' m FROM tin t JOIN hoi_thoai h ON h.ma=t.hoi_thoai WHERE t.vai='zero' AND h.loai='' AND m LIKE ?
-        AND NOT EXISTS (SELECT 1 FROM tin q WHERE q.so=(SELECT max(so) FROM tin WHERE hoi_thoai=t.hoi_thoai AND so<t.so AND vai='nguoi') AND q.vet ->> '$.trang.cong_su' IS NOT NULL) ORDER BY t.so DESC LIMIT 1""", may.split("_")[0] + "%")
+    t = kho.mot(
+        bo_nao,
+        """SELECT t.vet ->> '$.model' m FROM tin t JOIN hoi_thoai h ON h.ma=t.hoi_thoai WHERE t.vai='zero' AND h.loai='' AND m LIKE ?
+        AND NOT EXISTS (SELECT 1 FROM tin q WHERE q.so=(SELECT max(so) FROM tin WHERE hoi_thoai=t.hoi_thoai AND so<t.so AND vai='nguoi') AND q.vet ->> '$.trang.cong_su' IS NOT NULL) ORDER BY t.so DESC LIMIT 1""",
+        may.split("_")[0] + "%",
+    )
     return t["m"] if t else ""
 
 
@@ -243,7 +296,23 @@ async def _claude_mac_dinh() -> str:
         return model
     if time.monotonic() - _san[0] < 60 and _san[1]:
         return _san[1]
-    p, cay, dua, doc_loi = await dong_co._mo([*dong_co.lenh_claude(), "-p", "--output-format", "stream-json", "--verbose", "--setting-sources", "", "--strict-mcp-config", "--tools", ""], kho.goc, dong_co.bien_moi_truong(), ".")
+    p, cay, dua, doc_loi = await dong_co._mo(
+        [
+            *dong_co.lenh_claude(),
+            "-p",
+            "--output-format",
+            "stream-json",
+            "--verbose",
+            "--setting-sources",
+            "",
+            "--strict-mcp-config",
+            "--tools",
+            "",
+        ],
+        kho.goc,
+        dong_co.bien_moi_truong(),
+        ".",
+    )
     try:
         async with asyncio.timeout(8):
             async for dong in p.stdout:
@@ -282,23 +351,47 @@ async def _ten_dang(bo_nao: str, h: dict) -> str:
 def _moi_cau(bo_nao: str) -> dict[str, dict]:
     """Mỗi model: một câu trong Trò chuyện thường tốn bao nhiêu tiền, bao nhiêu giây, lấy số giữa của các câu gần đây. Ít hơn ba câu thì chưa nói được."""
     cac: dict[str, list] = {}
-    for t in kho.doc(bo_nao, "SELECT t.vet ->> '$.model' m, t.vet ->> '$.tien' tien, t.ms ms FROM tin t JOIN hoi_thoai h ON h.ma=t.hoi_thoai WHERE t.vai='zero' AND t.trang_thai='xong' AND h.loai='' AND m<>'' ORDER BY t.so DESC LIMIT 300"):
+    for t in kho.doc(
+        bo_nao,
+        "SELECT t.vet ->> '$.model' m, t.vet ->> '$.tien' tien, t.ms ms FROM tin t JOIN hoi_thoai h ON h.ma=t.hoi_thoai WHERE t.vai='zero' AND t.trang_thai='xong' AND h.loai='' AND m<>'' ORDER BY t.so DESC LIMIT 300",
+    ):
         cac.setdefault(ten_ngan(t["m"]), []).append(t)
     giua = lambda ds: sorted(ds)[len(ds) // 2] if ds else None  # noqa: E731
-    return {m: {"so": len(ds), "tien": giua([float(t["tien"]) for t in ds if t["tien"]]), "giay": giua([float(t["ms"]) / 1000 for t in ds if t["ms"]])} for m, ds in cac.items() if len(ds) >= 3}
+    return {
+        m: {
+            "so": len(ds),
+            "tien": giua([float(t["tien"]) for t in ds if t["tien"]]),
+            "giay": giua([float(t["ms"]) / 1000 for t in ds if t["ms"]]),
+        }
+        for m, ds in cac.items()
+        if len(ds) >= 3
+    }
 
 
 @router.get("/api/model/tin")
 def _cua_tin(ma: str, _: dict = Depends(ai), b: str = Depends(bo)) -> dict:
     """Model đã viết từng câu trả lời, để hiện dưới câu đó."""
     ds = [m for m in ma.split(",") if m][:200]
-    return {t["ma"]: ten_ngan(t["m"]) for t in kho.doc(b, f"SELECT ma, vet ->> '$.model' m FROM tin WHERE vai='zero' AND ma IN ({','.join('?' * len(ds))})", *ds) if t["m"]}
+    return {
+        t["ma"]: ten_ngan(t["m"])
+        for t in kho.doc(b, f"SELECT ma, vet ->> '$.model' m FROM tin WHERE vai='zero' AND ma IN ({','.join('?' * len(ds))})", *ds)
+        if t["m"]
+    }
 
 
 @router.get("/api/model/cuoc")
 async def _cho_cuoc(_: dict = Depends(ai), b: str = Depends(bo)) -> list[dict]:
     """`dang`, `muc`: tên model và bậc suy luận khi cuộc này theo trợ lý, chỉ có ở máy đứng đầu."""
-    return [{"may": h["may"], "ten": TEN[h["may"]], "model": await _cac_model(h), **({} if i else {"dang": await _ten_dang(b, h), "muc": BAC.get(_dat(b, "muc"), "vua")})} for i, h in enumerate(cac_may(b)) if not i or h["bat"]]
+    return [
+        {
+            "may": h["may"],
+            "ten": TEN[h["may"]],
+            "model": await _cac_model(h),
+            **({} if i else {"dang": await _ten_dang(b, h), "muc": BAC.get(_dat(b, "muc"), "vua")}),
+        }
+        for i, h in enumerate(cac_may(b))
+        if not i or h["bat"]
+    ]
 
 
 async def _du_phong(bo_nao: str, ds: list[dict]):
@@ -318,7 +411,13 @@ async def lan_luot_nhe(bo_nao: str, model: str, tru: str):
             da_phat = True
             yield Chon(model=model)
             continue
-        ung = [m["ma"] for m in await dc_codex.cac_model()] if h["may"] == "chatgpt" else [CLAUDE[1]["ma"], CLAUDE[0]["ma"]] if h["may"] == "claude_api" else [h["model"]]
+        ung = (
+            [m["ma"] for m in await dc_codex.cac_model()]
+            if h["may"] == "chatgpt"
+            else [CLAUDE[1]["ma"], CLAUDE[0]["ma"]]
+            if h["may"] == "claude_api"
+            else [h["model"]]
+        )
         if ma := next((m for m in ung if m != tru), None):
             chon = _chon(h, "low" if h["may"] == "chatgpt" else "", model=ma)
             if await _du_suc(chon, "json"):
@@ -334,7 +433,13 @@ async def _model_dau(may: str) -> str:
 
 # ---------- việc nặng: đợi, hoặc xin phép sang máy dự phòng ----------
 def _the(l) -> str | None:
-    t = kho.mot(l.bo_nao, "SELECT trang_thai FROM the WHERE cong_cu=? AND (tin=? OR lan=?) ORDER BY rowid DESC LIMIT 1", dong_co.THE_DOI_MODEL, l.ma, l.lan)
+    t = kho.mot(
+        l.bo_nao,
+        "SELECT trang_thai FROM the WHERE cong_cu=? AND (tin=? OR lan=?) ORDER BY rowid DESC LIMIT 1",
+        dong_co.THE_DOI_MODEL,
+        l.ma,
+        l.lan,
+    )
     return t and t["trang_thai"]
 
 
@@ -345,12 +450,22 @@ def _duoc_doi(l) -> bool:
 async def _xin_doi(l) -> bool:
     """Hiện thẻ xin sang máy dự phòng, một lần cho mỗi việc. Trả về người có bấm Đồng ý lúc đang đợi không."""
     from .. import luot
+
     ds = cac_may(l.bo_nao)
     async for h in _du_phong(l.bo_nao, ds[1:]):
         if _the(l) in (None, "het_han"):
-            ten, ly_do = _ten(h["may"], h["model"] or await _model_dau(h["may"])), _dang_nghi(l.bo_nao, ds[0]["may"], ds[0]["model"]) or "chưa trả lời được"
-            return (await luot.hien_the(l, f"{_ten_nghi(l.bo_nao, ds[0])} {ly_do}. Làm tiếp việc này bằng {ten}?", dong_co.THE_DOI_MODEL,
-                                        {"viec": l.hoi["chu"][:300], "neu_khong": f"Zero đợi {TEN[ds[0]['may']]} có lại rồi tự làm tiếp."}))[0]
+            ten, ly_do = (
+                _ten(h["may"], h["model"] or await _model_dau(h["may"])),
+                _dang_nghi(l.bo_nao, ds[0]["may"], ds[0]["model"]) or "chưa trả lời được",
+            )
+            return (
+                await luot.hien_the(
+                    l,
+                    f"{_ten_nghi(l.bo_nao, ds[0])} {ly_do}. Làm tiếp việc này bằng {ten}?",
+                    dong_co.THE_DOI_MODEL,
+                    {"viec": l.hoi["chu"][:300], "neu_khong": f"Zero đợi {TEN[ds[0]['may']]} có lại rồi tự làm tiếp."},
+                )
+            )[0]
         break
     return False
 
@@ -359,8 +474,11 @@ async def _xin_doi(l) -> bool:
 async def _lam_ngay(ma: str, model: str | None = tuy(), n: dict = Depends(ai), b: str = Depends(bo)) -> dict:
     """Người bấm ở câu hỏng vì hết lượt: trả lời lại, chỉ câu này theo `model`. Model của trợ lý không đổi."""
     from .. import hoi_thoai, luot
+
     hoi_thoai.lay_tin(b, n["ma"], ma)
-    if model and not (any(m["ma"] == model for m in CLAUDE) and any(h["may"] == "claude" and (not i or h["bat"]) for i, h in enumerate(cac_may(b)))):
+    if model and not (
+        any(m["ma"] == model for m in CLAUDE) and any(h["may"] == "claude" and (not i or h["bat"]) for i, h in enumerate(cac_may(b)))
+    ):
         raise Loi("Không dùng được model này ở đây.", "Chọn model ở trang Model.")
     if ma in luot.dang_chay:  # bấm hai lần, hay việc vừa tự chạy lại: không còn gì để làm
         return {}
@@ -374,16 +492,47 @@ async def xem(_: dict = Depends(chi_chu), b: str = Depends(bo)) -> dict:
     vi_sao = await asyncio.gather(*(_vi_sao_khong(h) for h in ds))
     do_ = {(h["may"], h["model"]): h for h in kho.doc("", "SELECT * FROM model_do")}
     chatgpt = [] if vi_sao[[h["may"] for h in ds].index("chatgpt")] else await dc_codex.cac_model()
-    chon = {"claude": [{"ma": "", "ten": "Theo Claude Code"}, *CLAUDE], "chatgpt": [{"ma": "", "ten": "Theo gói ChatGPT"}, *chatgpt], "claude_api": CLAUDE, "openrouter": []}
-    may = [{"may": h["may"], "ten": TEN[h["may"]], "bat": bool(h["bat"]), "model": h["model"], "can_khoa": h["may"] in CAN_KHOA, "co_khoa": bool(h["bi_mat"]), "vi_sao": v,
-            "nghi": _dang_nghi(b, h["may"], h["model"]), "do": do_.get((h["may"], h["model"])), "chon": chon[h["may"]]} for h, v in zip(ds, vi_sao)]
+    chon = {
+        "claude": [{"ma": "", "ten": "Theo Claude Code"}, *CLAUDE],
+        "chatgpt": [{"ma": "", "ten": "Theo gói ChatGPT"}, *chatgpt],
+        "claude_api": CLAUDE,
+        "openrouter": [],
+    }
+    may = [
+        {
+            "may": h["may"],
+            "ten": TEN[h["may"]],
+            "bat": bool(h["bat"]),
+            "model": h["model"],
+            "can_khoa": h["may"] in CAN_KHOA,
+            "co_khoa": bool(h["bi_mat"]),
+            "vi_sao": v,
+            "nghi": _dang_nghi(b, h["may"], h["model"]),
+            "do": do_.get((h["may"], h["model"])),
+            "chon": chon[h["may"]],
+        }
+        for h, v in zip(ds, vi_sao)
+    ]
     ke = await _may_ke(b, ds)
     dang = await _ten_dang(b, ke)
-    return {"muc": _dat(b, "muc"), "nang": _dat(b, "nang") == "1", "may": may, "moi_cau": _moi_cau(b), "dang": {"ten": dang, "nghia": next((m["nghia"] for m in CLAUDE if m["ten"] == dang), ""), "biet": dang != TEN[ke["may"]], "thay": f"{TEN[ds[0]['may']]} {_dang_nghi(b, ds[0]['may'], ds[0]['model'])}" if ke is not ds[0] else ""}}
+    return {
+        "muc": _dat(b, "muc"),
+        "nang": _dat(b, "nang") == "1",
+        "may": may,
+        "moi_cau": _moi_cau(b),
+        "dang": {
+            "ten": dang,
+            "nghia": next((m["nghia"] for m in CLAUDE if m["ten"] == dang), ""),
+            "biet": dang != TEN[ke["may"]],
+            "thay": f"{TEN[ds[0]['may']]} {_dang_nghi(b, ds[0]['may'], ds[0]['model'])}" if ke is not ds[0] else "",
+        },
+    }
 
 
 @router.patch("/api/model")
-async def sua(muc: str | None = tuy(), nang: bool | None = tuy(), thu_tu: list[str] | None = tuy(), n: dict = Depends(chi_chu), b: str = Depends(bo)) -> dict:
+async def sua(
+    muc: str | None = tuy(), nang: bool | None = tuy(), thu_tu: list[str] | None = tuy(), n: dict = Depends(chi_chu), b: str = Depends(bo)
+) -> dict:
     if muc is not None and muc not in MUC:
         raise Loi("Không có mức suy luận này.")
     if thu_tu is not None:
@@ -404,11 +553,22 @@ async def _nhan_viec_chinh(h: dict) -> None:
     if ly_do := await _vi_sao_khong(h):
         raise Loi(f"{TEN[h['may']]} chưa dùng được. {ly_do}", ma=409)
     if h["may"] != "claude" and not await _du_suc(_chon(h), "goi"):
-        raise Loi(f"{_ten(h['may'], h['model'])} chưa qua lần thử nên chưa làm model chính được.", "Bấm Thử ở máy đó để xem lý do, hoặc chọn model khác.", 409)
+        raise Loi(
+            f"{_ten(h['may'], h['model'])} chưa qua lần thử nên chưa làm model chính được.",
+            "Bấm Thử ở máy đó để xem lý do, hoặc chọn model khác.",
+            409,
+        )
 
 
 @router.patch("/api/model/{may}")
-async def sua_may(may: str, bat: bool | None = tuy(), model: str | None = tuy(), khoa_moi: str | None = tuy(), n: dict = Depends(chi_chu), b: str = Depends(bo)) -> dict:
+async def sua_may(
+    may: str,
+    bat: bool | None = tuy(),
+    model: str | None = tuy(),
+    khoa_moi: str | None = tuy(),
+    n: dict = Depends(chi_chu),
+    b: str = Depends(bo),
+) -> dict:
     ds = cac_may(b)
     h = next((h for h in ds if h["may"] == may), None)
     if not h:
@@ -454,8 +614,14 @@ async def tim_openrouter(tim: str = "", _: dict = Depends(chi_chu)) -> list[dict
                 ds = (await k.get(dc_api.goc_openrouter() + "/models")).raise_for_status().json()["data"]
         except (httpx.HTTPError, KeyError, json.JSONDecodeError) as e:
             raise Loi("Không lấy được danh sách model của OpenRouter.", "Kiểm tra mạng rồi thử lại.", 503) from e
-        _or = (time.monotonic(), [{"ma": m["id"], "ten": m.get("name") or m["id"], "vao": _gia(m, "prompt"), "ra": _gia(m, "completion")} for m in ds
-                                  if {"tools", "structured_outputs"} <= set(m.get("supported_parameters") or []) and not m["id"].endswith(":batch")])
+        _or = (
+            time.monotonic(),
+            [
+                {"ma": m["id"], "ten": m.get("name") or m["id"], "vao": _gia(m, "prompt"), "ra": _gia(m, "completion")}
+                for m in ds
+                if {"tools", "structured_outputs"} <= set(m.get("supported_parameters") or []) and not m["id"].endswith(":batch")
+            ],
+        )
     tu = kho.bo_dau(tim).split()
     return [m for m in _or[1] if all(t in kho.bo_dau(f"{m['ma']} {m['ten']}") for t in tu)][:40]
 

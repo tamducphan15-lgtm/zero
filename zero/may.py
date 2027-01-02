@@ -1,6 +1,7 @@
 """Chỗ duy nhất biết Zero đang chạy trên hệ máy nào. Nơi khác gọi hàm ở đây, không tự hỏi `sys.platform`.
 
 Chỉ nạp thư viện có sẵn của Python ở đầu tệp: người canh (`canh.py`) chạy bằng Python gốc của máy cũng dùng tệp này. Thư viện ngoài thì nạp trong hàm, trừ nhóm tiến trình."""
+
 import contextlib
 import hashlib
 import os
@@ -28,7 +29,10 @@ MA = Path(__file__).resolve().parents[1]
 if WIN:
     import ctypes
     from ctypes import wintypes
-    with contextlib.suppress(ImportError):  # Python gốc của máy không có pywin32, người canh cũng không cần. Nạp sẵn chứ không nạp lúc dùng: gom nhóm trễ vài chục mili giây là chương trình con đã kịp ra ngoài nhóm
+
+    with contextlib.suppress(
+        ImportError
+    ):  # Python gốc của máy không có pywin32, người canh cũng không cần. Nạp sẵn chứ không nạp lúc dùng: gom nhóm trễ vài chục mili giây là chương trình con đã kịp ra ngoài nhóm
         import win32api
         import win32con
         import win32job
@@ -65,7 +69,13 @@ def cho_du_lieu_quen() -> str:
     if goc_zero():  # tính từ chỗ mã đang nằm, nên kéo cả thư mục Zero đi đâu cũng đúng
         return str(MA.with_name("du-lieu"))
     nha = Path.home()
-    return str(Path(os.environ.get("LOCALAPPDATA", nha)) / "Zero" / "du-lieu" if WIN else nha / "Library/Application Support/Zero" if MAC else Path(os.environ.get("XDG_DATA_HOME", nha / ".local/share")) / "zero")
+    return str(
+        Path(os.environ.get("LOCALAPPDATA", nha)) / "Zero" / "du-lieu"
+        if WIN
+        else nha / "Library/Application Support/Zero"
+        if MAC
+        else Path(os.environ.get("XDG_DATA_HOME", nha / ".local/share")) / "zero"
+    )
 
 
 # ---------- chỗ để tài liệu người dùng ----------
@@ -75,14 +85,23 @@ def tai_lieu() -> Path:
         return Path(t)
     if WIN:
         import uuid
-        ma, chu = (ctypes.c_byte * 16)(*uuid.UUID("fdd39ad0-238f-46af-adb4-6c85480369c7").bytes_le), ctypes.c_wchar_p()  # FOLDERID_Documents
+
+        ma, chu = (
+            (ctypes.c_byte * 16)(*uuid.UUID("fdd39ad0-238f-46af-adb4-6c85480369c7").bytes_le),
+            ctypes.c_wchar_p(),
+        )  # FOLDERID_Documents
         with contextlib.suppress(OSError):
             if not ctypes.windll.shell32.SHGetKnownFolderPath(ctypes.byref(ma), 0, None, ctypes.byref(chu)) and chu.value:
                 return Path(chu.value)
     return Path.home() / "Documents"
 
 
-_DAM_MAY = {"OneDrive": r"onedrive( - .+)?", "Dropbox": r"dropbox( \(.+\))?", "Google Drive": r"google ?drive.*|my drive|drive của tôi", "iCloud": r"icloud ?drive|icloud~.+|mobile documents|com~apple~clouddocs"}
+_DAM_MAY = {
+    "OneDrive": r"onedrive( - .+)?",
+    "Dropbox": r"dropbox( \(.+\))?",
+    "Google Drive": r"google ?drive.*|my drive|drive của tôi",
+    "iCloud": r"icloud ?drive|icloud~.+|mobile documents|com~apple~clouddocs",
+}
 
 
 def dam_may(p: Path) -> str:
@@ -92,22 +111,38 @@ def dam_may(p: Path) -> str:
             return "OneDrive"
     with contextlib.suppress(OSError, ValueError, KeyError, TypeError):
         import json
-        if any(p.is_relative_to(x["path"]) for x in json.loads(((Path(os.environ["LOCALAPPDATA"]) / "Dropbox" if WIN else Path.home() / ".dropbox") / "info.json").read_text("utf-8")).values()):
+
+        if any(
+            p.is_relative_to(x["path"])
+            for x in json.loads(
+                ((Path(os.environ["LOCALAPPDATA"]) / "Dropbox" if WIN else Path.home() / ".dropbox") / "info.json").read_text("utf-8")
+            ).values()
+        ):
             return "Dropbox"
     for phan in p.parts:
         for ten, mau in _DAM_MAY.items():
             if re.fullmatch(mau, phan, re.I):
                 return ten
-    if MAC and (Path.home() / "Library/Mobile Documents/com~apple~CloudDocs/Documents").exists() and any(p.is_relative_to(Path.home() / x) for x in ("Documents", "Desktop")):
+    if (
+        MAC
+        and (Path.home() / "Library/Mobile Documents/com~apple~CloudDocs/Documents").exists()
+        and any(p.is_relative_to(Path.home() / x) for x in ("Documents", "Desktop"))
+    ):
         return "iCloud"
     if MAC and p.is_relative_to(Path.home() / "Library/CloudStorage"):
         return "dịch vụ lưu trữ trên mạng"
     if WIN:
         nhan = ctypes.create_unicode_buffer(261)
-        if p.drive and _k32.GetVolumeInformationW(p.drive + "\\", nhan, 261, None, None, None, None, 0) and "google drive" in nhan.value.lower():
+        if (
+            p.drive
+            and _k32.GetVolumeInformationW(p.drive + "\\", nhan, 261, None, None, None, None, 0)
+            and "google drive" in nhan.value.lower()
+        ):
             return "Google Drive"
         co = next((x for x in (p, *p.parents) if x.exists()), None)
-        with contextlib.suppress(OSError, AttributeError):  # Windows tự biết thư mục nào do một dịch vụ đồng bộ quản, kể cả dịch vụ không có tên ở trên
+        with contextlib.suppress(
+            OSError, AttributeError
+        ):  # Windows tự biết thư mục nào do một dịch vụ đồng bộ quản, kể cả dịch vụ không có tên ở trên
             if co and not ctypes.WinDLL("cldapi").CfGetSyncRootInfoByPath(str(co), 0, ctypes.create_string_buffer(8192), 8192, None):
                 return "dịch vụ lưu trữ trên mạng"
     return ""
@@ -122,6 +157,7 @@ def noi_thu_muc(tu: Path, den: Path) -> None:
     """`tu` thành lối vào của thư mục `den`. Trên Windows là junction: không cần quyền quản trị, sang ổ khác được."""
     if WIN:
         import _winapi
+
         _winapi.CreateJunction(str(den), str(tu))
     else:
         tu.symlink_to(den, target_is_directory=True)
@@ -242,7 +278,9 @@ class CayTienTrinh:
         if WIN:
             self.nhom = win32job.CreateJobObject(None, "")
             self._dat(win32job.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE)
-            win32job.AssignProcessToJobObject(self.nhom, win32api.OpenProcess(win32con.PROCESS_SET_QUOTA | win32con.PROCESS_TERMINATE, False, pid))
+            win32job.AssignProcessToJobObject(
+                self.nhom, win32api.OpenProcess(win32con.PROCESS_SET_QUOTA | win32con.PROCESS_TERMINATE, False, pid)
+            )
 
     def _dat(self, co: int) -> None:
         tin = win32job.QueryInformationJobObject(self.nhom, win32job.JobObjectExtendedLimitInformation)
@@ -253,6 +291,7 @@ class CayTienTrinh:
         if WIN:
             return win32job.TerminateJobObject(self.nhom, 1)
         import psutil
+
         cac = self.con()
         with contextlib.suppress(ProcessLookupError, PermissionError):
             if os.getpgid(self.pid) == self.pid != os.getpgid(0):
@@ -264,12 +303,17 @@ class CayTienTrinh:
     def con(self) -> list[int]:
         """Số hiệu các chương trình còn trong nhóm. Windows thì hỏi thẳng với vùng nhớ của mình: hàm cùng việc của pywin32 trả về danh sách hỏng khi nhóm đổi giữa chừng."""
         if WIN:
+
             class Ds(ctypes.Structure):
                 _fields_ = [("gan", wintypes.DWORD), ("co", wintypes.DWORD), ("pid", ctypes.c_size_t * 1024)]
+
             ds = Ds()
-            ctypes.windll.kernel32.QueryInformationJobObject(wintypes.HANDLE(int(self.nhom)), 3, ctypes.byref(ds), ctypes.sizeof(ds), None)  # 3: JobObjectBasicProcessIdList. Nhóm quá 1024 thì nhận 1024 cái đầu
-            return list(ds.pid[:min(ds.co, len(ds.pid))])
+            ctypes.windll.kernel32.QueryInformationJobObject(
+                wintypes.HANDLE(int(self.nhom)), 3, ctypes.byref(ds), ctypes.sizeof(ds), None
+            )  # 3: JobObjectBasicProcessIdList. Nhóm quá 1024 thì nhận 1024 cái đầu
+            return list(ds.pid[: min(ds.co, len(ds.pid))])
         import psutil
+
         ra = []
         for p in psutil.process_iter():
             with contextlib.suppress(psutil.Error, ProcessLookupError):
@@ -289,12 +333,14 @@ def co_cua_so() -> set[int]:
         return set()
     import win32gui
     import win32process
+
     ra = set()
 
     def xem_mot(w, _):
         if win32gui.IsWindowVisible(w) and win32gui.GetWindowText(w):
             ra.add(win32process.GetWindowThreadProcessId(w)[1])
         return True  # trả về sai là Windows thôi đếm
+
     win32gui.EnumWindows(xem_mot, None)
     return ra
 
@@ -306,6 +352,7 @@ def dang_bi_giu(p: Path) -> bool:
     import pywintypes
     import win32con
     import win32file
+
     try:
         win32file.CreateFile(str(p), win32con.GENERIC_READ, 0, None, win32con.OPEN_EXISTING, 0, None).Close()
         return False
@@ -317,9 +364,13 @@ def mo_cua_so_lenh(thu_muc: Path, bien: dict, co: tuple[int, int]):
     """Cửa sổ dòng lệnh thật: có `read`, `write`, `setwinsize`, `pid`."""
     if WIN:
         import winpty
+
         return winpty.PtyProcess.spawn([shutil.which("powershell"), "-NoLogo"], cwd=str(thu_muc), env=bien, dimensions=co)
     from ptyprocess import PtyProcessUnicode
-    return PtyProcessUnicode.spawn([os.environ.get("SHELL") or shutil.which("bash") or "/bin/sh"], cwd=str(thu_muc), env=bien, dimensions=co)
+
+    return PtyProcessUnicode.spawn(
+        [os.environ.get("SHELL") or shutil.which("bash") or "/bin/sh"], cwd=str(thu_muc), env=bien, dimensions=co
+    )
 
 
 # ---------- nhìn ra ngoài ----------
@@ -357,9 +408,17 @@ def hien_chu(chu: str) -> None:
         return
     if WIN:
         import threading
-        threading.Thread(target=lambda: ctypes.WinDLL("user32").MessageBoxW(None, chu, "Zero", 0x40 | 0x10000 | 0x40000), daemon=True).start()
+
+        threading.Thread(
+            target=lambda: ctypes.WinDLL("user32").MessageBoxW(None, chu, "Zero", 0x40 | 0x10000 | 0x40000), daemon=True
+        ).start()
     elif MAC:
-        subprocess.Popen(["osascript", "-e", "on run a", "-e", 'display dialog (item 1 of a) with title "Zero" buttons {"OK"}', "-e", "end run", chu], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **NHOM)
+        subprocess.Popen(
+            ["osascript", "-e", "on run a", "-e", 'display dialog (item 1 of a) with title "Zero" buttons {"OK"}', "-e", "end run", chu],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            **NHOM,
+        )
     elif shutil.which("zenity"):
         subprocess.Popen(["zenity", "--info", "--no-markup", "--title=Zero", f"--text={chu}"], stderr=subprocess.DEVNULL, **NHOM)
     else:
@@ -371,7 +430,10 @@ def bao_loi(chu: str) -> None:
     if WIN:
         ctypes.WinDLL("user32").MessageBoxW(None, chu, "Zero", 0x10 | 0x10000 | 0x40000)  # hình lỗi, lên trước, trên mọi cửa sổ
     elif MAC:
-        subprocess.run(["osascript", "-e", "on run a", "-e", 'display alert "Zero" message (item 1 of a) as critical', "-e", "end run", chu], capture_output=True)
+        subprocess.run(
+            ["osascript", "-e", "on run a", "-e", 'display alert "Zero" message (item 1 of a) as critical', "-e", "end run", chu],
+            capture_output=True,
+        )
     elif shutil.which("zenity") and (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
         subprocess.run(["zenity", "--error", "--no-markup", "--title=Zero", f"--text={chu}"], capture_output=True)
     print(chu, file=sys.stderr)
@@ -386,8 +448,20 @@ def luc_dang_nhap() -> float:
         return 0
 
     class Tin(ctypes.Structure):  # WTSINFOW
-        _fields_ = [("trang_thai", wintypes.DWORD), ("phien", wintypes.DWORD), ("dem", wintypes.DWORD * 6), ("tram", wintypes.WCHAR * 32), ("mien", wintypes.WCHAR * 17), ("nguoi", wintypes.WCHAR * 21),
-                    ("noi", ctypes.c_int64), ("ngat", ctypes.c_int64), ("cham", ctypes.c_int64), ("vao", ctypes.c_int64), ("nay", ctypes.c_int64)]
+        _fields_ = [
+            ("trang_thai", wintypes.DWORD),
+            ("phien", wintypes.DWORD),
+            ("dem", wintypes.DWORD * 6),
+            ("tram", wintypes.WCHAR * 32),
+            ("mien", wintypes.WCHAR * 17),
+            ("nguoi", wintypes.WCHAR * 21),
+            ("noi", ctypes.c_int64),
+            ("ngat", ctypes.c_int64),
+            ("cham", ctypes.c_int64),
+            ("vao", ctypes.c_int64),
+            ("nay", ctypes.c_int64),
+        ]
+
     wts, tin, co = ctypes.WinDLL("wtsapi32"), ctypes.POINTER(Tin)(), wintypes.DWORD()
     if not wts.WTSQuerySessionInformationW(None, -1, 24, ctypes.byref(tin), ctypes.byref(co)):
         return 0
@@ -402,16 +476,36 @@ def mo_lai_tu_dia(tham: list[str], ma: Path = MA, bien: dict | None = None) -> N
     """Mở Zero bằng tệp mở đang nằm trên đĩa, ở `ma`: bản nào cũng tự biết cách mở mình. Bản cũ chưa có người canh thì cần cửa sổ của nó, để thu nhỏ."""
     bien, tep = (os.environ if bien is None else bien) | {"ZERO_MO_LAI": "1"}, str(ma / TEP_MO)
     if not WIN:
-        subprocess.Popen(["/bin/sh", tep, *tham], cwd=ma, env=bien, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        subprocess.Popen(
+            ["/bin/sh", tep, *tham],
+            cwd=ma,
+            env=bien,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
         return
     moi = (ma / "zero/canh.py").exists()
-    subprocess.Popen(f'cmd /s /c "{subprocess.list2cmdline([tep, *tham])}"', cwd=ma, env=bien, stdin=subprocess.DEVNULL if moi else None, creationflags=AN if moi else subprocess.CREATE_NEW_CONSOLE,
-                     startupinfo=subprocess.STARTUPINFO(dwFlags=subprocess.STARTF_USESHOWWINDOW, wShowWindow=0 if moi else 7))
+    subprocess.Popen(
+        f'cmd /s /c "{subprocess.list2cmdline([tep, *tham])}"',
+        cwd=ma,
+        env=bien,
+        stdin=subprocess.DEVNULL if moi else None,
+        creationflags=AN if moi else subprocess.CREATE_NEW_CONSOLE,
+        startupinfo=subprocess.STARTUPINFO(dwFlags=subprocess.STARTF_USESHOWWINDOW, wShowWindow=0 if moi else 7),
+    )
 
 
 def viet_duong_ve(tep: Path, ma: Path, tu: str) -> None:
     """Tệp lệnh đưa mã về bản cũ, viết sẵn trước khi cập nhật."""
-    tep.write_text(f'@echo off\r\ngit -C "{ma}" reset -q --hard {tu}\r\n' if WIN else f"#!/bin/sh\ngit -C '{str(ma).replace(chr(39), chr(39) + chr(92) + chr(39) + chr(39))}' reset -q --hard {tu}\n", "utf-8", newline="")
+    tep.write_text(
+        f'@echo off\r\ngit -C "{ma}" reset -q --hard {tu}\r\n'
+        if WIN
+        else f"#!/bin/sh\ngit -C '{str(ma).replace(chr(39), chr(39) + chr(92) + chr(39) + chr(39))}' reset -q --hard {tu}\n",
+        "utf-8",
+        newline="",
+    )
 
 
 TEP_VE = "ve-ban-cu.cmd" if WIN else "ve-ban-cu.sh"
@@ -425,11 +519,13 @@ def nghe_tat(khi_tat) -> None:
     """`khi_tat(vi sao, có phải máy tắt không)` được gọi khi hệ máy bảo Zero dừng."""
     if WIN:
         import win32api
+
         ten = {0: "nhận phím Ctrl+C", 1: "nhận phím Ctrl+Break", 2: "cửa sổ bị đóng", 5: "Windows đăng xuất", 6: "Windows tắt máy"}
 
         def su_kien(loai: int) -> bool:
             khi_tat(ten.get(loai, f"nhận lệnh dừng số {loai}"), loai in (5, 6))
             return False  # để nơi nhận kế tiếp tắt êm
+
         win32api.SetConsoleCtrlHandler(su_kien, True)
         for s in (signal.SIGINT, signal.SIGTERM, signal.SIGBREAK):
             signal.signal(s, lambda *_: None)
@@ -455,6 +551,7 @@ _DUYET = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\St
 
 def _bi_tat_o_windows() -> bool:
     import winreg
+
     try:
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, _DUYET) as k:
             return bool(winreg.QueryValueEx(k, f"{ten()}.lnk")[0][0] & 1)
@@ -474,14 +571,33 @@ def dat_mo_cung(bat: bool, cong: int, goc: Path) -> None:
     tep.parent.mkdir(parents=True, exist_ok=True)
     if MAC:
         import plistlib
-        tep.write_bytes(plistlib.dumps({"Label": f"com.{_ma_ten()}.trolyai", "ProgramArguments": ["/bin/sh", str(MA / TEP_MO), *tham], "RunAtLoad": True, "WorkingDirectory": str(MA), "EnvironmentVariables": {"PATH": os.environ.get("PATH", "")}}))
+
+        tep.write_bytes(
+            plistlib.dumps(
+                {
+                    "Label": f"com.{_ma_ten()}.trolyai",
+                    "ProgramArguments": ["/bin/sh", str(MA / TEP_MO), *tham],
+                    "RunAtLoad": True,
+                    "WorkingDirectory": str(MA),
+                    "EnvironmentVariables": {"PATH": os.environ.get("PATH", "")},
+                }
+            )
+        )
     elif not WIN:
         nhay = lambda x: '"' + x.replace("\\", "\\\\").replace('"', '\\"').replace("$", "\\$").replace("`", "\\`").replace("%", "%%") + '"'  # noqa: E731
-        tep.write_text("[Desktop Entry]\nType=Application\nName=" + ten() + "\nExec=" + " ".join(["/bin/sh", nhay(str(MA / TEP_MO)), *map(nhay, tham)]) + f"\nPath={MA}\nTerminal=false\n", "utf-8")
+        tep.write_text(
+            "[Desktop Entry]\nType=Application\nName="
+            + ten()
+            + "\nExec="
+            + " ".join(["/bin/sh", nhay(str(MA / TEP_MO)), *map(nhay, tham)])
+            + f"\nPath={MA}\nTerminal=false\n",
+            "utf-8",
+        )
     else:
         loi_tat(tep, tham, 7)
         if not os.environ.get("ZERO_KHOI_DONG"):
             import winreg
+
             with contextlib.suppress(OSError), winreg.OpenKey(winreg.HKEY_CURRENT_USER, _DUYET, 0, winreg.KEY_SET_VALUE) as k:
                 winreg.DeleteValue(k, f"{ten()}.lnk")  # từng bị tắt ở Task Manager thì lần bật này phải có tác dụng
 
@@ -495,6 +611,7 @@ def _mo_loi_tat(tep: Path | None = None) -> Iterator[tuple]:
     """(lối tắt của Windows, phần đọc và ghi tệp của nó). Không dùng WScript.Shell vì nó làm mất dấu tiếng Việt trong đường dẫn."""
     import pythoncom
     from win32com.shell import shell
+
     pythoncom.CoInitialize()
     try:
         t = pythoncom.CoCreateInstance(shell.CLSID_ShellLink, None, pythoncom.CLSCTX_INPROC_SERVER, shell.IID_IShellLink)
@@ -521,6 +638,7 @@ def loi_tat(tep: Path, tham: list[str], cua_so: int = 1) -> None:
 def dich_loi_tat(tep: Path) -> str:
     """Lối tắt này mở chương trình nào."""
     from win32com.shell import shell
+
     with _mo_loi_tat(tep) as (t, _):
         return t.GetPath(shell.SLGP_RAWPATH)[0]
 
@@ -533,15 +651,20 @@ def hinh_loi_tat(tep: Path) -> str:
 def sua_hinh_loi_tat(cac: Iterable[Path], cua_zero: Callable[[str, str], bool]) -> list[Path]:
     """Lối tắt nào của Zero (`cua_zero` xét đích và tham số) mang hình khác logo đang dùng thì đổi hình. Không tạo, không xoá cái nào."""
     from win32com.shell import shell, shellcon
+
     ra = []
     for tep in cac:
         with contextlib.suppress(Exception), _mo_loi_tat(tep) as (t, so):  # lối tắt hỏng hay không cho ghi thì để nguyên
-            if cua_zero(t.GetPath(shell.SLGP_RAWPATH)[0], t.GetArguments()) and os.path.normcase(t.GetIconLocation()[0]) != os.path.normcase(_hinh()):
+            if cua_zero(t.GetPath(shell.SLGP_RAWPATH)[0], t.GetArguments()) and os.path.normcase(
+                t.GetIconLocation()[0]
+            ) != os.path.normcase(_hinh()):
                 t.SetIconLocation(_hinh(), 0)
                 so.Save(str(tep), 0)
                 ra.append(tep)
     if ra:
-        shell.SHChangeNotify(shellcon.SHCNE_ASSOCCHANGED, shellcon.SHCNF_IDLIST, None, None)  # Windows vẽ lại hình ngay, khỏi đợi đăng nhập lại
+        shell.SHChangeNotify(
+            shellcon.SHCNE_ASSOCCHANGED, shellcon.SHCNF_IDLIST, None, None
+        )  # Windows vẽ lại hình ngay, khỏi đợi đăng nhập lại
     return ra
 
 
@@ -552,6 +675,7 @@ def chi_tep(p: Path) -> None:
     if WIN:  # không gọi `explorer /select,`: nó cắt tên ở dấu phẩy
         import pythoncom
         from win32com.shell import shell
+
         pythoncom.CoInitialize()
         try:
             cha, tep = shell.SHILCreateFromPath(str(p.parent), 0)[0], shell.SHILCreateFromPath(str(p), 0)[0]
@@ -572,7 +696,10 @@ def ten_chuong_trinh(duoi: str) -> str:
     def hoi(gi: int) -> str:
         chu, dai = ctypes.create_unicode_buffer(520), wintypes.DWORD(520)
         return "" if ctypes.windll.shlwapi.AssocQueryStringW(0, gi, duoi, None, chu, ctypes.byref(dai)) else chu.value
-    return "" if Path(hoi(2)).name.lower() in ("", "openwith.exe") else hoi(4)  # 2: tệp chạy, 4: tên cho người đọc. Chưa có thì Windows trả về hộp Chọn ứng dụng
+
+    return (
+        "" if Path(hoi(2)).name.lower() in ("", "openwith.exe") else hoi(4)
+    )  # 2: tệp chạy, 4: tên cho người đọc. Chưa có thì Windows trả về hộp Chọn ứng dụng
 
 
 def mo_tep(p: Path) -> None:

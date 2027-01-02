@@ -1,4 +1,5 @@
 """Tệp gửi trong chat, nằm ở `kho.TRONG_CHAT`: hỏi một câu có lưu vào kho tài liệu không, và gộp thư mục `gui-len` của bản trước vào đó."""
+
 import filecmp
 import json
 import os
@@ -18,10 +19,24 @@ RAC_MAY = {"desktop.ini", "thumbs.db"}
 def kem_cau(l: "luot.Luot") -> str:
     if l.goc is not l or l.ma_nguon or not l.hoi or quyen.muc(l) == "doc":
         return ""
-    ds = [t for t in json.loads(l.hoi["tep"]) if kho.trong_chat(t) and tep.LOAI.get(Path(t).suffix.lower()) in ("van", "bang")
-          and not kho.mot(l.bo_nao, "SELECT 1 FROM tin, json_each(tin.tep) t WHERE tin.vai='nguoi' AND tin.ma<>? AND t.value=?", l.hoi["ma"], t)]
+    ds = [
+        t
+        for t in json.loads(l.hoi["tep"])
+        if kho.trong_chat(t)
+        and tep.LOAI.get(Path(t).suffix.lower()) in ("van", "bang")
+        and not kho.mot(
+            l.bo_nao, "SELECT 1 FROM tin, json_each(tin.tep) t WHERE tin.vai='nguoi' AND tin.ma<>? AND t.value=?", l.hoi["ma"], t
+        )
+    ]
     mang = ten_mang.cua(l.bo_nao, l.hoi_thoai)
-    return HOI_LUU.format(ds=", ".join(f"`{t}`" for t in ds), cho=f"`{mang}/_du-lieu/`" if mang else "`_du-an/<việc>/_du-lieu/` của đúng việc, dùng chung nhiều việc thì `_du-lieu/`") if ds else ""
+    return (
+        HOI_LUU.format(
+            ds=", ".join(f"`{t}`" for t in ds),
+            cho=f"`{mang}/_du-lieu/`" if mang else "`_du-an/<việc>/_du-lieu/` của đúng việc, dùng chung nhiều việc thì `_du-lieu/`",
+        )
+        if ds
+        else ""
+    )
 
 
 # ---------- thư mục của bản trước ----------
@@ -36,7 +51,9 @@ def gop(b: str) -> None:
     if not con and (not moi.is_dir() or kho.mot(b, "SELECT 1 FROM tep_cho WHERE cu=?", kho.TRONG_CHAT_CU)):
         return
     if con:
-        for x in kho.doc(b, "SELECT cu, moi FROM tep_cho WHERE cu LIKE ?", kho.TRONG_CHAT_CU + "/%"):  # lần trước tắt ngang ngay sau khi dời
+        for x in kho.doc(
+            b, "SELECT cu, moi FROM tep_cho WHERE cu LIKE ?", kho.TRONG_CHAT_CU + "/%"
+        ):  # lần trước tắt ngang ngay sau khi dời
             if not (goc / x["cu"]).exists():
                 tep.ghi_cho(b, x["cu"], x["moi"])
         for t, _ in list(tep._moi_tep(cu, het=True)):
@@ -70,7 +87,9 @@ def _dua_sang(b: str, goc: Path, t: str) -> None:
     if truoc:
         _tro_ve(b, ten_cu, truoc, p)
     ten_moi = den.relative_to(goc).as_posix()
-    kho.ghi(b, "INSERT OR REPLACE INTO tep_cho(cu, moi, luc) VALUES(?,?,?)", ten_cu, ten_moi, kho.bay_gio())  # trước khi dời: tắt ngang sau đó thì vẫn biết tệp đã sang tên nào
+    kho.ghi(
+        b, "INSERT OR REPLACE INTO tep_cho(cu, moi, luc) VALUES(?,?,?)", ten_cu, ten_moi, kho.bay_gio()
+    )  # trước khi dời: tắt ngang sau đó thì vẫn biết tệp đã sang tên nào
     if giong:
         p.unlink()
     else:

@@ -2,6 +2,7 @@
 
 Hộp chỉ mở được quy định, cách làm mặc định, và các tệp nguồn nơi gọi đưa vào. Mọi thứ khác coi như không có: tệp nhân viên thả vào trò chuyện, sản phẩm làm cho khách khác, sổ đã gửi, mạng. Ứng dụng ngoài thì chỉ có những việc tra mà người quản lý đã bật (`mang/tra_khach.py`).
 Lời khách không vào sổ của lớp canh: sổ đó người trong nhà tra được từ trò chuyện, và xoá dữ liệu khách phải xoá hết được."""
+
 import asyncio
 import inspect
 import json
@@ -27,6 +28,7 @@ THU = ("Hai", "Ba", "Tư", "Năm", "Sáu", "Bảy", "Chủ nhật")
 class Viec:
     """Một lượt khách. `tep`: đường dẫn → chữ của các tệp nguồn được mở. `kin`: các tệp đang đợi người xem lại. `cong_cu`: [(mt.Tool, hàm(a) -> chữ, thường hay async)] riêng của lượt.
     `tra`: công cụ nộp kết quả. `xet(a, da_doc)` trả lý do phải sửa, trống là nhận; chỉ bắt sửa một lần."""
+
     b: str
     nha: Path
     dan: str
@@ -85,7 +87,15 @@ class HopKhach(HopNha):
         if not p.is_relative_to(self.cwd):
             return ""
         ten = p.relative_to(self.cwd).as_posix()
-        return ten if ten in self.v.tep or ten == "CLAUDE.md" or ten.startswith("_skill/mac-dinh/") or la_quy_dinh(p) and any(p.parent == self.cwd / d for x in self.v.tep for d in Path(x).parents) else ""
+        return (
+            ten
+            if ten in self.v.tep
+            or ten == "CLAUDE.md"
+            or ten.startswith("_skill/mac-dinh/")
+            or la_quy_dinh(p)
+            and any(p.parent == self.cwd / d for x in self.v.tep for d in Path(x).parents)
+            else ""
+        )
 
     def _ket_qua_dai(self, duong: str) -> None:
         return None
@@ -116,7 +126,10 @@ class HopKhach(HopNha):
 def cua_vao(nha: Path) -> str:
     """Cửa vào của trợ lý kèm quy định chung, đúng tệp mà lượt trò chuyện đọc. Khoá trong quy định là cho máy, model chỉ cần lời."""
     from . import chu_nha
-    return dan_nha._tep(nha / "cong-viec" / "CLAUDE.md").replace("@QUY-DINH.md", chu_nha.KHOA.sub("", dan_nha._tep(nha / "cong-viec" / "QUY-DINH.md"))[:dan_nha.TRAN_QUY_DINH])
+
+    return dan_nha._tep(nha / "cong-viec" / "CLAUDE.md").replace(
+        "@QUY-DINH.md", chu_nha.KHOA.sub("", dan_nha._tep(nha / "cong-viec" / "QUY-DINH.md"))[: dan_nha.TRAN_QUY_DINH]
+    )
 
 
 def bay_gio(nay: datetime | None = None) -> str:
@@ -127,6 +140,7 @@ def bay_gio(nay: datetime | None = None) -> str:
 async def chay(v: Viec, vao_vet: dict) -> tuple[dict, set[str]]:
     """Chạy lượt, trả (kết quả đã nộp, các tệp nguồn thật sự đã đọc). Máy chính nghỉ thì sang máy dự phòng của trợ lý. `vao_vet` nhận token, tiền, và model đã làm."""
     from .mang import thu_muc
+
     await asyncio.to_thread(thu_muc.giu, v.b)
     tam, loi = kho.goc / "tam" / f"khach-{kho.ma_moi()}", None
     try:
@@ -136,6 +150,7 @@ async def chay(v: Viec, vao_vet: dict) -> tuple[dict, set[str]]:
             def mo(yc, phat):
                 hop.append(HopKhach(yc, phat, v))  # noqa: B023
                 return hop[-1]  # noqa: B023
+
             yc = dong_co.YeuCau(v.cau, kho.viec(v.nha), v.dan, tam, {}, {}, hop=mo)
             try:
                 async for kieu, *d in dong_co.chay(replace(yc, chon=chon)):

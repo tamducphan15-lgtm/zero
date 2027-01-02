@@ -1,4 +1,5 @@
 """Tệp .md trong thư mục làm việc: đọc chữ, và chỉ mục tệp nào nối tới tệp nào, để đổi tên thì liên kết không gãy. Bảng khai ở `so_cu`."""
+
 import os
 import re
 import threading
@@ -45,10 +46,14 @@ def tach_dau(chu: str) -> tuple[dict, str]:
     for d in m[1].split("\n"):
         if k := re.match(r"([\w-]+)[ \t]*:[ \t]*(.*)$", d):
             khoa, gia = k[1], k[2].strip()
-            ra[khoa] = [x.strip().strip("'\"") for x in gia[1:-1].split(",") if x.strip()] if gia[:1] == "[" and gia[-1:] == "]" else gia.strip("'\"")
+            ra[khoa] = (
+                [x.strip().strip("'\"") for x in gia[1:-1].split(",") if x.strip()]
+                if gia[:1] == "[" and gia[-1:] == "]"
+                else gia.strip("'\"")
+            )
         elif khoa and (k := re.match(r"\s*-\s+(.+)$", d)):
             ra[khoa] = [*(ra[khoa] if isinstance(ra[khoa], list) else []), k[1].strip().strip("'\"")]
-    return ra, chu[m.end():]
+    return ra, chu[m.end() :]
 
 
 def bi_danh(dau: dict) -> list[str]:
@@ -68,7 +73,7 @@ def tach_doan(than: str) -> list[str]:
             muc = dau_muc[1].strip()
         elif d.strip():
             gom = f"{gom}\n{d.rstrip()}" if gom else f"{muc}: {d.strip()}" if muc else d.rstrip()
-    return [d[i:i + 1500] for d in [*ra, gom] if d for i in range(0, len(d), 1500)]
+    return [d[i : i + 1500] for d in [*ra, gom] if d for i in range(0, len(d), 1500)]
 
 
 def nguon_cua(chu: str) -> list[dict]:
@@ -77,7 +82,15 @@ def nguon_cua(chu: str) -> list[dict]:
     for m in CHAN.finditer(chu):
         l = re.match(r"\[([^\]]+)\]\(<?([^)>]+)>?\)", m[2])
         trich = re.search(r'"(.+)"', m[2])
-        ra.append({"so": int(m[1]), "ten": l[1] if l else re.split(r"[,:] ", m[2])[0], "tep": l[2] if l else "", "trich": trich[1] if trich else "", "ghi": re.sub(r'\s*:?\s*".+"', "", m[2][l.end():] if l else m[2]).strip(" ,.")})
+        ra.append(
+            {
+                "so": int(m[1]),
+                "ten": l[1] if l else re.split(r"[,:] ", m[2])[0],
+                "tep": l[2] if l else "",
+                "trich": trich[1] if trich else "",
+                "ghi": re.sub(r'\s*:?\s*".+"', "", m[2][l.end() :] if l else m[2]).strip(" ,."),
+            }
+        )
     return ra
 
 
@@ -124,16 +137,29 @@ def _thu_doc(p: Path) -> str | None:
 def phan_tich(duong: str, chu: str, tao: float) -> dict:
     dau, than = tach_dau(chu)
     sach = _MA.sub(" ", CHAN.sub("", than))
-    noi = {(khoa_ten(m[2]), nfc(m[2]).strip()) for m in NOI.finditer(sach) if m[2].strip() and (not re.search(r"\.\w{2,5}$", m[2].strip()) or m[2].strip().lower().endswith(".md"))}
-    noi |= {(khoa_ten(t.rsplit("/", 1)[-1]), t.rsplit("/", 1)[-1][:-3]) for t in (unquote(m[2]).strip() for m in _NOI_MD.finditer(sach)) if "://" not in t}
+    noi = {
+        (khoa_ten(m[2]), nfc(m[2]).strip())
+        for m in NOI.finditer(sach)
+        if m[2].strip() and (not re.search(r"\.\w{2,5}$", m[2].strip()) or m[2].strip().lower().endswith(".md"))
+    }
+    noi |= {
+        (khoa_ten(t.rsplit("/", 1)[-1]), t.rsplit("/", 1)[-1][:-3])
+        for t in (unquote(m[2]).strip() for m in _NOI_MD.finditer(sach))
+        if "://" not in t
+    }
     ten, nguon = Path(duong).stem, nguon_cua(chu)
     for khoa in ("ngay", "created", "date"):
         try:
             tao = min(tao, datetime.fromisoformat(str(dau.get(khoa))).timestamp())
         except (ValueError, OSError):
             pass
-    return {"ten": ten, "tao": tao, "dai": len(than),
-            "khoa": {khoa_ten(ten), khoa_ten(duong), *map(khoa_ten, bi_danh(dau))}, "noi": noi | {(f"tep:{n['tep']}", n["ten"]) for n in nguon if n["tep"]}}
+    return {
+        "ten": ten,
+        "tao": tao,
+        "dai": len(than),
+        "khoa": {khoa_ten(ten), khoa_ten(duong), *map(khoa_ten, bi_danh(dau))},
+        "noi": noi | {(f"tep:{n['tep']}", n["ten"]) for n in nguon if n["tep"]},
+    }
 
 
 def dong_bo(bo_nao: str, ngay: bool = False) -> None:
@@ -162,15 +188,21 @@ def _vao_chi_muc(bo_nao: str, goc: Path, cu: dict[str, dict], thay: dict[str, tu
     moi = [d for d, t in thay.items() if d not in cu or cu[d]["moc"] != t[0]]
     for i in range(0, max(len(moi), bool(bo_)), 200):  # từng mẻ, để nơi khác còn ghi được vào sổ
         with ThreadPoolExecutor(8) as nhom:  # lần đầu mở mỗi tệp, Windows quét virus mất chừng 20 mili giây
-            me = [(d, phan_tich(d, chu, thay[d][2])) for d, chu in zip(moi[i:i + 200], nhom.map(lambda d: _thu_doc(goc / d), moi[i:i + 200])) if chu is not None]
+            me = [
+                (d, phan_tich(d, chu, thay[d][2]))
+                for d, chu in zip(moi[i : i + 200], nhom.map(lambda d: _thu_doc(goc / d), moi[i : i + 200]))
+                if chu is not None
+            ]
         with kho.mo(bo_nao) as con:
             for so in [*(bo_ if i == 0 else []), *(cu[d]["so"] for d, _ in me if d in cu)]:
                 con.execute("DELETE FROM ghi_chu WHERE so=?", (so,))
                 con.execute("DELETE FROM ghi_chu_ten WHERE ghi_chu=?", (so,))
                 con.execute("DELETE FROM ghi_chu_noi WHERE tu=?", (so,))
             for d, t in me:
-                so = con.execute("INSERT INTO ghi_chu(duong, ten, moc, tao, sua, dai, xem_lai, nguon, mau_thuan) VALUES(?,?,?,?,?,?,'',0,0)",
-                                 (d, t["ten"], thay[d][0], t["tao"], thay[d][1], t["dai"])).lastrowid
+                so = con.execute(
+                    "INSERT INTO ghi_chu(duong, ten, moc, tao, sua, dai, xem_lai, nguon, mau_thuan) VALUES(?,?,?,?,?,?,'',0,0)",
+                    (d, t["ten"], thay[d][0], t["tao"], thay[d][1], t["dai"]),
+                ).lastrowid
                 con.executemany("INSERT INTO ghi_chu_ten VALUES(?,?)", [(k, so) for k in t["khoa"]])
                 con.executemany("INSERT INTO ghi_chu_noi VALUES(?,?,?)", [(so, *n) for n in t["noi"]])
 
@@ -183,9 +215,13 @@ def can_soat(bo_nao: str) -> None:
 def tim_trang(bo_nao: str, ten: str) -> dict | None:
     """Trang mang tên, tên gọi khác hay đường dẫn này; không khớp dấu thì nhận trang duy nhất khớp khi bỏ dấu."""
     khoa = khoa_ten(re.split(r"[#|]", ten.strip().strip("[]"))[0])
-    ds = kho.doc(bo_nao, "SELECT DISTINCT g.* FROM ghi_chu_ten t JOIN ghi_chu g ON g.so=t.ghi_chu WHERE t.khoa=? ORDER BY length(g.duong)", khoa)
+    ds = kho.doc(
+        bo_nao, "SELECT DISTINCT g.* FROM ghi_chu_ten t JOIN ghi_chu g ON g.so=t.ghi_chu WHERE t.khoa=? ORDER BY length(g.duong)", khoa
+    )
     if not ds:
-        ds = kho.doc(bo_nao, "SELECT DISTINCT g.* FROM ghi_chu_ten t JOIN ghi_chu g ON g.so=t.ghi_chu WHERE bo_dau(t.khoa)=?", kho.bo_dau(khoa))
+        ds = kho.doc(
+            bo_nao, "SELECT DISTINCT g.* FROM ghi_chu_ten t JOIN ghi_chu g ON g.so=t.ghi_chu WHERE bo_dau(t.khoa)=?", kho.bo_dau(khoa)
+        )
         ds = ds if len(ds) == 1 else []
     return ds[0] if ds else None
 
@@ -193,7 +229,12 @@ def tim_trang(bo_nao: str, ten: str) -> dict | None:
 def noi_toi(bo_nao: str, duong: str) -> tuple[set[str], list[str]]:
     """Ai đang nối tới ghi chú này bằng tên tệp hay đường dẫn: (các cách viết tên thật sự dẫn tới nó, đường của các ghi chú nối tới). Nối bằng tên gọi khác thì đổi tên tệp vẫn tới nên không kể."""
     ten = [kho.bo_dau(khoa_ten(t)) for t in (Path(duong).stem, duong)]
-    ds = kho.doc(bo_nao, "SELECT DISTINCT n.den, g.duong FROM ghi_chu_noi n JOIN ghi_chu g ON g.so=n.tu WHERE bo_dau(n.den) IN (?,?) OR n.den=?", *ten, f"tep:{duong}")
+    ds = kho.doc(
+        bo_nao,
+        "SELECT DISTINCT n.den, g.duong FROM ghi_chu_noi n JOIN ghi_chu g ON g.so=n.tu WHERE bo_dau(n.den) IN (?,?) OR n.den=?",
+        *ten,
+        f"tep:{duong}",
+    )
     return {d for d in {h["den"] for h in ds} if (tim_trang(bo_nao, d) or {}).get("duong") == duong}, sorted({h["duong"] for h in ds})
 
 
@@ -207,14 +248,18 @@ def doi_noi(chu: str, ten, md=lambda duong: "") -> tuple[str, int]:
             moi = "" if any(a <= m.start() < b for a, b in tranh) else viet(m)
             dem += bool(moi)
             return moi or m[0]
+
         return mau.sub(mot, chu)
 
     def noi(m: re.Match) -> str:
         den = m[2].strip() and ten(m[2].strip())
-        return den and f"{m[1]}[[{den}{m[0][m.end(2) - m.start():]}"
+        return den and f"{m[1]}[[{den}{m[0][m.end(2) - m.start() :]}"
+
     khoi = [m.span() for m in _MA.finditer(chu)]
     chu = thay(NOI, noi, khoi + [m.span() for m in CHAN.finditer(chu)], chu)
-    return thay(_NOI_MD, lambda m: (den := md(m[2].strip())) and f"{m[1]}(<{den}{m[3] or ''}>)", [m.span() for m in _MA.finditer(chu)], chu), dem
+    return thay(
+        _NOI_MD, lambda m: (den := md(m[2].strip())) and f"{m[1]}(<{den}{m[3] or ''}>)", [m.span() for m in _MA.finditer(chu)], chu
+    ), dem
 
 
 def tep_nhung(bo_nao: str, ten: str) -> str | None:

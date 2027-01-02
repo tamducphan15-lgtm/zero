@@ -1,4 +1,5 @@
 """Vết của một lượt: chạy bằng gì, tốn bao nhiêu, hỏng vì đâu. Code ghi hết, không hỏi model."""
+
 import hashlib
 import json
 import subprocess
@@ -22,6 +23,7 @@ def ban() -> str:
 
     def git(*lenh):
         return subprocess.run(["git", *lenh], cwd=goc, capture_output=True, text=True, creationflags=he_may.AN).stdout.strip()
+
     try:
         ma, sua = git("rev-parse", "--short", "HEAD"), git("status", "--porcelain", "--", ".")
     except OSError:
@@ -33,8 +35,14 @@ def tu_ket(ket: dict) -> dict:
     """Số liệu trong dòng kết quả của Claude Code. `tien_phien` cộng dồn từ đầu phiên, kể cả các lần chạy trước của phiên đó (đo 24/12/2026, bản 2.1.354)."""
     u = ket.get("usage") or {}
     ghi, dem = u.get("cache_creation_input_tokens") or 0, u.get("cache_read_input_tokens") or 0
-    return {"token_vao": (u.get("input_tokens") or 0) + ghi + dem, "token_dem": dem, "token_ghi_dem": ghi, "token_ra": u.get("output_tokens") or 0,
-            "tien_phien": ket.get("total_cost_usd"), "phien": ket.get("session_id")}
+    return {
+        "token_vao": (u.get("input_tokens") or 0) + ghi + dem,
+        "token_dem": dem,
+        "token_ghi_dem": ghi,
+        "token_ra": u.get("output_tokens") or 0,
+        "tien_phien": ket.get("total_cost_usd"),
+        "phien": ket.get("session_id"),
+    }
 
 
 def cong(vet: dict, them: dict, bo_nao: str = "", hoi_thoai: str = "", noi_phien: str | None = None) -> None:
@@ -53,7 +61,11 @@ def cong(vet: dict, them: dict, bo_nao: str = "", hoi_thoai: str = "", noi_phien
 
 
 def _da_tinh(bo_nao: str, hoi_thoai: str, phien: str) -> float | None:
-    t = kho.mot(bo_nao, "SELECT vet FROM tin WHERE hoi_thoai=? AND instr(vet, ?)>0 ORDER BY so DESC LIMIT 1", hoi_thoai, f'"{phien}": ') if hoi_thoai else None
+    t = (
+        kho.mot(bo_nao, "SELECT vet FROM tin WHERE hoi_thoai=? AND instr(vet, ?)>0 ORDER BY so DESC LIMIT 1", hoi_thoai, f'"{phien}": ')
+        if hoi_thoai
+        else None
+    )
     return t and json.loads(t["vet"]).get("tien_phien", {}).get(phien)
 
 
@@ -61,6 +73,7 @@ def _da_tinh(bo_nao: str, hoi_thoai: str, phien: str) -> float | None:
 def nguon(e: Loi, vet: dict) -> str:
     """model: Claude trả lời dở. ha_tang: mạng, hết lượt, máy chủ Claude, Claude Code chưa cài, chưa đăng nhập hay tắt ngang. Còn lại là zero."""
     from .dong_co import TamNghi  # dong_co cũng dùng tệp này
+
     if isinstance(e, TamNghi) or e.loai == "mang" or e.loai == "zero" and e.ma == 503:
         return "ha_tang"
     return e.loai if e.loai != "model" or vet.keys() & {"token_ra", "lap"} else "ha_tang"  # Claude chưa kịp trả dòng kết quả nào
@@ -69,8 +82,15 @@ def nguon(e: Loi, vet: dict) -> str:
 def _ung_dung_hong(buoc: list[dict]) -> bool:
     """Ứng dụng đã nối không làm được một bước, và không bước nào sau đó làm lại được."""
     from . import buoc as xem
-    return any(b["ten"].startswith("mcp__") and not b["ten"].startswith("mcp__zero__") and b["trang_thai"] != "tu_choi" and xem.hong(b)
-               and not xem.da_lam_lai(b, [s for s in buoc[i + 1:] if not xem.hong(s)]) for i, b in enumerate(buoc))
+
+    return any(
+        b["ten"].startswith("mcp__")
+        and not b["ten"].startswith("mcp__zero__")
+        and b["trang_thai"] != "tu_choi"
+        and xem.hong(b)
+        and not xem.da_lam_lai(b, [s for s in buoc[i + 1 :] if not xem.hong(s)])
+        for i, b in enumerate(buoc)
+    )
 
 
 def chot(l, trang_thai: str, tat_may: bool) -> None:

@@ -1,4 +1,5 @@
 """Phần dùng chung của mọi đường web: ai đang gọi, trợ lý nào, trường nào bắt buộc."""
+
 import re
 from urllib.parse import urlparse
 
@@ -8,16 +9,24 @@ from . import mang, may, nguoi
 from .loi import Loi
 from .xung_ho import Anh
 
-BANH = "zero_phien" if may.cong() == may.CONG else f"zero_phien_{may.cong()}"  # trình duyệt không phân biệt cổng: hai Zero chung một tên là vào bên này thì văng bên kia
+BANH = (
+    "zero_phien" if may.cong() == may.CONG else f"zero_phien_{may.cong()}"
+)  # trình duyệt không phân biệt cổng: hai Zero chung một tên là vào bên này thì văng bên kia
 MAY_NAY = {"127.0.0.1", "localhost", "[::1]"}
 
 
-NGOAI: dict[str, tuple[str, str]] = {}  # địa chỉ người đã bật ở trang Dùng từ xa: tên máy như trình duyệt gửi (kèm cổng nếu có) → (cách, địa chỉ đầy đủ). Mảng `tu_xa` giữ
+NGOAI: dict[
+    str, tuple[str, str]
+] = {}  # địa chỉ người đã bật ở trang Dùng từ xa: tên máy như trình duyệt gửi (kèm cổng nếu có) → (cách, địa chỉ đầy đủ). Mảng `tu_xa` giữ
 
 
 def tu_may_nay(yc) -> bool:
     """Trang đang mở trên chính máy chạy Zero, không phải từ ngoài vào. Lời gọi qua đường hầm cũng tới từ 127.0.0.1 nhưng luôn mang X-Forwarded-For, kể cả khi đường hầm được đặt để đổi Host thành localhost."""
-    return "x-forwarded-for" not in yc.headers and re.sub(r":\d+$", "", yc.headers.get("host", "")) in MAY_NAY and yc.client.host in ("127.0.0.1", "::1")
+    return (
+        "x-forwarded-for" not in yc.headers
+        and re.sub(r":\d+$", "", yc.headers.get("host", "")) in MAY_NAY
+        and yc.client.host in ("127.0.0.1", "::1")
+    )
 
 
 def qua_https(yc) -> bool:
@@ -34,6 +43,7 @@ def duoc_vao(yc) -> bool:
 def dia_chi_gui() -> tuple[str, str]:
     """Cách và địa chỉ tốt nhất để gửi cho người khác. Cách: may (chỉ máy này), nha, mien."""
     from . import luot
+
     return min(NGOAI.values(), key=lambda x: ("mien", "nha").index(x[0]), default=("may", f"http://127.0.0.1:{luot.cong}"))
 
 

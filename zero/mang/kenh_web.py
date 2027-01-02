@@ -1,4 +1,5 @@
 """Khung chat đặt lên website của tiệm. Website dán một dòng script; khung chat là một trang của Zero nằm trong khung riêng, nên không đọc được gì của website và ngược lại."""
+
 import hashlib
 import html
 import json
@@ -31,10 +32,17 @@ def _ten_mien(chu: str) -> str:
 class Web(Kenh):
     ma, ten, nhan, tran = "web", "Khung chat website", "nhung", 4000
     phut, can = 5, ["tên miền", "website của tiệm"]
-    o = [("ten_mien", "Địa chỉ website của tiệm", "Ví dụ tiemcuatoi.vn. Khung chat chỉ mở được trên website này."), ("loi_chao", "Câu chào hiện sẵn", "Ví dụ: Dạ em chào anh chị, em giúp được gì ạ?")]
+    o = [
+        ("ten_mien", "Địa chỉ website của tiệm", "Ví dụ tiemcuatoi.vn. Khung chat chỉ mở được trên website này."),
+        ("loi_chao", "Câu chào hiện sẵn", "Ví dụ: Dạ em chào anh chị, em giúp được gì ạ?"),
+    ]
     hien = {"ten_mien", "loi_chao"}
     cac_buoc = ["Điền hai ô dưới đây rồi bấm Nối. Thử khung chat được ngay trên máy này."]
-    buoc_sau = ["Bật tên miền riêng ở trang Dùng từ xa. Chưa có tên miền thì khách chưa thấy khung chat.", "Chép đoạn mã hiện ra trên thẻ của kênh.", "Gửi đoạn mã cho người làm web, hoặc tự dán vào trước chữ </body> của website."]
+    buoc_sau = [
+        "Bật tên miền riêng ở trang Dùng từ xa. Chưa có tên miền thì khách chưa thấy khung chat.",
+        "Chép đoạn mã hiện ra trên thẻ của kênh.",
+        "Gửi đoạn mã cho người làm web, hoặc tự dán vào trước chữ </body> của website.",
+    ]
 
     async def kiem(self, bi_mat: dict) -> dict:
         t = _ten_mien(bi_mat["ten_mien"])
@@ -62,7 +70,11 @@ def _kenh(ma: str) -> tuple[str, dict]:
 def _nhung(ma: str):
     """Đoạn chạy trên website của tiệm: một nút tròn, bấm thì mở khung. Địa chỉ của Zero lấy từ chính thẻ script."""
     _kenh(ma)
-    return Response((WEB / "js" / "nhung-khach.js").read_text("utf-8").replace("{MA}", ma), media_type="text/javascript", headers={"Cache-Control": "public, max-age=300"})
+    return Response(
+        (WEB / "js" / "nhung-khach.js").read_text("utf-8").replace("{MA}", ma),
+        media_type="text/javascript",
+        headers={"Cache-Control": "public, max-age=300"},
+    )
 
 
 @router.get("/{ma}")
@@ -70,12 +82,33 @@ def _trang(ma: str):
     try:
         b, h = _kenh(ma)
     except Loi as e:  # khách mở lại địa chỉ cũ: một trang nói rõ, không phải dòng mã của máy
-        tin = json.dumps({"loi": e.loi, "cach_sua": "Tiệm đã gỡ hoặc đang tắt khung này. Số điện thoại và địa chỉ của tiệm có trên website ạ."}, ensure_ascii=False)
-        return HTMLResponse((WEB / "xem-chung.html").read_text("utf-8").replace("{TEN}", "Khung chat không còn").replace("{TIN}", tin), e.ma, {"Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
+        tin = json.dumps(
+            {"loi": e.loi, "cach_sua": "Tiệm đã gỡ hoặc đang tắt khung này. Số điện thoại và địa chỉ của tiệm có trên website ạ."},
+            ensure_ascii=False,
+        )
+        return HTMLResponse(
+            (WEB / "xem-chung.html").read_text("utf-8").replace("{TEN}", "Khung chat không còn").replace("{TIN}", tin),
+            e.ma,
+            {"Cache-Control": "no-store", "X-Robots-Tag": "noindex"},
+        )
     k = Noi(b, h).bi_mat
-    tin = {"ma": ma, "chao": k["loi_chao"], "ten": khach._bot("ten_tiem")(b, h["bot"]) if khach._bot("ten_tiem") and h["bot"] else k["ten_mien"]}
-    trang = (WEB / "khung-khach.html").read_text("utf-8").replace("{TEN}", html.escape(tin["ten"])).replace("{TIN}", json.dumps(tin, ensure_ascii=False).replace("<", "\\u003c"))
-    noi = " ".join(f"{g}://{m}" for g in ("http", "https") for m in (k["ten_mien"], "*." + k["ten_mien"]) if not (m.startswith("*") and re.search(r"localhost|\d+\.\d+\.\d+\.\d+", m)))
+    tin = {
+        "ma": ma,
+        "chao": k["loi_chao"],
+        "ten": khach._bot("ten_tiem")(b, h["bot"]) if khach._bot("ten_tiem") and h["bot"] else k["ten_mien"],
+    }
+    trang = (
+        (WEB / "khung-khach.html")
+        .read_text("utf-8")
+        .replace("{TEN}", html.escape(tin["ten"]))
+        .replace("{TIN}", json.dumps(tin, ensure_ascii=False).replace("<", "\\u003c"))
+    )
+    noi = " ".join(
+        f"{g}://{m}"
+        for g in ("http", "https")
+        for m in (k["ten_mien"], "*." + k["ten_mien"])
+        if not (m.startswith("*") and re.search(r"localhost|\d+\.\d+\.\d+\.\d+", m))
+    )
     return HTMLResponse(trang, headers={"Content-Security-Policy": f"frame-ancestors 'self' {noi}", "Cache-Control": "no-cache"})
 
 
@@ -115,8 +148,26 @@ def _doc(ma: str, tu: int = 0, x_phien: str = Header("")):
     c = kho.mot(b, "SELECT ma FROM kh_cuoc WHERE kenh=? AND ngoai=?", h["ma"], _cuoc(x_phien))
     if not c:
         return {"tin": []}
-    ds = kho.doc(b, "SELECT so, ma, vai, chu, tep, ngoai, luc FROM kh_tin WHERE cuoc=? AND so>? AND trang_thai='xong' ORDER BY so LIMIT 200", c["ma"], tu)
-    return {"tin": [{"so": t["so"], "ma": t["ma"], "vai": t["vai"], "chu": t["chu"], "anh": len(json.loads(t["tep"])), "ma_tin": t["ngoai"] if t["vai"] == "khach" else "", "luc": t["luc"]} for t in ds]}
+    ds = kho.doc(
+        b,
+        "SELECT so, ma, vai, chu, tep, ngoai, luc FROM kh_tin WHERE cuoc=? AND so>? AND trang_thai='xong' ORDER BY so LIMIT 200",
+        c["ma"],
+        tu,
+    )
+    return {
+        "tin": [
+            {
+                "so": t["so"],
+                "ma": t["ma"],
+                "vai": t["vai"],
+                "chu": t["chu"],
+                "anh": len(json.loads(t["tep"])),
+                "ma_tin": t["ngoai"] if t["vai"] == "khach" else "",
+                "luc": t["luc"],
+            }
+            for t in ds
+        ]
+    }
 
 
 @router.get("/{ma}/anh/{tin}/{i}")

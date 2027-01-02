@@ -1,4 +1,5 @@
 """Đọc số viết kiểu Việt và xem một con số có ra được từ dữ liệu bằng phép tính đơn giản không."""
+
 import json
 import re
 from bisect import bisect_left
@@ -6,16 +7,28 @@ from collections import defaultdict
 from dataclasses import dataclass
 
 _BAC = {"nghìn": 1e3, "ngàn": 1e3, "k": 1e3, "triệu": 1e6, "tr": 1e6, "củ": 1e6, "tỷ": 1e9, "tỉ": 1e9}
-_SO = re.compile(r"(?<![\w.,/:\-–])(\d{1,3}(?:[.,  ]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)"
-                 r"(?:\s?(nghìn|ngàn|triệu|tỷ|tỉ|k|tr|củ)(\d{1,3})?(?![^\W\d_]))?(?:\s?(%|phần trăm|đồng|đ|vnđ|vnd|₫|usd|\$)(?!\w))?", re.I)
-_NGAY = re.compile(r"\d{4}-\d{1,2}-\d{1,2}(?:[T ]\d\d:\d\d(?::\d\d)?\S*)?|\b\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?\b|\b\d{1,2}[/-](?:19|20)\d\d\b|\b\d{1,2}(?::\d\d){1,2}\b|\b\d{1,2}h\d{0,2}\b|"
-                   r"\b(?:ngày|tháng|quý|năm)\s+\d{1,4}\b(?![.,]\d)", re.I)  # "cả năm 2.688.768.005 đ" là tiền, không phải năm 2
+_SO = re.compile(
+    r"(?<![\w.,/:\-–])(\d{1,3}(?:[.,  ]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)"
+    r"(?:\s?(nghìn|ngàn|triệu|tỷ|tỉ|k|tr|củ)(\d{1,3})?(?![^\W\d_]))?(?:\s?(%|phần trăm|đồng|đ|vnđ|vnd|₫|usd|\$)(?!\w))?",
+    re.I,
+)
+_NGAY = re.compile(
+    r"\d{4}-\d{1,2}-\d{1,2}(?:[T ]\d\d:\d\d(?::\d\d)?\S*)?|\b\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?\b|\b\d{1,2}[/-](?:19|20)\d\d\b|\b\d{1,2}(?::\d\d){1,2}\b|\b\d{1,2}h\d{0,2}\b|"
+    r"\b(?:ngày|tháng|quý|năm)\s+\d{1,4}\b(?![.,]\d)",
+    re.I,
+)  # "cả năm 2.688.768.005 đ" là tiền, không phải năm 2
 _DIEN_THOAI = re.compile(r"(?<![\d.,])(?:\+?84|0)(?:[ .\-]?\d){8,10}(?!\d)")
 # Con số làm tên hay làm thông số, không phải số liệu: lời gọi hàm, phiên bản, mã đơn, số cổng, số dòng, mili giây
-_MA_SO = re.compile(r"\b[A-Za-z_]\w*\((?![^()\n]*\d{3}[.,]\d{3}[.,]\d{3})[^()\n]*,[^()\n]*\)|(?<![\d.,])v?\d{1,3}\.\d{1,2}\.\d{1,3}(?![.,]?\d)|#\d+|"
-                    r"\b(?:cổng|port|http|pr|issue|commit|build|pid|status|line|dòng|mã(?: (?:đơn|lỗi|khách|hàng|vận đơn|số thuế))?|vận đơn|số dòng|phiên bản|bản)(?:\s+(?:số|là|mặc định(?: là)?|tối đa(?: là)?|trả(?: về)?))?\s*[:#]?\s*\d+(?![.,]?\d|\s?(?:đồng|đ|vnđ|vnd|₫|nghìn|triệu|tỷ)\b)|"
-                    r"(?<![\d.,])\d+\s?(?:ms|kb|mb|gb|tb|px|fps|rps|qps)\b", re.I)
-_GIA_DINH = re.compile(r"\bví dụ\b|\bgiả sử\b|\bchẳng hạn\b|\bnếu\b|\bthường\b|\bước (?:tính|chừng|lượng)|\btham khảo\b|\bnên\b|\bmục tiêu\b|\bđề xuất\b|\bgợi ý\b|\bphổ biến\b", re.I)
+_MA_SO = re.compile(
+    r"\b[A-Za-z_]\w*\((?![^()\n]*\d{3}[.,]\d{3}[.,]\d{3})[^()\n]*,[^()\n]*\)|(?<![\d.,])v?\d{1,3}\.\d{1,2}\.\d{1,3}(?![.,]?\d)|#\d+|"
+    r"\b(?:cổng|port|http|pr|issue|commit|build|pid|status|line|dòng|mã(?: (?:đơn|lỗi|khách|hàng|vận đơn|số thuế))?|vận đơn|số dòng|phiên bản|bản)(?:\s+(?:số|là|mặc định(?: là)?|tối đa(?: là)?|trả(?: về)?))?\s*[:#]?\s*\d+(?![.,]?\d|\s?(?:đồng|đ|vnđ|vnd|₫|nghìn|triệu|tỷ)\b)|"
+    r"(?<![\d.,])\d+\s?(?:ms|kb|mb|gb|tb|px|fps|rps|qps)\b",
+    re.I,
+)
+_GIA_DINH = re.compile(
+    r"\bví dụ\b|\bgiả sử\b|\bchẳng hạn\b|\bnếu\b|\bthường\b|\bước (?:tính|chừng|lượng)|\btham khảo\b|\bnên\b|\bmục tiêu\b|\bđề xuất\b|\bgợi ý\b|\bphổ biến\b",
+    re.I,
+)
 _HON = re.compile(r"(?:hơn|trên|gần|ngót|xấp xỉ|khoảng|cỡ|~)\s*$", re.I)
 TRAN_DONG, TRAN_CAP = 1000, 45
 
@@ -53,7 +66,7 @@ def doc_so(chu: str) -> list[So]:
         if le:  # 7tr3, 7tr341
             cach = [(float(so) + int(le) / 10 ** len(le), 10.0 ** -len(le))]
         pt = (vi or "").lower() in ("%", "phần trăm")
-        long_ = 1.0 if _HON.search(chu[:m.start()]) else 0.51
+        long_ = 1.0 if _HON.search(chu[: m.start()]) else 0.51
         gia = [(g * he, dv * he * long_) for g, dv in cach]
         lon, sai = gia[0]
         if he == 1 and not pt and lon >= 1000:  # 6.243.000 là số đã làm tròn tới nghìn
@@ -82,7 +95,10 @@ def _dien_thoai(chu: str) -> list[str]:
     return [m[0].strip() for m in _DIEN_THOAI.finditer(chu)]
 
 
-_TINH_RA = re.compile(r"tổng|cộng|còn|chênh|tăng|giảm|hơn|kém|trừ|bớt|lãi|lỗ|trung bình|bình quân|mỗi|thực|sau|tỷ lệ|tỷ trọng|chiếm|%|so với|thành tiền|/", re.I)
+_TINH_RA = re.compile(
+    r"tổng|cộng|còn|chênh|tăng|giảm|hơn|kém|trừ|bớt|lãi|lỗ|trung bình|bình quân|mỗi|thực|sau|tỷ lệ|tỷ trọng|chiếm|%|so với|thành tiền|/",
+    re.I,
+)
 
 
 def _dong_so(tra: str):
@@ -111,7 +127,9 @@ def khong_co_nguon(cau: str, tra: str, nguon: str, nen: str, ket_qua: list[str],
     if not con:
         return la
     bang = [b for kq in ket_qua for b in _bang(kq[:400_000])]
-    goc = sorted({*_so_goc(nguon), *(g for b in bang for d in b[:TRAN_DONG] for o in d if (g := _so_o(o)))})  # ô CSV dính dấu phẩy nên đọc riêng
+    goc = sorted(
+        {*_so_goc(nguon), *(g for b in bang for d in b[:TRAN_DONG] for o in d if (g := _so_o(o)))}
+    )  # ô CSV dính dấu phẩy nên đọc riêng
     goc = sorted({*goc, *_so_goc(re.sub(r"(?<![\w.,)])-(?=\d)", " ", nguon))})  # số âm trong kết quả tính: lỗ -31.577.648
     goc = sorted({*goc, *_so_goc(re.sub(r"(?<=[^\W\d]),(?=\d)", ", ", nguon))})  # CSV một dòng: "Ghế xoay,1250000"
     cu = _so_goc(nen)
@@ -124,8 +142,15 @@ def khong_co_nguon(cau: str, tra: str, nguon: str, nen: str, ket_qua: list[str],
         nhan, cap, ty = _cap(da, hien)
         moi, sau = set(), []
         for s, tinh in con:  # số nhắc lại từ hội thoại trước phải đúng từng chữ số; số đọc ở lượt này được làm tròn
-            hop = [g for g, sai in s.gia if _thay(co, g, sai) or _thay(cu, g, 0.5 if s.gia[0][0] >= 1000 else 1e-9) or _thay(nhan, g, sai)
-                   or tinh and _thay(ty if s.phan_tram else cap, g, sai)]
+            hop = [
+                g
+                for g, sai in s.gia
+                if _thay(co, g, sai)
+                or _thay(cu, g, 0.5 if s.gia[0][0] >= 1000 else 1e-9)
+                or _thay(nhan, g, sai)
+                or tinh
+                and _thay(ty if s.phan_tram else cap, g, sai)
+            ]
             moi |= set(hop)
             if not hop:
                 sau.append((s, tinh))
@@ -133,13 +158,21 @@ def khong_co_nguon(cau: str, tra: str, nguon: str, nen: str, ket_qua: list[str],
         moi |= {g for g in hien if g < 1000 and _thay(cap, g, 1e-9)}  # 21 đơn còn lại là 23 đơn trừ 2 đơn huỷ
         if not con or not moi - da:
             break
-        da = {*sorted(da | moi, reverse=True)[:TRAN_CAP * 2]}
+        da = {*sorted(da | moi, reverse=True)[: TRAN_CAP * 2]}
     con = [s for s in _chuoi_tinh(con, tra, co, hien) if not _hai_buoc(goc, s)]
     if not can_ro and (tra_mang or any(_so_cot_so(b) > 2 for b in bang)):
         con = [s for s in con if _lech_mot_chu(s.gia[0][0], goc)]
     if not tra_mang:  # bảng dài sinh ra hàng nghìn tổng nên số chép lệch vẫn dễ trùng một tổng nào đó: số viết đủ năm chữ số có nghĩa mà lệch đúng một chữ so với nguồn thì nghi luôn
-        con += [s for s, _ in _dong_so(tra) if not s.phan_tram and s.gia[0][0] == int(s.gia[0][0]) and len(str(int(s.gia[0][0])).rstrip("0")) >= 5
-                and not _thay(goc, s.gia[0][0], 1e-6) and not _thay(cu, s.gia[0][0], 1e-6) and _lech_mot_chu(s.gia[0][0], goc)]
+        con += [
+            s
+            for s, _ in _dong_so(tra)
+            if not s.phan_tram
+            and s.gia[0][0] == int(s.gia[0][0])
+            and len(str(int(s.gia[0][0])).rstrip("0")) >= 5
+            and not _thay(goc, s.gia[0][0], 1e-6)
+            and not _thay(cu, s.gia[0][0], 1e-6)
+            and _lech_mot_chu(s.gia[0][0], goc)
+        ]
     return la + list(dict.fromkeys(s.chu for s in con))
 
 
@@ -152,16 +185,28 @@ def _chuoi_tinh(con: list, tra: str, co: list[float], hien: set[float]) -> list[
     la = {s.chu for s in con}
     chac = {s.gia[0][0] for s in so if s.dang_ke and not s.phan_tram and s.chu not in la}
     dem = [n for n in nho if n <= 1000 and n == int(n)]
-    chac |= {g for s in con if not s.phan_tram for g in (s.gia[0][0],) if any(_thay(co, g / n, 1e-6) for n in dem)}  # 5 ghế mà không viết ra đơn giá
+    chac |= {
+        g for s in con if not s.phan_tram for g in (s.gia[0][0],) if any(_thay(co, g / n, 1e-6) for n in dem)
+    }  # 5 ghế mà không viết ra đơn giá
     while con and chac:
-        duoc = {x for a in chac for n in nho for x in (a * n, a * n / 100, a * (1 - n / 100), a * (1 + n / 100))} | {x for a in chac for b in chac for x in (a + b, a - b)}
+        duoc = {x for a in chac for n in nho for x in (a * n, a * n / 100, a * (1 - n / 100), a * (1 + n / 100))} | {
+            x for a in chac for b in chac for x in (a + b, a - b)
+        }
         tich = [a * n for a in chac for n in nho if n < 1000]
         duoc |= {a + b for a in tich for b in tich} if len(tich) <= 200 else set()  # 5 ghế và 2 bàn gộp thẳng một con số
         if len(chac) <= 12:  # tiền hàng trừ giảm giá cộng phí giao, không viết số ở giữa
             duoc |= {a + d * b + e * c for a in chac for b in chac for c in chac for d in (1, -1) for e in (1, -1)}
             duoc |= {a * (1 - n / 100) + b for a in chac for b in chac for n in nho if n < 100}
         duoc = sorted(duoc)
-        ra = [s for s in con if (any(abs(100 - s.gia[0][0] - n) < 1e-9 for n in nho) if s.phan_tram else any(_thay(duoc, g, max(1.0, min(sai, g * 1e-6))) for g, sai in s.gia))]
+        ra = [
+            s
+            for s in con
+            if (
+                any(abs(100 - s.gia[0][0] - n) < 1e-9 for n in nho)
+                if s.phan_tram
+                else any(_thay(duoc, g, max(1.0, min(sai, g * 1e-6))) for g, sai in s.gia)
+            )
+        ]
         if not ra:
             break
         chac |= {s.gia[0][0] for s in ra if not s.phan_tram}
@@ -177,7 +222,9 @@ def _hai_buoc(goc: list[float], s: So) -> bool:
         return False
     mot = {a + d * b for a in goc for b in goc for d in (1, -1)} | {a * b for a in goc for b in goc}
     mot = {m for m in mot if m > 0}
-    return any(abs(a / b - gia) <= sai for a in mot for b in mot if b < 1000) or any(abs(a + d * b - gia) <= sai for a in mot for b in goc for d in (1, -1))
+    return any(abs(a / b - gia) <= sai for a in mot for b in mot if b < 1000) or any(
+        abs(a + d * b - gia) <= sai for a in mot for b in goc for d in (1, -1)
+    )
 
 
 def _lech_mot_chu(gia: float, goc: list[float]) -> bool:
@@ -219,7 +266,9 @@ def tong_sai(tra: str) -> list[str]:
                     tong, sai = sum(o_tren), sum(c[0].gia[0][1] for c in cot) + cuoi[0].gia[0][1]
                     if all(_TRON_DONG.fullmatch(x.strip()) for x in (*o_chu, o)):
                         sai = 0.5  # viết đủ tới từng đồng thì lệch một đồng cũng là sai
-                    if abs(tong - dich) > sai and not any(abs(sum(o_tren[i:]) - dich) <= sai for i in range(1, len(o_tren) - 1)):  # "Tổng chi phí" nằm dưới dòng doanh thu: chỉ cộng các dòng từ chi phí đầu tiên
+                    if abs(tong - dich) > sai and not any(
+                        abs(sum(o_tren[i:]) - dich) <= sai for i in range(1, len(o_tren) - 1)
+                    ):  # "Tổng chi phí" nằm dưới dòng doanh thu: chỉ cộng các dòng từ chi phí đầu tiên
                         ra.append(f"dòng {bang[-1][0]} ghi {o}, cộng các dòng trên ra {tong:,.0f}".replace(",", "."))
         bang = []
     return ra
@@ -234,12 +283,16 @@ def phep_tinh_sai(tra: str) -> list[str]:
     """Phép tính viết rõ ra (7.341.000 / 23 = 319.174) mà hai vế không bằng nhau, đã trừ hao làm tròn."""
     ra = []
     for m in _PHEP.finditer(tra):
-        if re.search(r"[×x*/÷+−\-–=)\d.,]\s*$", tra[:m.start()]) or re.match(r"\s*[^\W\d_]{0,6}\s*[×x*/÷+−(]", tra[m.end():]):
+        if re.search(r"[×x*/÷+−\-–=)\d.,]\s*$", tra[: m.start()]) or re.match(r"\s*[^\W\d_]{0,6}\s*[×x*/÷+−(]", tra[m.end() :]):
             continue  # chỉ thấy một khúc của phép tính dài hơn
         dau = re.findall(r"[×x*/÷+−\-](?=\s*\d)", m[1])
         ve = [doc_so(v) for v in [*re.split(r"[×x*/÷+−\-](?=\s*\d)", m[1]), m[2]]]
         cong_tru = [d in "+−-" for d in dau]
-        if any(len(v) != 1 or len(v[0].gia) > 1 and "," in v[0].chu for v in ve) or any(cong_tru) and (not all(cong_tru) or any(v[0].phan_tram for v in ve)):
+        if (
+            any(len(v) != 1 or len(v[0].gia) > 1 and "," in v[0].chu for v in ve)
+            or any(cong_tru)
+            and (not all(cong_tru) or any(v[0].phan_tram for v in ve))
+        ):
             continue
         so = [(v[0].chu, *(x / (100 if v[0].phan_tram else 1) for x in v[0].gia[0])) for v in ve]
         # thừa số nhỏ viết trần (23 đơn, 0,9) là số đúng, không phải số làm tròn
@@ -348,9 +401,11 @@ def _tu_bang(chu: str) -> set[float]:
                     tong += so[j]
                     ra |= {tong, tong / (j - i + 1)}
     doc = [next((s.gia[0][0] for s in doc_so(d) if s.gia[0][0] >= 1000), None) for d in chu[:200_000].splitlines()]
-    ra |= {sum(doc[i:j]) for i in range(len(doc)) for j in range(i + 2, min(i + 25, len(doc)) + 1) if None not in doc[i:j]}  # mỗi dòng một món tiền
+    ra |= {
+        sum(doc[i:j]) for i in range(len(doc)) for j in range(i + 2, min(i + 25, len(doc)) + 1) if None not in doc[i:j]
+    }  # mỗi dòng một món tiền
     for bang in _bang(chu[:400_000]):
-        ra |= _gop(bang[:TRAN_DONG + 1])
+        ra |= _gop(bang[: TRAN_DONG + 1])
     return ra
 
 
@@ -362,13 +417,19 @@ def _gop(bang: list[list[str]]) -> set[float]:
         so = {i: [_so_o(o) for o in c] for i, c in enumerate(cot)}
         la_so = [i for i, c in so.items() if sum(x is not None for x in c) >= max(2, 0.6 * len(c))][:6]
         do = [[x or 0.0 for x in so[i]] for i in la_so]
-        nhan = [[a * b for a, b in zip(x, y)] for k, x in enumerate(do) for y in do[k + 1:]]
+        nhan = [[a * b for a, b in zip(x, y)] for k, x in enumerate(do) for y in do[k + 1 :]]
         giam = [[a * (1 - g / 100) for a, g in zip(x, y)] for x in nhan for y in do if max(y) <= 100]
         giam += [[a * (1 - g / 100) for a, g in zip(x, y)] for x in do for y in do if max(y) <= 100 < max(x)]
-        cong = [[a + dau * c for a, c in zip(x, z)] for x in nhan for z in do for dau in (1, -1)] if len(do) <= 4 else []  # công × lương ngày + thưởng
+        cong = (
+            [[a + dau * c for a, c in zip(x, z)] for x in nhan for z in do for dau in (1, -1)] if len(do) <= 4 else []
+        )  # công × lương ngày + thưởng
         nhom = [[o.lower() for o in c] for i, c in enumerate(cot) if i not in la_so and 1 < len(set(c)) <= 60][:5]
-        nhom += [[m[1] if (m := re.search(r"(?:^|\D)(\d{1,2}[/-]\d{4}|\d{4}-\d\d)", o)) else "" for o in c] for c in nhom if any(re.search(r"\d[/-]\d", o) for o in c)]
-        khoa = [["" for _ in dong], *nhom, *([a + "\0" + b for a, b in zip(x, y)] for k, x in enumerate(nhom) for y in nhom[k + 1:])]
+        nhom += [
+            [m[1] if (m := re.search(r"(?:^|\D)(\d{1,2}[/-]\d{4}|\d{4}-\d\d)", o)) else "" for o in c]
+            for c in nhom
+            if any(re.search(r"\d[/-]\d", o) for o in c)
+        ]
+        khoa = [["" for _ in dong], *nhom, *([a + "\0" + b for a, b in zip(x, y)] for k, x in enumerate(nhom) for y in nhom[k + 1 :])]
         for d in [*do, *nhan, *giam, *cong]:
             gop = []
             for kh in khoa:
@@ -381,8 +442,8 @@ def _gop(bang: list[list[str]]) -> set[float]:
                 ra |= {*tong.values(), *(t / dem[k] for k, t in tong.items()), *map(float, dem.values())}
             ca = sum(d)
             ra |= {ca - t for g in gop[1:] for t in g.values()}
-            for g2 in gop[1 + len(nhom):]:
+            for g2 in gop[1 + len(nhom) :]:
                 for k, t in g2.items():
                     a, b = k.split("\0")
-                    ra |= {g[x] - t for g in gop[1:1 + len(nhom)] for x in (a, b) if x in g}
+                    ra |= {g[x] - t for g in gop[1 : 1 + len(nhom)] for x in (a, b) if x in g}
     return {x for x in ra if x > 0}

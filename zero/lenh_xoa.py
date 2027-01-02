@@ -1,5 +1,6 @@
 """Một lệnh máy xoá thứ gì ở ngoài thư mục làm việc và thư mục tạm. Đọc lệnh như máy đọc: tách từng lệnh con, theo `cd` và biến, rồi chỉ xét đường dẫn mà lệnh xoá nhận.
 Xét cả câu lệnh như một chuỗi chữ thì `tr '\\n' ' '`, `sed 's/a/b/'`, `awk '$1 ~ /x/'` đều trông như đường dẫn gốc."""
+
 import ntpath
 import os
 import re
@@ -9,9 +10,31 @@ from pathlib import Path
 
 from . import kho
 
-_CO_XOA = re.compile(r"(?:^|[\s;&|(){}`\"'/])(?:rm|rmdir|rd|del|erase|unlink|shred|remove-item|ri|format)(?:\.exe)?\s|(?:rmtree|os\.(?:remove|removedirs)|(?<!\w)(?:unlink|rm|rmdir)(?:Sync)?|::delete)\(|\s-delete\b|[\"'](?:rm|rmdir|del|rd)[\"']\s*,", re.I)
+_CO_XOA = re.compile(
+    r"(?:^|[\s;&|(){}`\"'/])(?:rm|rmdir|rd|del|erase|unlink|shred|remove-item|ri|format)(?:\.exe)?\s|(?:rmtree|os\.(?:remove|removedirs)|(?<!\w)(?:unlink|rm|rmdir)(?:Sync)?|::delete)\(|\s-delete\b|[\"'](?:rm|rmdir|del|rd)[\"']\s*,",
+    re.I,
+)
 _TU_XOA = {"rm", "rmdir", "rd", "del", "erase", "unlink", "shred", "remove-item", "ri"}
-_CHI_CHU = {"echo", "printf", "grep", "egrep", "rg", "sed", "awk", "gawk", "tr", "cut", "cat", "head", "tail", "sort", "uniq", "wc", "ls", "#"}  # chỉ đọc hay in chữ: có chữ `rm` trong đó cũng không xoá gì
+_CHI_CHU = {
+    "echo",
+    "printf",
+    "grep",
+    "egrep",
+    "rg",
+    "sed",
+    "awk",
+    "gawk",
+    "tr",
+    "cut",
+    "cat",
+    "head",
+    "tail",
+    "sort",
+    "uniq",
+    "wc",
+    "ls",
+    "#",
+}  # chỉ đọc hay in chữ: có chữ `rm` trong đó cũng không xoá gì
 _MAU_DAU = {"grep", "egrep", "rg", "sed", "awk", "gawk", "tr"}  # tham số đầu là mẫu tìm, không phải đường dẫn
 _CMD = {"cmd", "powershell", "pwsh"}
 _VO = {"bash", "sh", "zsh", "eval", "trap", "xargs", "wsl", *_CMD}
@@ -19,8 +42,12 @@ _BOC = {"timeout", "env", "nice", "winpty", "start"}  # chạy hộ một lệnh
 _BIEN = re.compile(r"\$\{?(?:env:)?(\w+)(?::?[-=?+][^}]*)?\}?|%(\w{4,})%", re.I)
 _CHU = re.compile(r"[rbf]*(\"\"\"|'''|[\"'`])((?:\\.|(?!\1).)*)\1", re.S | re.I)  # một chuỗi chữ trong mã
 _GOI_XOA = re.compile(r"(?:rmtree|os\.(?:remove|removedirs)|(?<!\w)(?:unlink|rm|rmdir)(?:Sync)?|::delete)\(", re.I)
-_XOA_CHU = re.compile(_GOI_XOA.pattern + r"\s*r?([\"'])([^\"'{}]+)\1|Path\(\s*r?([\"'])([^\"'{}]+)\3\s*\)\.(?:unlink|rmdir)\(", re.I)  # tên ghi thẳng ngay trong lời gọi
-_TUYET_DOI = re.compile(r"[a-z]:[\\/]|~(?:[\\/]|$)|\.\.(?:[\\/]|$)|/[a-z](?:/|$)|/(?:users|home|windows|program|etc|usr|var|opt|mnt|root)\b", re.I)
+_XOA_CHU = re.compile(
+    _GOI_XOA.pattern + r"\s*r?([\"'])([^\"'{}]+)\1|Path\(\s*r?([\"'])([^\"'{}]+)\3\s*\)\.(?:unlink|rmdir)\(", re.I
+)  # tên ghi thẳng ngay trong lời gọi
+_TUYET_DOI = re.compile(
+    r"[a-z]:[\\/]|~(?:[\\/]|$)|\.\.(?:[\\/]|$)|/[a-z](?:/|$)|/(?:users|home|windows|program|etc|usr|var|opt|mnt|root)\b", re.I
+)
 _HEREDOC = re.compile(r"(?<!<)<<-?[ \t]*([\"']?)(\w+)\1([^\n]*)\n(.*?)\n[ \t]*\2(?=\n|$)", re.S)
 
 
@@ -69,9 +96,13 @@ class _Xet:
         """Chữ này sau khi thay biến. Biến lặp `for` thì ra từng giá trị."""
         for m in _BIEN.finditer(chu):
             ten = m[1] or m[2]
-            gia = self.bien.get(ten.lower()) or ({"pwd": [self.dang], "home": [str(Path.home())]}.get(ten.lower())) or ([os.environ[ten.upper()]] if ten.upper() in os.environ else None)
+            gia = (
+                self.bien.get(ten.lower())
+                or ({"pwd": [self.dang], "home": [str(Path.home())]}.get(ten.lower()))
+                or ([os.environ[ten.upper()]] if ten.upper() in os.environ else None)
+            )
             if gia and sau < 4:
-                return [r for g in gia[:20] for r in self.mo_bien(chu[:m.start()] + g + chu[m.end():], sau + 1)]
+                return [r for g in gia[:20] for r in self.mo_bien(chu[: m.start()] + g + chu[m.end() :], sau + 1)]
         return [chu]
 
     def xet_chu(self, chu: str) -> None:
@@ -88,7 +119,10 @@ class _Xet:
         for c in chu:
             if " " in c and _CO_XOA.search(c):  # os.system("rm -rf ...")
                 self.xem(c)
-        ten, goi = [m[2] or m[4] for m in _XOA_CHU.finditer(ma)], len(_GOI_XOA.findall(ma)) + len(re.findall(r"[\"'](?:rm|rmdir|del|rd|unlink)[\"']\s*,|\bunlink\s", ma))
+        ten, goi = (
+            [m[2] or m[4] for m in _XOA_CHU.finditer(ma)],
+            len(_GOI_XOA.findall(ma)) + len(re.findall(r"[\"'](?:rm|rmdir|del|rd|unlink)[\"']\s*,|\bunlink\s", ma)),
+        )
         if len(ten) < goi or goi and "chdir" in ma:
             ten += [c for c in chu if _TUYET_DOI.match(c)]
             if re.search(r"path\.home|homedir|environ\W+(?:get\W+)?(?!te?mp)\w", ma, re.I):
@@ -99,12 +133,13 @@ class _Xet:
     # ---------- lệnh vỏ ----------
     def xem(self, lenh: str, cmd: bool = False) -> None:
         def lay_ra(m: re.Match) -> str:
-            dong = lenh[lenh.rfind("\n", 0, m.start()) + 1:m.start()] + m[3]
+            dong = lenh[lenh.rfind("\n", 0, m.start()) + 1 : m.start()] + m[3]
             if re.search(r"\.(?:sh|ps1|bat|cmd)\b|\b(?:bash|sh|powershell|pwsh|cmd)\b", dong, re.I):
                 self.xem(m[4])
             elif not re.search(r"\.(?:md|txt|html?|css|svg|csv|json)\b", dong, re.I):
                 self.xem_ma(m[4])
             return m[3]
+
         lenh = _HEREDOC.sub(lay_ra, lenh)
         if cmd:
             lenh = lenh.replace("\\", "/")
@@ -123,7 +158,7 @@ class _Xet:
         while i < len(tu):
             t = tu[i]
             i += 1
-            if t.endswith("$") and tu[i:i + 1] and tu[i][0] == "(":  # $( ... ) là một phần của tham số
+            if t.endswith("$") and tu[i : i + 1] and tu[i][0] == "(":  # $( ... ) là một phần của tham số
                 sau, t = 0, t
                 while i < len(tu):
                     sau += tu[i].count("(") - tu[i].count(")") if set(tu[i]) <= set("();|&<>\n") else 0
@@ -152,30 +187,58 @@ class _Xet:
         while tu and (m := re.match(r"(\w+)=(.*)", tu[0], re.S)):
             self.bien[m[1].lower()] = self.mo_bien(m[2])
             tu = tu[1:]
-        while tu and tu[0].lower() in {"{", "}", "do", "then", "else", "if", "elif", "while", "until", "!", "time", "sudo", "exec", "command", "nohup", "&", "export", "local", "set"}:
+        while tu and tu[0].lower() in {
+            "{",
+            "}",
+            "do",
+            "then",
+            "else",
+            "if",
+            "elif",
+            "while",
+            "until",
+            "!",
+            "time",
+            "sudo",
+            "exec",
+            "command",
+            "nohup",
+            "&",
+            "export",
+            "local",
+            "set",
+        }:
             tu = tu[1:]
             if tu and (m := re.match(r"(\w+)=(.*)", tu[0], re.S)):
                 return self.mot_lenh(tu, ong, cmd)
-        tu = tu[:tu.index("#")] if "#" in tu else tu  # lời ghi chú ở cuối dòng
+        tu = tu[: tu.index("#")] if "#" in tu else tu  # lời ghi chú ở cuối dòng
         if not tu:
             return
         ten = re.sub(r"\.exe$", "", tu[0].replace("\\", "/").rsplit("/", 1)[-1].lower())
-        if ten in _BOC and (con := next((i for i, t in enumerate(tu[1:], 1) if t.lower() in _CHI_CHU | _VO | _TU_XOA | {"find"} or _GOI_XOA.search(t)), 0)):
+        if ten in _BOC and (
+            con := next((i for i, t in enumerate(tu[1:], 1) if t.lower() in _CHI_CHU | _VO | _TU_XOA | {"find"} or _GOI_XOA.search(t)), 0)
+        ):
             self.mot_lenh(tu[con:], ong, cmd)
         elif m := cmd and re.match(r"\$(\w+) ?= ?(.*)", " ".join(tu), re.S):
             self.bien[m[1].lower()] = self.mo_bien(m[2])
         elif ten in ("for", "foreach") and "in" in tu:
-            self.bien[tu[1].strip("$").lower()] = [r for t in tu[tu.index("in") + 1:] for r in self.mo_bien(t)]
+            self.bien[tu[1].strip("$").lower()] = [r for t in tu[tu.index("in") + 1 :] for r in self.mo_bien(t)]
         elif "read" in tu[:2]:
-            for t in tu[tu.index("read") + 1:]:
+            for t in tu[tu.index("read") + 1 :]:
                 self.bien[t.lower()] = self.vao_ong(ong) or ["."]
         elif ten in ("cd", "chdir", "pushd", "popd", "set-location", "sl"):
             toi = [t for t in tu[1:] if not re.fullmatch(r"-\w+|/d", t, re.I) or t.lower() == "/d" and len(tu) == 2]
-            self.truoc, self.dang = self.dang, self.truoc if tu[1:] == ["-"] or ten == "popd" else self.that(self.mo_bien(toi[0])[0] if toi else "~")
+            self.truoc, self.dang = (
+                self.dang,
+                self.truoc if tu[1:] == ["-"] or ten == "popd" else self.that(self.mo_bien(toi[0])[0] if toi else "~"),
+            )
         elif ten in _CHI_CHU or ten.startswith("#"):
             return
         elif ten in _CMD and len(tu) > 1:
-            self.xem(" ".join(t for t in tu[1:] if not re.fullmatch(r"-\w+|/{1,2}[a-z]", t, re.I) or t.lower() in ("-recurse", "-force")), cmd=True)
+            self.xem(
+                " ".join(t for t in tu[1:] if not re.fullmatch(r"-\w+|/{1,2}[a-z]", t, re.I) or t.lower() in ("-recurse", "-force")),
+                cmd=True,
+            )
         elif ten in _VO and any(" " in t and _CO_XOA.search(t) for t in tu):
             for t in tu[1:]:
                 self.xem(t)
@@ -187,14 +250,24 @@ class _Xet:
         elif ten != "find" and any(_GOI_XOA.search(t) or " " in t and _CO_XOA.search(t) for t in tu):
             for t in tu:
                 self.xem_ma(self.mo_bien(t)[0])
-        elif _TU_XOA & {re.sub(r"\.exe$", "", t.lower().rsplit("/", 1)[-1]) for t in tu} or "-delete" in tu or ten == "format" or ten == "find" and _CO_XOA.search(" ".join(tu)):
+        elif (
+            _TU_XOA & {re.sub(r"\.exe$", "", t.lower().rsplit("/", 1)[-1]) for t in tu}
+            or "-delete" in tu
+            or ten == "format"
+            or ten == "find"
+            and _CO_XOA.search(" ".join(tu))
+        ):
             for t in [*tu[1:], *self.vao_ong(ong)]:
-                if not (re.fullmatch(r"/{1,2}[a-z]", t, re.I) and (cmd or ten in ("del", "rd", "erase"))) and t.lower() not in _TU_XOA and not re.fullmatch(r"[{}+;]+|\$_(?:\.\w+)?", t):
+                if (
+                    not (re.fullmatch(r"/{1,2}[a-z]", t, re.I) and (cmd or ten in ("del", "rd", "erase")))
+                    and t.lower() not in _TU_XOA
+                    and not re.fullmatch(r"[{}+;]+|\$_(?:\.\w+)?", t)
+                ):
                     self.xet_chu(t)
 
     def vao_ong(self, ong: list[list[str]]) -> list[str]:
         ra = []
         for tu in ong:
             thuong, ten = [t for t in tu[1:] if not t.startswith("-")], tu[0].lower() if tu else ""
-            ra += [r for t in thuong[1 if ten in _MAU_DAU else 0:] for r in self.mo_bien(t)]
+            ra += [r for t in thuong[1 if ten in _MAU_DAU else 0 :] for r in self.mo_bien(t)]
         return ra

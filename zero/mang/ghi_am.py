@@ -1,6 +1,7 @@
 """Tệp ghi âm cuộc họp: nghe trên máy này ở nền, chép ra một tệp chữ có mốc giờ, rồi lượt trả lời đọc tệp đó. Mỗi đoạn nghe xong là vào sổ ngay, nên tắt Zero giữa chừng thì mở lại nghe tiếp từ chỗ dở.
 
 Phần nghe ở `zero/nghe_tep.py`. Người gửi câu kèm tệp ghi âm thì câu đó đợi ở `cho_san`, chưa gọi model."""
+
 import asyncio
 import json
 import threading
@@ -18,9 +19,11 @@ from ..loi import Loi
 from . import tep, thu_muc
 
 router = APIRouter()
-BANG = ["""CREATE TABLE ghi_am(ma TEXT PRIMARY KEY, duong TEXT NOT NULL, moc TEXT NOT NULL, giay REAL NOT NULL, toi REAL NOT NULL DEFAULT 0, trang_thai TEXT NOT NULL DEFAULT 'cho',
+BANG = [
+    """CREATE TABLE ghi_am(ma TEXT PRIMARY KEY, duong TEXT NOT NULL, moc TEXT NOT NULL, giay REAL NOT NULL, toi REAL NOT NULL DEFAULT 0, trang_thai TEXT NOT NULL DEFAULT 'cho',
     loi TEXT NOT NULL DEFAULT '', chep TEXT NOT NULL DEFAULT '', tin TEXT NOT NULL DEFAULT '', luc TEXT NOT NULL);
-    CREATE TABLE ghi_am_doan(ghi_am TEXT NOT NULL REFERENCES ghi_am(ma) ON DELETE CASCADE, tu REAL NOT NULL, den REAL NOT NULL, chu TEXT NOT NULL, ro INTEGER NOT NULL)"""]
+    CREATE TABLE ghi_am_doan(ghi_am TEXT NOT NULL REFERENCES ghi_am(ma) ON DELETE CASCADE, tu REAL NOT NULL, den REAL NOT NULL, chu TEXT NOT NULL, ro INTEGER NOT NULL)"""
+]
 # trang_thai: cho | dang | xong | loi | dung. toi: đã nghe xong tới giây nào. chep: tệp lời chép. tin: câu trả lời đang đợi nghe xong
 CHUA_TAI = "Muốn nghe tệp ghi âm, Zero cần tải bộ nghe tiếng Việt một lần, {mb} MB. Tiếng được nghe ngay trên máy này, không gửi đi đâu."
 DOI = 540  # giây một lần read_file đợi nghe xong, quá thì hẹn gọi lại
@@ -65,6 +68,7 @@ def _nghe(b: str, ma: str) -> None:
 
     def thoi() -> bool:
         return _tat.is_set() or not kho.mot(b, "SELECT 1 FROM ghi_am WHERE ma=? AND trang_thai='dang'", ma)
+
     try:
         for x in nghe_tep.nghe(tep._co(b, r["duong"]), tu, thoi):
             if isinstance(x, nghe_tep.Doan):
@@ -91,8 +95,13 @@ def _viet(b: str, ma: str) -> str:
     """Ghi tệp lời chép cạnh tệp ghi âm, trả về đường dẫn."""
     r, doan = kho.mot(b, "SELECT * FROM ghi_am WHERE ma=?", ma), kho.doc(b, "SELECT * FROM ghi_am_doan WHERE ghi_am=? ORDER BY tu", ma)
     p = tep._co(b, r["duong"])
-    dong = [f"Lời chép tệp ghi âm: {p.name}", f"Dài {gio(r['giay'])}. Zero nghe trên máy này ngày {datetime.now():%d/%m/%Y}. Máy tự nghe nên có chữ sai, nhất là tên riêng và con số. Máy không tách được ai nói câu nào.",
-            "Dấu (?) là đoạn máy nghe không chắc.", "", *(f"[{gio(d['tu'])}] " + ("" if d["ro"] else "(?) ") + (d["chu"] or "có tiếng nhưng không nghe ra chữ") for d in doan)]
+    dong = [
+        f"Lời chép tệp ghi âm: {p.name}",
+        f"Dài {gio(r['giay'])}. Zero nghe trên máy này ngày {datetime.now():%d/%m/%Y}. Máy tự nghe nên có chữ sai, nhất là tên riêng và con số. Máy không tách được ai nói câu nào.",
+        "Dấu (?) là đoạn máy nghe không chắc.",
+        "",
+        *(f"[{gio(d['tu'])}] " + ("" if d["ro"] else "(?) ") + (d["chu"] or "có tiếng nhưng không nghe ra chữ") for d in doan),
+    ]
     if not doan:
         dong.append("(Không nghe thấy câu nào trong tệp này.)")
     with tep._sua(b):
@@ -110,7 +119,10 @@ def _loi_chep(b: str, r: dict) -> str:
 async def _lam_tiep() -> None:
     """Mở lại Zero: nghe nốt tệp dở, câu nào đang đợi thì trả lời tiếp."""
     for b in kho.moi_bo_nao():
-        for r in kho.doc(b, "SELECT g.ma, g.duong, t.ma tin, h.nguoi FROM ghi_am g LEFT JOIN tin t ON t.ma=g.tin AND t.trang_thai='loi' LEFT JOIN hoi_thoai h ON h.ma=t.hoi_thoai WHERE g.trang_thai IN ('cho', 'dang') ORDER BY g.luc"):
+        for r in kho.doc(
+            b,
+            "SELECT g.ma, g.duong, t.ma tin, h.nguoi FROM ghi_am g LEFT JOIN tin t ON t.ma=g.tin AND t.trang_thai='loi' LEFT JOIN hoi_thoai h ON h.ma=t.hoi_thoai WHERE g.trang_thai IN ('cho', 'dang') ORDER BY g.luc",
+        ):
             _hang.append((b, r["ma"]))
             if r["tin"]:
                 try:
@@ -135,7 +147,9 @@ async def chay_nen() -> None:
 
 def doi_tep(b: str, cu: str, moi: str) -> None:
     for cot in ("duong", "chep"):
-        kho.ghi(b, f"UPDATE ghi_am SET {cot}=?1 || substr({cot}, ?2) WHERE {cot}=?3 OR substr({cot}, 1, ?2)=?3 || '/'", moi, len(cu) + 1, cu)
+        kho.ghi(
+            b, f"UPDATE ghi_am SET {cot}=?1 || substr({cot}, ?2) WHERE {cot}=?3 OR substr({cot}, 1, ?2)=?3 || '/'", moi, len(cu) + 1, cu
+        )
 
 
 # ---------- lượt trả lời ----------
@@ -174,7 +188,9 @@ async def cho_san(l: "luot.Luot") -> str:
     """Câu có tệp ghi âm thì đợi nghe xong mới gọi model. Câu sau trong cùng cuộc vẫn nhớ đang nói tới bản ghi nào, để mốc giờ còn bấm được."""
     ds = [] if l.cha else [t for t in json.loads(l.hoi["tep"]) if la_ghi_am(t)]
     if not ds:
-        if cu := kho.mot(l.bo_nao, "SELECT vet ->> '$.mang.ghi_am' g FROM tin WHERE hoi_thoai=? AND g IS NOT NULL ORDER BY so DESC LIMIT 1", l.hoi_thoai):
+        if cu := kho.mot(
+            l.bo_nao, "SELECT vet ->> '$.mang.ghi_am' g FROM tin WHERE hoi_thoai=? AND g IS NOT NULL ORDER BY so DESC LIMIT 1", l.hoi_thoai
+        ):
             l.ke("ghi_am", json.loads(cu["g"]))
         return ""
     await _co_bo_nghe(l)
@@ -189,7 +205,12 @@ async def cho_san(l: "luot.Luot") -> str:
             while (r := kho.mot(l.bo_nao, "SELECT * FROM ghi_am WHERE ma=?", ma))["trang_thai"] != "xong":
                 if r["trang_thai"] in ("loi", "dung"):
                     raise Loi(r["loi"] or "Đã dừng nghe tệp này.")
-                l.dang_cho("nghe", chu=f"Đang nghe {Path(r['duong']).name}, tới {gio(r['toi'])} trên {gio(r['giay'])}" if r["trang_thai"] == "dang" else f"Đang đợi nghe {Path(r['duong']).name}")
+                l.dang_cho(
+                    "nghe",
+                    chu=f"Đang nghe {Path(r['duong']).name}, tới {gio(r['toi'])} trên {gio(r['giay'])}"
+                    if r["trang_thai"] == "dang"
+                    else f"Đang đợi nghe {Path(r['duong']).name}",
+                )
                 await asyncio.sleep(0.5)
             xong.append(r)
     except asyncio.CancelledError:
@@ -207,7 +228,11 @@ def doc(l: "luot.Luot", p: Path) -> str:
         raise _xin_tai(l)
     b = l.bo_nao
     ma, het = xep(b, tep._ten(b, p)), time.monotonic() + DOI
-    while (r := kho.mot(b, "SELECT * FROM ghi_am WHERE ma=?", ma))["trang_thai"] in ("cho", "dang") and time.monotonic() < het and not l.viec.done():
+    while (
+        (r := kho.mot(b, "SELECT * FROM ghi_am WHERE ma=?", ma))["trang_thai"] in ("cho", "dang")
+        and time.monotonic() < het
+        and not l.viec.done()
+    ):
         time.sleep(0.5)
     if r["trang_thai"] in ("cho", "dang"):
         return f"Đang nghe {p.name}, tới {gio(r['toi'])} trên {gio(r['giay'])}. Gọi lại read_file với đúng tệp này để đợi tiếp."
@@ -221,7 +246,11 @@ def doc(l: "luot.Luot", p: Path) -> str:
 @router.get("/api/ghi-am")
 def cua_tep(duong: str, b: str = Depends(bo)):
     """Các bản ghi âm mà mốc giờ trong tệp này nói tới: chính tệp lời chép, hay các bản ghi cùng mảng việc."""
-    ds = [r for r in kho.doc(b, "SELECT ma, duong, chep FROM ghi_am WHERE trang_thai='xong' ORDER BY luc DESC") if (kho.thu_muc_tep(b) / r["duong"]).is_file()]
+    ds = [
+        r
+        for r in kho.doc(b, "SELECT ma, duong, chep FROM ghi_am WHERE trang_thai='xong' ORDER BY luc DESC")
+        if (kho.thu_muc_tep(b) / r["duong"]).is_file()
+    ]
     viec = thu_muc.goc_viec(duong)
     ds = [r for r in ds if r["chep"] == duong] or [r for r in ds if viec and thu_muc.goc_viec(r["duong"]) == viec]
     return [{"ma": r["ma"], "ten": Path(r["duong"]).name} for r in ds]

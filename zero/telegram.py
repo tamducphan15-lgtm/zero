@@ -1,4 +1,5 @@
 """Telegram, phần sổ sách: gọi API, nối bot, gắn người, hàng đợi tin gửi đi. Vòng chạy của bot ở `tg_bot.py`."""
+
 import asyncio
 import functools
 import logging
@@ -15,8 +16,20 @@ GOC = "https://api.telegram.org"
 DO_GIANH = 25  # giây giữ máy lúc nối để xem có chương trình khác cũng đang nghe bot này: chương trình kia bị báo trùng thì có thể 20 giây sau mới gọi lại
 HAN_MA = 600
 CHO_THE = 60  # thẻ hiện trên trang web quá chừng này giây chưa ai bấm thì gửi sang Telegram
-LENH = {"moi": "Mở cuộc mới", "cuoc": "Chọn trong mười cuộc gần nhất", "dung": "Dừng việc đang làm", "ke_hoach": "Chỉ lập kế hoạch, bấm mới làm", "nho": "Nhớ một điều", "gon": "Nén cuộc dài, giữ điều đã chốt", "doi_model": "Đổi model cho cuộc này", "xuat": "Lấy cả cuộc thành tệp",
-        "viec": "Xem việc theo lịch", "thoai": "Bật hay tắt trả lời bằng tin thoại", "huy": "Thôi không sửa nữa", "giup": "Cách dùng"}
+LENH = {
+    "moi": "Mở cuộc mới",
+    "cuoc": "Chọn trong mười cuộc gần nhất",
+    "dung": "Dừng việc đang làm",
+    "ke_hoach": "Chỉ lập kế hoạch, bấm mới làm",
+    "nho": "Nhớ một điều",
+    "gon": "Nén cuộc dài, giữ điều đã chốt",
+    "doi_model": "Đổi model cho cuộc này",
+    "xuat": "Lấy cả cuộc thành tệp",
+    "viec": "Xem việc theo lịch",
+    "thoai": "Bật hay tắt trả lời bằng tin thoại",
+    "huy": "Thôi không sửa nữa",
+    "giup": "Cách dùng",
+}
 LENH_NHOM = ("moi", "dung", "giup")
 TAO_MOI = "Mở BotFather, gõ /newbot để tạo một bot mới riêng cho Zero, rồi dán token của bot đó vào đây."
 
@@ -130,7 +143,10 @@ def gan(bo_nao: str, ma: str, chat: str, ten: str, ten_dung: str) -> dict | None
         h = con.execute("DELETE FROM tg_ma WHERE ma=? AND het_han>? RETURNING nguoi", (ma, time.time())).fetchall()
         n = nguoi.theo_ma(h[0]["nguoi"]) if h else None
         if n:
-            con.execute("INSERT OR REPLACE INTO tg_nguoi(ma, nguoi, ten, ten_dung, luc) VALUES(?,?,?,?,?)", (chat, n["ma"], ten, ten_dung, kho.bay_gio()))
+            con.execute(
+                "INSERT OR REPLACE INTO tg_nguoi(ma, nguoi, ten, ten_dung, luc) VALUES(?,?,?,?,?)",
+                (chat, n["ma"], ten, ten_dung, kho.bay_gio()),
+            )
     if n:
         nhat_ky.ghi(bo_nao, "Gắn Telegram", f"{ten} là {n['ten']}")
     return n
@@ -157,7 +173,9 @@ def chat_cua(bo_nao: str, nguoi_: str) -> list[str]:
 def xep(bo_nao: str, nguoi_: str, loai: str, khoa_: str, chat: str = "", sau: float = 0) -> None:
     """`loai`: tra (câu trả lời, khoá là tin), noi (chính câu đó bằng tin thoại), the (thẻ), bao (dòng chuông), cach (hỏi có lưu cách làm không). Đã xếp rồi thì thôi."""
     for c in [chat] if chat else chat_cua(bo_nao, nguoi_):
-        kho.ghi(bo_nao, "INSERT OR IGNORE INTO tg_di(chat, loai, khoa, sau) VALUES(?,?,?,?)", c, loai, khoa_, time.time() + sau if sau else 0)
+        kho.ghi(
+            bo_nao, "INSERT OR IGNORE INTO tg_di(chat, loai, khoa, sau) VALUES(?,?,?,?)", c, loai, khoa_, time.time() + sau if sau else 0
+        )
 
 
 def chat_doi(bo_nao: str, tin: str) -> str | None:
@@ -169,5 +187,8 @@ def chat_doi(bo_nao: str, tin: str) -> str | None:
 def ghi_cung(con, tg: dict, tin: str) -> None:
     """Cùng giao dịch với tin trả lời vừa mở: tin nhắn tới coi như đã nhận, câu trả lời nằm chờ gửi. Tắt máy lúc nào cũng không mất, không làm hai lần."""
     con.executemany("UPDATE tg_den SET xong=1 WHERE so=?", [(s,) for s in tg.get("so", ())])
-    con.execute("INSERT OR IGNORE INTO tg_di(chat, loai, khoa, tra_loi, nghe) VALUES(?, 'tra', ?, ?, ?)", (tg["chat"], tin, tg.get("tra_loi"), tg.get("nghe", "")))
+    con.execute(
+        "INSERT OR IGNORE INTO tg_di(chat, loai, khoa, tra_loi, nghe) VALUES(?, 'tra', ?, ?, ?)",
+        (tg["chat"], tin, tg.get("tra_loi"), tg.get("nghe", "")),
+    )
     con.execute("UPDATE tg_nguoi SET sua_tin='' WHERE ma=?", (tg["chat"],))

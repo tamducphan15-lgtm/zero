@@ -1,5 +1,6 @@
 """Máy nghe và máy đọc. Nghe trên máy bằng một model tiếng Việt nhỏ, tải về khi người dùng bật. Đọc bằng giọng của Microsoft (chữ gửi đi) hay bằng model trên máy.
 Trình duyệt cũng nghe được, nhưng việc đó nằm ở trang web: tiếng nói không đi qua đây."""
+
 import asyncio
 import functools
 import hashlib
@@ -27,6 +28,7 @@ _KHO = "https://github.com/k2-fsa/sherpa-onnx/releases/download"
 @dataclass
 class Goi:
     """Một bộ model tải về một lần. `tep`: [(địa chỉ, sha256)], tệp nén thì bung ra."""
+
     ten: str
     mb: int
     tep: list
@@ -43,15 +45,53 @@ class Goi:
         return all((self.cho / t).is_file() for t in self.can)
 
     def ra(self) -> dict:
-        return {"mb": self.mb, "co": self.co(), "dang_tai": bool(self.viec and not self.viec.done()), "phan": min(99, self.da * 100 // (self.mb * 10**6)), "loi": self.loi}
+        return {
+            "mb": self.mb,
+            "co": self.co(),
+            "dang_tai": bool(self.viec and not self.viec.done()),
+            "phan": min(99, self.da * 100 // (self.mb * 10**6)),
+            "loi": self.loi,
+        }
 
 
 GOI = {
-    "nghe": Goi("nghe-1", 60, [(f"{_KHO}/asr-models/sherpa-onnx-zipformer-vi-int8-2025-04-20.tar.bz2", "48d0fdc9b3515eb9b00c4dfec2883207ee5ebe5c95b1959e7afce87fc3391938"),
-                               (f"{_KHO}/asr-models/silero_vad.int8.onnx", "c36d490aff5ab924ca6c7aeec4d8f6bd3d22db6fa17611b9c5b17eae58ac3a20")],
-                 ("encoder-epoch-12-avg-8.int8.onnx", "decoder-epoch-12-avg-8.onnx", "joiner-epoch-12-avg-8.int8.onnx", "tokens.txt", "silero_vad.int8.onnx")),
-    "doc": Goi("doc-1", 129, [(f"{_KHO}/tts-models/sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2", "82fa96f91c4ef8abaae3a14a3f4153facf88bed821d1f7331cec2700f432c427")],
-                ("duration_predictor.int8.onnx", "text_encoder.int8.onnx", "vector_estimator.int8.onnx", "vocoder.int8.onnx", "tts.json", "unicode_indexer.bin", "voice.bin")),
+    "nghe": Goi(
+        "nghe-1",
+        60,
+        [
+            (
+                f"{_KHO}/asr-models/sherpa-onnx-zipformer-vi-int8-2025-04-20.tar.bz2",
+                "48d0fdc9b3515eb9b00c4dfec2883207ee5ebe5c95b1959e7afce87fc3391938",
+            ),
+            (f"{_KHO}/asr-models/silero_vad.int8.onnx", "c36d490aff5ab924ca6c7aeec4d8f6bd3d22db6fa17611b9c5b17eae58ac3a20"),
+        ],
+        (
+            "encoder-epoch-12-avg-8.int8.onnx",
+            "decoder-epoch-12-avg-8.onnx",
+            "joiner-epoch-12-avg-8.int8.onnx",
+            "tokens.txt",
+            "silero_vad.int8.onnx",
+        ),
+    ),
+    "doc": Goi(
+        "doc-1",
+        129,
+        [
+            (
+                f"{_KHO}/tts-models/sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2",
+                "82fa96f91c4ef8abaae3a14a3f4153facf88bed821d1f7331cec2700f432c427",
+            )
+        ],
+        (
+            "duration_predictor.int8.onnx",
+            "text_encoder.int8.onnx",
+            "vector_estimator.int8.onnx",
+            "vocoder.int8.onnx",
+            "tts.json",
+            "unicode_indexer.bin",
+            "voice.bin",
+        ),
+    ),
 }
 GIONG = [
     {"ma": "hoai_my", "ten": "Hoài My, nữ", "noi": "vi-VN-HoaiMyNeural"},
@@ -120,14 +160,21 @@ _khoa = threading.Lock()
 @functools.cache
 def _may_nghe(cho: Path):
     import sherpa_onnx
+
     return sherpa_onnx.OfflineRecognizer.from_transducer(
-        encoder=str(cho / "encoder-epoch-12-avg-8.int8.onnx"), decoder=str(cho / "decoder-epoch-12-avg-8.onnx"), joiner=str(cho / "joiner-epoch-12-avg-8.int8.onnx"),
-        tokens=str(cho / "tokens.txt"), num_threads=2, model_type="transducer")
+        encoder=str(cho / "encoder-epoch-12-avg-8.int8.onnx"),
+        decoder=str(cho / "decoder-epoch-12-avg-8.onnx"),
+        joiner=str(cho / "joiner-epoch-12-avg-8.int8.onnx"),
+        tokens=str(cho / "tokens.txt"),
+        num_threads=2,
+        model_type="transducer",
+    )
 
 
 def nghe_doan(mau) -> tuple[str, float]:
     """Một đoạn nói (mảng số thực, 16.000 mẫu một giây) thành chữ thường, không dấu câu, kèm mức máy tin vào các chữ đó, 0 tới 1."""
     import numpy as np
+
     with _khoa:  # mỗi lúc một đoạn: hai đoạn chồng nhau chỉ giành nhau lõi máy
         may = _may_nghe(GOI["nghe"].cho)
         t = may.create_stream()
@@ -144,9 +191,15 @@ def ra_chu(mau) -> str:
 def _tai_nghe(im: float = IM, nhay: float = 0.5, ngan: float = 0.2):
     """`nhay`: thấp thì tiếng nhỏ cũng tính là tiếng nói. `ngan`: câu ngắn nhất, giây."""
     import sherpa_onnx
+
     c = sherpa_onnx.VadModelConfig()
     c.silero_vad.model = str(GOI["nghe"].cho / "silero_vad.int8.onnx")
-    c.silero_vad.min_silence_duration, c.silero_vad.min_speech_duration, c.silero_vad.max_speech_duration, c.silero_vad.threshold = im, ngan, 25, nhay
+    c.silero_vad.min_silence_duration, c.silero_vad.min_speech_duration, c.silero_vad.max_speech_duration, c.silero_vad.threshold = (
+        im,
+        ngan,
+        25,
+        nhay,
+    )
     c.sample_rate = NHIP
     return sherpa_onnx.VoiceActivityDetector(c, buffer_size_in_seconds=90)
 
@@ -156,12 +209,13 @@ class LuongNghe:
 
     def __init__(self):
         import numpy as np
+
         _may_nghe(GOI["nghe"].cho)  # nạp sẵn, để câu đầu tiên không phải đợi
         self.np, self.tai, self.dang, self.le = np, _tai_nghe(), False, np.zeros(0, "float32")
         self.dem = self.le  # tiếng của câu đang nói dở, có thêm một chút ở trước, để đoán chữ trong lúc chờ
 
     def vao(self, pcm: bytes) -> Iterator[tuple]:
-        moi = self.np.frombuffer(pcm[:len(pcm) // 2 * 2], "<i2").astype("float32") / 32768
+        moi = self.np.frombuffer(pcm[: len(pcm) // 2 * 2], "<i2").astype("float32") / 32768
         self.le, self.dem = self.np.concatenate([self.le, moi]), self.np.concatenate([self.dem, moi])
         while len(self.le) >= 512:
             self.tai.accept_waveform(self.le[:512])
@@ -173,15 +227,16 @@ class LuongNghe:
             mau = self.np.array(self.tai.front.samples, "float32")
             self.tai.pop()
             self.dang = self.tai.is_speech_detected()
-            self.dem = self.dem[-NHIP // 2:]
+            self.dem = self.dem[-NHIP // 2 :]
             yield "doan", mau
         if not self.dang:
-            self.dem = self.dem[-NHIP // 2:]
+            self.dem = self.dem[-NHIP // 2 :]
 
 
 def doc_tep(duong) -> str:
     """Chữ của một tin thoại. Tin dài thì cắt ở chỗ im."""
     from . import nghe_tep
+
     return viet_hoa(", ".join(d.chu for d in nghe_tep.nghe(Path(duong)) if isinstance(d, nghe_tep.Doan) and d.chu))
 
 
@@ -193,14 +248,26 @@ def viet_hoa(chu: str) -> str:
 @functools.cache
 def _may_doc(cho: Path):
     import sherpa_onnx as s
-    return s.OfflineTts(s.OfflineTtsConfig(model=s.OfflineTtsModelConfig(num_threads=3, supertonic=s.OfflineTtsSupertonicModelConfig(
-        **{k: str(cho / f"{k}.int8.onnx") for k in ("duration_predictor", "text_encoder", "vector_estimator", "vocoder")},
-        tts_json=str(cho / "tts.json"), unicode_indexer=str(cho / "unicode_indexer.bin"), voice_style=str(cho / "voice.bin")))))
+
+    return s.OfflineTts(
+        s.OfflineTtsConfig(
+            model=s.OfflineTtsModelConfig(
+                num_threads=3,
+                supertonic=s.OfflineTtsSupertonicModelConfig(
+                    **{k: str(cho / f"{k}.int8.onnx") for k in ("duration_predictor", "text_encoder", "vector_estimator", "vocoder")},
+                    tts_json=str(cho / "tts.json"),
+                    unicode_indexer=str(cho / "unicode_indexer.bin"),
+                    voice_style=str(cho / "voice.bin"),
+                ),
+            )
+        )
+    )
 
 
 def _doc_tren_may(chu: str, so: int, toc: float) -> bytes:
     import sherpa_onnx as s
     import soundfile as sf
+
     with _khoa_doc:
         g = s.GenerationConfig()
         g.sid, g.speed, g.num_steps, g.extra = so, toc, 4, {"lang": "vi"}
@@ -215,7 +282,10 @@ _khoa_doc = threading.Lock()
 
 async def _doc_microsoft(chu: str, noi: str, toc: float) -> bytes:
     import edge_tts
-    return b"".join([k["data"] async for k in edge_tts.Communicate(chu, noi, rate=f"{round((toc - 1) * 100):+d}%").stream() if k["type"] == "audio"])
+
+    return b"".join(
+        [k["data"] async for k in edge_tts.Communicate(chu, noi, rate=f"{round((toc - 1) * 100):+d}%").stream() if k["type"] == "audio"]
+    )
 
 
 async def doc(chu: str, giong: str, toc: float = 1.0) -> bytes:
@@ -235,7 +305,11 @@ async def doc(chu: str, giong: str, toc: float = 1.0) -> bytes:
                 return tieng
         else:  # Microsoft chậm thì giọng trên máy đọc đua, ai xong trước lấy người đó
             await asyncio.wait([ms], timeout=CHAM if time.monotonic() > _hong_toi else 0)
-            may = None if ms.done() and ms.result() else asyncio.create_task(asyncio.to_thread(_doc_tren_may, chu, 0 if giong == "hoai_my" else 6, toc))
+            may = (
+                None
+                if ms.done() and ms.result()
+                else asyncio.create_task(asyncio.to_thread(_doc_tren_may, chu, 0 if giong == "hoai_my" else 6, toc))
+            )
             if may:
                 await asyncio.wait((ms, may), return_when=asyncio.FIRST_COMPLETED)
             return ms.done() and ms.result() or await may
@@ -263,6 +337,7 @@ def tin_thoai(cac_cau: list[bytes]) -> tuple[bytes, int]:
     """Các câu MP3 thành một tin thoại Ogg Opus của Telegram, kèm số giây."""
     import numpy as np
     import soundfile as sf
+
     mau, nhip = [], 24000
     for c in cac_cau:
         a, n = sf.read(io.BytesIO(c), dtype="float32", always_2d=True)
@@ -271,5 +346,5 @@ def tin_thoai(cac_cau: list[bytes]) -> tuple[bytes, int]:
     het, ra = np.concatenate(mau), io.BytesIO()
     with sf.SoundFile(ra, "w", nhip, 1, format="OGG", subtype="OPUS") as f:
         for i in range(0, len(het), nhip):
-            f.write(het[i:i + nhip])  # ghi một hơi cả đoạn dài thì libsndfile tràn ngăn xếp
+            f.write(het[i : i + nhip])  # ghi một hơi cả đoạn dài thì libsndfile tràn ngăn xếp
     return ra.getvalue(), round(len(het) / nhip)

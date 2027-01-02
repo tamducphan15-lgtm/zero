@@ -1,6 +1,7 @@
 """Đưa một tệp sang trợ lý khác: người bấm thì Zero chép, không lượt nào của model gọi được. Sổ chung nhớ tệp nào từ đâu sang đâu, để bản gốc đổi thì hai bên cùng thấy và bấm một cái là thay đúng bản cũ.
 
 Đích là trợ lý trả lời khách thì người xem trước các cột giống giá vốn hay danh sách người. Đã xem ở đây rồi thì trang bot bên kia không hỏi lại."""
+
 import hashlib
 import json
 import shutil
@@ -18,8 +19,10 @@ from ..loi import Loi
 from . import mang_viec, tep, thu_muc, tro_ly, viec_khach
 
 router = APIRouter(prefix="/api/dua-sang")
-BANG_CHUNG = ["""CREATE TABLE ds_ban(ma TEXT PRIMARY KEY, tu TEXT NOT NULL REFERENCES bo_nao(ma) ON DELETE CASCADE, tep_tu TEXT NOT NULL, toi TEXT NOT NULL REFERENCES bo_nao(ma) ON DELETE CASCADE, tep_toi TEXT NOT NULL,
-    dau TEXT NOT NULL, dau_toi TEXT NOT NULL, cot TEXT NOT NULL, ai TEXT NOT NULL, luc TEXT NOT NULL, UNIQUE(toi, tep_toi))"""]  # dau, dau_toi: nội dung bản gốc và bản bên kia lúc đưa. cot: [{trang, cot, vi, bo}], các cột người đã xem, trống khi đích không phải trợ lý khách
+BANG_CHUNG = [
+    """CREATE TABLE ds_ban(ma TEXT PRIMARY KEY, tu TEXT NOT NULL REFERENCES bo_nao(ma) ON DELETE CASCADE, tep_tu TEXT NOT NULL, toi TEXT NOT NULL REFERENCES bo_nao(ma) ON DELETE CASCADE, tep_toi TEXT NOT NULL,
+    dau TEXT NOT NULL, dau_toi TEXT NOT NULL, cot TEXT NOT NULL, ai TEXT NOT NULL, luc TEXT NOT NULL, UNIQUE(toi, tep_toi))"""
+]  # dau, dau_toi: nội dung bản gốc và bản bên kia lúc đưa. cot: [{trang, cot, vi, bo}], các cột người đã xem, trống khi đích không phải trợ lý khách
 KIN = ("gia_von", "nguoi")
 
 
@@ -83,16 +86,21 @@ def _xet(cot: list[dict], cu: list[dict] | None, chon: list[Chon]) -> tuple[list
             return False
         c = da.get(khoa(x))
         return bool(x["vi"]) and not (c and (c["bo"] or c["vi"])) or cu is not None and not c
+
     chot = [{**x, "bo": moi.get(khoa(x), da.get(khoa(x), {}).get("bo", False))} for x in cot]
     co = {khoa(x) for x in cot}
-    return [x for x in cot if phai_hoi(x)], chot + [x for k, x in da.items() if x["bo"] and k not in co]  # cột đã bỏ mà lần này không có thì vẫn nhớ, lần sau nó trở lại
+    return [x for x in cot if phai_hoi(x)], chot + [
+        x for k, x in da.items() if x["bo"] and k not in co
+    ]  # cột đã bỏ mà lần này không có thì vẫn nhớ, lần sau nó trở lại
 
 
 def _duoc_cho(t: dict, n: dict, cot: list[dict], chon: list[Chon]) -> None:
     """Để khách nghe được một cột kín là việc của người quản lý, như ở trang bot."""
     giu = {(x.trang, x.cot) for x in chon if not x.bo}
     if tro_ly.vai_cua(t["ma"], n) != "quan_ly" and any(x["vi"] in KIN and (x["trang"], x["cot"]) in giu for x in cot):
-        raise Loi(f"Chỉ người quản lý {t['ten']} mới cho khách nghe được những điều này.", "Bỏ các cột đó, hoặc nhờ người quản lý đưa sang.", 403)
+        raise Loi(
+            f"Chỉ người quản lý {t['ten']} mới cho khách nghe được những điều này.", "Bỏ các cột đó, hoặc nhờ người quản lý đưa sang.", 403
+        )
 
 
 def _dat(toi: str, den: Path, tam: Path, cot: list[dict], n: dict) -> str:
@@ -118,12 +126,30 @@ def xem_truoc(duong: str, n: dict = Depends(ai), b: str = Depends(bo)):
     """Đưa được sang đâu, mỗi nơi có việc nào, và trong tệp có gì mà khách không nên nghe."""
     p = _goc(b, duong)
     toi = [x for x in nguoi.bo_nao_cua(n["ma"]) if x["ma"] != b]
-    return {"kin": _xet(_cac_cot(p), None, [])[0] if any(x["loai"] == "khach" for x in toi) else [], "bang": p.suffix.lower() in doc_vp.BANG,
-            "toi": [{"ma": x["ma"], "viec": [{"duong": d, "ten": t} for d, t in viec_khach.cac(x["ma"]).items()] if thu_muc.cua_bo_nao(x["ma"]) else []} for x in toi]}
+    return {
+        "kin": _xet(_cac_cot(p), None, [])[0] if any(x["loai"] == "khach" for x in toi) else [],
+        "bang": p.suffix.lower() in doc_vp.BANG,
+        "toi": [
+            {
+                "ma": x["ma"],
+                "viec": [{"duong": d, "ten": t} for d, t in viec_khach.cac(x["ma"]).items()] if thu_muc.cua_bo_nao(x["ma"]) else [],
+            }
+            for x in toi
+        ],
+    }
 
 
 @router.post("")
-def dua(duong: str = can(), toi: str = can(), viec: str | None = tuy(), viec_moi: str | None = tuy(), cot: list[Chon] | None = tuy(), thay: bool | None = tuy(), n: dict = Depends(ai), b: str = Depends(bo)):
+def dua(
+    duong: str = can(),
+    toi: str = can(),
+    viec: str | None = tuy(),
+    viec_moi: str | None = tuy(),
+    cot: list[Chon] | None = tuy(),
+    thay: bool | None = tuy(),
+    n: dict = Depends(ai),
+    b: str = Depends(bo),
+):
     """`thay`: bên kia đã có tệp trùng tên thì thay hay giữ cả hai. Chưa nói thì trả về {trung} để hỏi."""
     t, chon = tro_ly.trong(toi, n), cot or []
     if toi == b:
@@ -142,15 +168,31 @@ def dua(duong: str = can(), toi: str = can(), viec: str | None = tuy(), viec_moi
         with tep._sua(toi):
             for h in kho.doc("", "SELECT tep_toi FROM ds_ban WHERE tu=? AND tep_tu=? AND toi=?", b, tep_tu, toi):
                 if h["tep_toi"].startswith(viec + "/") and (goc / h["tep_toi"]).is_file():
-                    raise Loi(f"{t['ten']} đã có tệp này ở việc {thu_muc.ten_mang(goc / viec)}.", "Bản gốc đổi thì trang Tài liệu có nút Đưa bản mới.", 409)
+                    raise Loi(
+                        f"{t['ten']} đã có tệp này ở việc {thu_muc.ten_mang(goc / viec)}.",
+                        "Bản gốc đổi thì trang Tài liệu có nút Đưa bản mới.",
+                        409,
+                    )
             den = goc / viec / "_du-lieu" / Path(tep_tu).name
             if den.exists() and thay is None:
                 return {"trung": den.name}
             den = den if thay else tep._khong_trung(den)
             dau_toi = _dat(toi, den, tam, chot, n)
             moi = tep._ten(toi, den)
-            kho.ghi("", "INSERT OR REPLACE INTO ds_ban(ma, tu, tep_tu, toi, tep_toi, dau, dau_toi, cot, ai, luc) VALUES(?,?,?,?,?,?,?,?,?,?)",
-                    kho.ma_moi(), b, tep_tu, toi, moi, dau, dau_toi, json.dumps(chot, ensure_ascii=False), n["ma"], kho.bay_gio())
+            kho.ghi(
+                "",
+                "INSERT OR REPLACE INTO ds_ban(ma, tu, tep_tu, toi, tep_toi, dau, dau_toi, cot, ai, luc) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                kho.ma_moi(),
+                b,
+                tep_tu,
+                toi,
+                moi,
+                dau,
+                dau_toi,
+                json.dumps(chot, ensure_ascii=False),
+                n["ma"],
+                kho.bay_gio(),
+            )
             viec_khach.ghi_nguon(toi, viec, den.stem, moi)
     nhat_ky.ghi(b, "Đưa tệp sang trợ lý khác", f"{tep_tu} sang {t['ten']}")
     return {"duong": moi}
@@ -177,7 +219,16 @@ def bao_doi(duong: str = "", n: dict = Depends(ai), b: str = Depends(bo)):
         goc, chep = tep._goc(h["tu"]) / h["tep_tu"], tep._goc(h["toi"]) / h["tep_toi"]
         mat = not goc.is_file()
         if chep.is_file() and (den if mat else not kho.chua_tai_ve(goc.stat()) and _dau(goc) != h["dau"]):
-            ra.append({"ma": h["ma"], "den": den, "ten": Path(o_day).name, "ben": cua[ben], "viec": thu_muc.ten_mang(tep._goc(h["toi"]) / v) if not den and (v := thu_muc.goc_viec(h["tep_toi"])) else "", "mat": mat})
+            ra.append(
+                {
+                    "ma": h["ma"],
+                    "den": den,
+                    "ten": Path(o_day).name,
+                    "ben": cua[ben],
+                    "viec": thu_muc.ten_mang(tep._goc(h["toi"]) / v) if not den and (v := thu_muc.goc_viec(h["tep_toi"])) else "",
+                    "mat": mat,
+                }
+            )
     return ra
 
 
@@ -196,10 +247,24 @@ def dua_lai(ma: str, cot: list[Chon] | None = tuy(), biet_sua: str | None = tuy(
                 return {"ben": t["ten"]}
             kia = _dau(den)
             if con or kia not in (h["dau_toi"], biet_sua):
-                return {"ben": t["ten"], "hoi": con, "sua_tay": "" if kia == h["dau_toi"] else kia, "bang": tam.suffix.lower() in doc_vp.BANG}
+                return {
+                    "ben": t["ten"],
+                    "hoi": con,
+                    "sua_tay": "" if kia == h["dau_toi"] else kia,
+                    "bang": tam.suffix.lower() in doc_vp.BANG,
+                }
             _duoc_cho(t, n, chot, chon)
             _bo_cot(tam, chot)
-            kho.sua("", "ds_ban", ma, dau_toi=_dat(t["ma"], den, tam, chot, n), dau=dau, cot=json.dumps(chot, ensure_ascii=False), ai=n["ma"], luc=kho.bay_gio())
+            kho.sua(
+                "",
+                "ds_ban",
+                ma,
+                dau_toi=_dat(t["ma"], den, tam, chot, n),
+                dau=dau,
+                cot=json.dumps(chot, ensure_ascii=False),
+                ai=n["ma"],
+                luc=kho.bay_gio(),
+            )
     nhat_ky.ghi(h["tu"], "Đưa bản mới sang trợ lý khác", f"{h['tep_tu']} sang {t['ten']}")
     return {"ben": t["ten"]}
 
@@ -212,4 +277,10 @@ def thoi_nhac(ma: str, n: dict = Depends(ai), _: str = Depends(bo)):
 
 def doi_tep(b: str, cu: str, moi: str) -> None:
     for ben, o in (("tu", "tep_tu"), ("toi", "tep_toi")):
-        kho.ghi("", f"UPDATE OR REPLACE ds_ban SET {o}=?1 || substr({o}, length(?2) + 1) WHERE {ben}=?3 AND ({o}=?2 OR substr({o}, 1, length(?2) + 1)=?2 || '/')", moi, cu, b)
+        kho.ghi(
+            "",
+            f"UPDATE OR REPLACE ds_ban SET {o}=?1 || substr({o}, length(?2) + 1) WHERE {ben}=?3 AND ({o}=?2 OR substr({o}, 1, length(?2) + 1)=?2 || '/')",
+            moi,
+            cu,
+            b,
+        )

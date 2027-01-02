@@ -3,6 +3,7 @@
 Dò (RFC 9728, RFC 8414), tự đăng ký ứng dụng khách (RFC 7591) nếu hãng cho, PKCE S256, `resource` (RFC 8707), so `iss` (RFC 9207), tự làm mới token.
 Lớp `OAuthClientProvider` của thư viện không hợp ở đây: nó chờ người đăng nhập ngay trong lời gọi, và mở lại chương trình là quên hạn của token. Mượn các hàm dò của nó.
 Mọi thứ nằm mã hoá trong cột `dang_nhap`: {hang, khach, cho, token, cho_sua}. `cho_sua`: người dùng đã cho cả quyền sửa, không có thì mục khai `quyen` trong kho chỉ được xem."""
+
 import asyncio
 import json
 import re
@@ -48,23 +49,41 @@ async def do(url: str, tra: httpx.Response | None = None) -> dict | None:
     """Máy chủ MCP này đăng nhập ở đâu. Trống là nó không đăng nhập qua trình duyệt. `tra` là câu trả lời 401 của nó, nếu có."""
     async with goi_web.khach(timeout=15, follow_redirects=True) as k:
         prm, resource, scope = None, "", chuan.extract_scope_from_www_auth(tra) if tra else None
-        for d in chuan.build_protected_resource_metadata_discovery_urls(chuan.extract_resource_metadata_from_www_auth(tra) if tra else None, url):
-            if (j := await _json(k, d)) and j.get("authorization_servers") and check_resource_allowed(resource_url_from_server_url(url), str(j.get("resource") or url)):
+        for d in chuan.build_protected_resource_metadata_discovery_urls(
+            chuan.extract_resource_metadata_from_www_auth(tra) if tra else None, url
+        ):
+            if (
+                (j := await _json(k, d))
+                and j.get("authorization_servers")
+                and check_resource_allowed(resource_url_from_server_url(url), str(j.get("resource") or url))
+            ):
                 prm, resource = j, str(j.get("resource") or "")
                 break
         noi_cap = str(prm["authorization_servers"][0]) if prm else ""
         for d in chuan.build_oauth_authorization_server_metadata_discovery_urls(noi_cap or None, url):
             j = await _json(k, d)
-            if j and _an_toan(j.get("authorization_endpoint")) and _an_toan(j.get("token_endpoint")) and (not noi_cap or chuan.issuers_match(str(j.get("issuer")), noi_cap)):
+            if (
+                j
+                and _an_toan(j.get("authorization_endpoint"))
+                and _an_toan(j.get("token_endpoint"))
+                and (not noi_cap or chuan.issuers_match(str(j.get("issuer")), noi_cap))
+            ):
                 break
         else:
             return None
     scope = scope or " ".join((prm or {}).get("scopes_supported") or []) or None
     if scope and "offline_access" in (j.get("scopes_supported") or []) and "offline_access" not in scope.split():
         scope += " offline_access"
-    return {"cap": str(j.get("issuer") or noi_cap), "vao": j["authorization_endpoint"], "doi": j["token_endpoint"], "dang_ky": j["registration_endpoint"] if _an_toan(j.get("registration_endpoint")) else "",
-            "cach": j.get("token_endpoint_auth_methods_supported"), "scope": scope, "resource": resource or resource_url_from_server_url(url).rstrip("/"),
-            "co_iss": bool(j.get("authorization_response_iss_parameter_supported"))}
+    return {
+        "cap": str(j.get("issuer") or noi_cap),
+        "vao": j["authorization_endpoint"],
+        "doi": j["token_endpoint"],
+        "dang_ky": j["registration_endpoint"] if _an_toan(j.get("registration_endpoint")) else "",
+        "cach": j.get("token_endpoint_auth_methods_supported"),
+        "scope": scope,
+        "resource": resource or resource_url_from_server_url(url).rstrip("/"),
+        "co_iss": bool(j.get("authorization_response_iss_parameter_supported")),
+    }
 
 
 async def _json(k: httpx.AsyncClient, url: str) -> dict | None:
@@ -100,7 +119,13 @@ def ra(h: dict) -> dict:
     """Phần trang cần biết: đã đăng nhập chưa, có phải tự nhập mã ứng dụng không."""
     dn = khoa.giai(h["dang_nhap"])
     cho = dn.get("cho")
-    return {"dang_cho": h["ma"] in _dang_doi or bool(cho) and time.time() - cho["luc"] < HAN_CHO, "da_vao": bool(dn.get("token")), "xin_sua": bool(dn.get("token") and kho_ung_dung.khai(h["dich_vu"])["quyen_sua"]) and not dn.get("cho_sua"), "can_ma": bool(dn.get("hang")) and not dn["hang"]["dang_ky"] and not dn.get("khach"), "ve": dia_chi_ve()}
+    return {
+        "dang_cho": h["ma"] in _dang_doi or bool(cho) and time.time() - cho["luc"] < HAN_CHO,
+        "da_vao": bool(dn.get("token")),
+        "xin_sua": bool(dn.get("token") and kho_ung_dung.khai(h["dich_vu"])["quyen_sua"]) and not dn.get("cho_sua"),
+        "can_ma": bool(dn.get("hang")) and not dn["hang"]["dang_ky"] and not dn.get("khach"),
+        "ve": dia_chi_ve(),
+    }
 
 
 def _duoc_sua(h: dict, dn: dict) -> bool:
@@ -119,7 +144,14 @@ def khach_chung(bo_nao: str, cap: str) -> dict | None:
     if cap.rstrip("/") != GOOGLE:
         return None
     cac = [khoa.giai(h["dang_nhap"]) for h in kho.doc(bo_nao, "SELECT dang_nhap FROM ket_noi ORDER BY rowid DESC")]
-    return next((k for k in (dn["khach"] for dn in cac if dn.get("token")) if k["tu_nhap"] and k["cap"].rstrip("/") == GOOGLE and k["ve"] == dia_chi_ve()), None)
+    return next(
+        (
+            k
+            for k in (dn["khach"] for dn in cac if dn.get("token"))
+            if k["tu_nhap"] and k["cap"].rstrip("/") == GOOGLE and k["ve"] == dia_chi_ve()
+        ),
+        None,
+    )
 
 
 def nho_hang(bo_nao: str, ma: str, hang: dict) -> None:
@@ -133,16 +165,32 @@ async def bat_dau(bo_nao: str, ma: str, ma_ud: str = "", bi_mat_ud: str = "", ch
     h, dn = _doc(bo_nao, ma)
     hang = await do(json.loads(h["dong_lenh"])["url"]) or dn.get("hang")
     if not hang:
-        raise Loi(f"{h['ten']} không có trang đăng nhập cho ứng dụng ngoài.", "Dán mã truy cập (API key, token) của ứng dụng vào ô bên dưới.")
+        raise Loi(
+            f"{h['ten']} không có trang đăng nhập cho ứng dụng ngoài.", "Dán mã truy cập (API key, token) của ứng dụng vào ô bên dưới."
+        )
     khai, cho_sua = kho_ung_dung.khai(h["dich_vu"]), cho_sua or bool(dn.get("cho_sua"))
     if khai["quyen"]:
-        them = [q for q in (dn.get("xin_them") or "").split() if cho_sua and khai["quyen_sua"] or "write" not in q and q not in khai["quyen_sua"]]
+        them = [
+            q
+            for q in (dn.get("xin_them") or "").split()
+            if cho_sua and khai["quyen_sua"] or "write" not in q and q not in khai["quyen_sua"]
+        ]
         hang["scope"] = " ".join(dict.fromkeys([*khai["quyen"], *(khai["quyen_sua"] if cho_sua else ()), *them]))
     else:
-        hang["scope"] = " ".join(dict.fromkeys(f"{hang['scope'] or ''} {(dn.get('hang') or {}).get('scope') or ''} {dn.get('xin_them') or ''}".split())) or None
+        hang["scope"] = (
+            " ".join(dict.fromkeys(f"{hang['scope'] or ''} {(dn.get('hang') or {}).get('scope') or ''} {dn.get('xin_them') or ''}".split()))
+            or None
+        )
     ve, khach = dia_chi_ve(), dn.get("khach")
     if ma_ud:
-        khach = {"ma": ma_ud.strip(), "bi_mat": bi_mat_ud.strip(), "cach": _cach(hang["cach"], bool(bi_mat_ud.strip())), "cap": hang["cap"], "ve": ve, "tu_nhap": True}
+        khach = {
+            "ma": ma_ud.strip(),
+            "bi_mat": bi_mat_ud.strip(),
+            "cach": _cach(hang["cach"], bool(bi_mat_ud.strip())),
+            "cap": hang["cap"],
+            "ve": ve,
+            "tu_nhap": True,
+        }
     elif khach and (khach["cap"] != hang["cap"] or khach["ve"] != ve and not khach["tu_nhap"]):
         khach = None
     if not khach and not hang["dang_ky"]:
@@ -150,11 +198,28 @@ async def bat_dau(bo_nao: str, ma: str, ma_ud: str = "", bi_mat_ud: str = "", ch
     if not khach:
         if not hang["dang_ky"]:
             _ghi(bo_nao, ma, {**dn, "hang": hang})
-            raise CanMaUngDung(f"{h['ten']} chưa cho Zero tự đăng ký.", f"Tạo một ứng dụng ở trang nhà phát triển của {h['ten']}, đặt địa chỉ quay về là {ve}, rồi dán Client ID vào đây.")
-        khach = await _dang_ky(h["ten"], {**hang, "scope": " ".join([*khai["quyen"], *khai["quyen_sua"]]) or hang["scope"]}, ve)  # đăng ký đủ cả hai mức để sau này xin thêm không phải đăng ký lại
+            raise CanMaUngDung(
+                f"{h['ten']} chưa cho Zero tự đăng ký.",
+                f"Tạo một ứng dụng ở trang nhà phát triển của {h['ten']}, đặt địa chỉ quay về là {ve}, rồi dán Client ID vào đây.",
+            )
+        khach = await _dang_ky(
+            h["ten"], {**hang, "scope": " ".join([*khai["quyen"], *khai["quyen_sua"]]) or hang["scope"]}, ve
+        )  # đăng ký đủ cả hai mức để sau này xin thêm không phải đăng ký lại
     pkce, state = PKCEParameters.generate(), f"{bo_nao}.{ma}.{secrets.token_urlsafe(24)}"
-    _ghi(bo_nao, ma, {**dn, "hang": hang, "khach": khach, "cho": {"state": state, "pkce": pkce.code_verifier, "luc": time.time(), "cho_sua": cho_sua}})
-    hoi = {"response_type": "code", "client_id": khach["ma"], "redirect_uri": ve, "state": state, "code_challenge": pkce.code_challenge, "code_challenge_method": "S256", "resource": hang["resource"]}
+    _ghi(
+        bo_nao,
+        ma,
+        {**dn, "hang": hang, "khach": khach, "cho": {"state": state, "pkce": pkce.code_verifier, "luc": time.time(), "cho_sua": cho_sua}},
+    )
+    hoi = {
+        "response_type": "code",
+        "client_id": khach["ma"],
+        "redirect_uri": ve,
+        "state": state,
+        "code_challenge": pkce.code_challenge,
+        "code_challenge_method": "S256",
+        "resource": hang["resource"],
+    }
     if hang["scope"]:
         hoi |= {"scope": hang["scope"]} | ({"prompt": "consent"} if "offline_access" in hang["scope"].split() else {})
     if hang["cap"].rstrip("/") == GOOGLE:  # không xin offline thì Google không đưa mã làm mới, mỗi giờ lại phải đăng nhập
@@ -169,16 +234,34 @@ def _cach(nhan: list | None, co_bi_mat: bool) -> str:
 
 
 async def _dang_ky(ten: str, hang: dict, ve: str) -> dict:
-    than = {"client_name": "Zero", "redirect_uris": [ve], "grant_types": ["authorization_code", "refresh_token"], "response_types": ["code"], "application_type": "native"}
+    than = {
+        "client_name": "Zero",
+        "redirect_uris": [ve],
+        "grant_types": ["authorization_code", "refresh_token"],
+        "response_types": ["code"],
+        "application_type": "native",
+    }
     if hang["cach"]:
-        than["token_endpoint_auth_method"] = next((c for c in ("none", "client_secret_post", "client_secret_basic") if c in hang["cach"]), "none")
+        than["token_endpoint_auth_method"] = next(
+            (c for c in ("none", "client_secret_post", "client_secret_basic") if c in hang["cach"]), "none"
+        )
     if hang["scope"]:
         than["scope"] = hang["scope"]
     ma, j = await _gui(hang["dang_ky"], json=than)
     if ma not in (200, 201) or not j.get("client_id"):
-        raise Loi(f"{ten} không nhận Zero đăng ký (mã {ma}). {_ly_do(j)}".strip(), "Dùng khoá hoặc mã truy cập của ứng dụng thay cho đăng nhập, hoặc bấm Đăng nhập lại sau ít phút.")
+        raise Loi(
+            f"{ten} không nhận Zero đăng ký (mã {ma}). {_ly_do(j)}".strip(),
+            "Dùng khoá hoặc mã truy cập của ứng dụng thay cho đăng nhập, hoặc bấm Đăng nhập lại sau ít phút.",
+        )
     bm = j.get("client_secret") or ""
-    return {"ma": j["client_id"], "bi_mat": bm, "cach": j.get("token_endpoint_auth_method") or _cach(hang["cach"], bool(bm)), "cap": hang["cap"], "ve": ve, "tu_nhap": False}
+    return {
+        "ma": j["client_id"],
+        "bi_mat": bm,
+        "cach": j.get("token_endpoint_auth_method") or _cach(hang["cach"], bool(bm)),
+        "cap": hang["cap"],
+        "ve": ve,
+        "tu_nhap": False,
+    }
 
 
 async def ve(state: str, code: str, iss: str, loi: str, chi_tiet: str) -> tuple[str, bool]:
@@ -206,30 +289,59 @@ async def _doi_ma(bo_nao: str, ma: str, h: dict, dn: dict, cho: dict, code: str,
     if iss and iss != hang["cap"] or not iss and hang["co_iss"]:
         return "Câu trả lời không phải từ đúng nơi vừa đăng nhập nên Zero không nhận. Quay lại Zero, bấm Đăng nhập lần nữa.", False
     if loi or not code:
-        chu = f"Đã bấm từ chối ở trang của hãng nên {h['ten']} {'vẫn dùng tài khoản cũ' if dn.get('token') else 'chưa được nối'}." if loi == "access_denied" else f"{h['ten']} không cho đăng nhập: {(chi_tiet or loi or 'không nói lý do')[:200]}."
+        chu = (
+            f"Đã bấm từ chối ở trang của hãng nên {h['ten']} {'vẫn dùng tài khoản cũ' if dn.get('token') else 'chưa được nối'}."
+            if loi == "access_denied"
+            else f"{h['ten']} không cho đăng nhập: {(chi_tiet or loi or 'không nói lý do')[:200]}."
+        )
         if not dn.get("token"):
             kho.sua(bo_nao, "ket_noi", ma, trang_thai="dang_nhap", loi=chu, cach_sua="Muốn nối thì bấm Đăng nhập lại rồi bấm cho phép.")
         return chu, False
-    st, j = await _gui(hang["doi"], khach, grant_type="authorization_code", code=code, redirect_uri=khach["ve"], code_verifier=cho["pkce"], resource=hang["resource"])
+    st, j = await _gui(
+        hang["doi"],
+        khach,
+        grant_type="authorization_code",
+        code=code,
+        redirect_uri=khach["ve"],
+        code_verifier=cho["pkce"],
+        resource=hang["resource"],
+    )
     if st != 200 or not j.get("access_token"):
         chu = f"{h['ten']} không đổi được mã đăng nhập (mã {st}). {_ly_do(j)}".strip()
         if not dn.get("token"):
-            kho.sua(bo_nao, "ket_noi", ma, trang_thai="dang_nhap", loi=chu, cach_sua="Bấm Đăng nhập lại. Nếu tự nhập Client ID thì kiểm lại mã đó.")
+            kho.sua(
+                bo_nao,
+                "ket_noi",
+                ma,
+                trang_thai="dang_nhap",
+                loi=chu,
+                cach_sua="Bấm Đăng nhập lại. Nếu tự nhập Client ID thì kiểm lại mã đó.",
+            )
         return chu, False
     dn.pop("xin_them", None)
     sua = kho_ung_dung.khai(h["dich_vu"])["quyen_sua"]
-    dn["cho_sua"] = bool(cho.get("cho_sua")) and (not sua or not j.get("scope") or any(q in j["scope"].split() for q in sua))  # ở trang của hãng người ta bỏ tích được
+    dn["cho_sua"] = bool(cho.get("cho_sua")) and (
+        not sua or not j.get("scope") or any(q in j["scope"].split() for q in sua)
+    )  # ở trang của hãng người ta bỏ tích được
     _cat_token(bo_nao, ma, dn, j)
     bm = {k: v for k, v in khoa.giai(h["bi_mat"]).items() if k.lower() != "authorization"}
     kho.sua(bo_nao, "ket_noi", ma, bi_mat=khoa.ma_hoa(bm), bat=1)
     k = await ket_noi.thu(bo_nao, ma)
-    return (f"Đã nối {h['ten']}. Đóng trang này và quay lại Zero.", True) if k["trang_thai"] == "tot" else (f"Đã đăng nhập nhưng {h['ten']} chưa chạy: {k['loi']}", False)
+    return (
+        (f"Đã nối {h['ten']}. Đóng trang này và quay lại Zero.", True)
+        if k["trang_thai"] == "tot"
+        else (f"Đã đăng nhập nhưng {h['ten']} chưa chạy: {k['loi']}", False)
+    )
 
 
 def _cat_token(bo_nao: str, ma: str, dn: dict, j: dict) -> str:
     cu = dn.get("token") or {}
     han = j.get("expires_in")
-    dn["token"] = {"vao": j["access_token"], "moi": j.get("refresh_token") or cu.get("moi"), "het": time.time() + float(han) if han else None}
+    dn["token"] = {
+        "vao": j["access_token"],
+        "moi": j.get("refresh_token") or cu.get("moi"),
+        "het": time.time() + float(han) if han else None,
+    }
     _ghi(bo_nao, ma, dn)
     for l in luot.dang_chay.values():  # lượt đang chạy cũng phải che token mới
         if l.bo_nao == bo_nao:
@@ -250,7 +362,9 @@ async def token(bo_nao: str, ma: str, hong: str = "") -> str:
         if not t["moi"]:
             _bo_token(bo_nao, ma, dn)
             raise CanDangNhap(f"Đăng nhập của {h['ten']} đã hết hạn.")
-        st, j = await _gui(dn["hang"]["doi"], dn["khach"], grant_type="refresh_token", refresh_token=t["moi"], resource=dn["hang"]["resource"])
+        st, j = await _gui(
+            dn["hang"]["doi"], dn["khach"], grant_type="refresh_token", refresh_token=t["moi"], resource=dn["hang"]["resource"]
+        )
         if st == 200 and j.get("access_token"):
             return _cat_token(bo_nao, ma, dn, j)
         if st in (400, 401, 403):

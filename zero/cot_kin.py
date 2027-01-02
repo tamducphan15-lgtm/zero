@@ -1,4 +1,5 @@
 """Tệp sắp cho trợ lý khách đọc có gì là chuyện trong nhà: cột giá vốn, danh sách người. Hàm thuần trên tệp, không biết trợ lý nào."""
+
 import csv
 import re
 from io import StringIO
@@ -52,7 +53,9 @@ def _tieu(b: Bang) -> tuple[dict[int, list[str]], dict[int, str]]:
     for i, o in enumerate(b.values()):
         if i and any(re.fullmatch(r"[+\d][\d.,\s]+(?:đ|k|vnđ|vnd|đồng)?", x, re.I) for x in list(o.values())[1:]):
             break
-        ten = max(ten, o, key=len)  # dòng nhiều ô nhất, dòng trên thắng: tiêu đề bảng chỉ có một ô, còn bảng toàn chữ thì mọi dòng dài bằng nhau
+        ten = max(
+            ten, o, key=len
+        )  # dòng nhiều ô nhất, dòng trên thắng: tiêu đề bảng chỉ có một ô, còn bảng toàn chữ thì mọi dòng dài bằng nhau
         for c, x in o.items():
             if len(x) < 40:
                 ra.setdefault(c, []).append(x)
@@ -62,7 +65,13 @@ def _tieu(b: Bang) -> tuple[dict[int, list[str]], dict[int, str]]:
 def _ten_cot(b: Bang) -> dict[int, str]:
     """Tên mỗi cột. Thêm bớt dòng thì tên vẫn vậy, để lần sau nhận ra đúng cột đó."""
     tieu, ten = _tieu(b)
-    return {c: next((x for x in tieu.get(c, ()) if la_von(x)), "") or ten.get(c) or tieu.get(c, [""])[0] or f"Cột {openpyxl.utils.get_column_letter(c)}" for c in sorted({c for o in b.values() for c in o})}
+    return {
+        c: next((x for x in tieu.get(c, ()) if la_von(x)), "")
+        or ten.get(c)
+        or tieu.get(c, [""])[0]
+        or f"Cột {openpyxl.utils.get_column_letter(c)}"
+        for c in sorted({c for o in b.values() for c in o})
+    }
 
 
 def _cot_kin(b: Bang) -> dict[int, tuple[str, str]]:
@@ -74,10 +83,21 @@ def _cot_kin(b: Bang) -> dict[int, tuple[str, str]]:
                 may.setdefault(c, set()).add(so)
     gon = {c: [kiem_khach.gon(x) for x in ds] for c, ds in tieu.items()}
     co = lambda mau: any(mau.search(x) for ds in gon.values() for x in ds)  # noqa: E731
-    la_nguoi = co(_KHACH) and (co(_LIEN_LAC) or co(_DIA_CHI)) or not co(_CUA_TIEM) and (any(_TEN.fullmatch(x) for ds in gon.values() for x in ds) and co(_LIEN_LAC) or any(len(s) > 2 for s in may.values()))
+    la_nguoi = (
+        co(_KHACH)
+        and (co(_LIEN_LAC) or co(_DIA_CHI))
+        or not co(_CUA_TIEM)
+        and (any(_TEN.fullmatch(x) for ds in gon.values() for x in ds) and co(_LIEN_LAC) or any(len(s) > 2 for s in may.values()))
+    )
     ra = {c: (ten[c], "gia_von") for c, ds in tieu.items() if any(map(la_von, ds))}
     if la_nguoi:
-        ra |= {c: (ten[c], "nguoi") for c in sorted({*gon, *may}) if len(may.get(c, ())) > 2 or any(m.search(x) for m in (_KHACH, _LIEN_LAC, _DIA_CHI) for x in gon.get(c, ())) or any(_TEN.fullmatch(x) for x in gon.get(c, ()))}
+        ra |= {
+            c: (ten[c], "nguoi")
+            for c in sorted({*gon, *may})
+            if len(may.get(c, ())) > 2
+            or any(m.search(x) for m in (_KHACH, _LIEN_LAC, _DIA_CHI) for x in gon.get(c, ()))
+            or any(_TEN.fullmatch(x) for x in gon.get(c, ()))
+        }
     return ra
 
 
@@ -102,11 +122,16 @@ def cac_cot(p: Path) -> list[dict]:
 
 def bo_cot(p: Path, bo: list[dict]) -> None:
     """Xoá hẳn các cột này khỏi bảng tính. Công thức thành con số đang hiện, vì công thức còn trỏ vào cột vừa xoá thì ra số sai."""
-    cot = {trang: {c for c, ten in _ten_cot(b).items() if any(x["cot"] == ten and x["trang"] == trang for x in bo)} for trang, b in bang(p).items()}
+    cot = {
+        trang: {c for c, ten in _ten_cot(b).items() if any(x["cot"] == ten and x["trang"] == trang for x in bo)}
+        for trang, b in bang(p).items()
+    }
     if p.suffix.lower() in (".csv", ".tsv"):
         kieu = doc_vp._doc_csv(p)
         ra = StringIO()
-        csv.writer(ra, delimiter=kieu["dau"], lineterminator="\n").writerows([x for i, x in enumerate(d, 1) if i not in cot["csv"]] for d in kieu["dong"])
+        csv.writer(ra, delimiter=kieu["dau"], lineterminator="\n").writerows(
+            [x for i, x in enumerate(d, 1) if i not in cot["csv"]] for d in kieu["dong"]
+        )
         p.write_text(ra.getvalue(), "utf-8-sig", newline="")
         return
     if p.suffix.lower() != ".xlsx":
@@ -117,7 +142,10 @@ def bo_cot(p: Path, bo: list[dict]) -> None:
             for o in t._cells.values():
                 if o.data_type == "f":
                     if (v := hien[t.title].cell(o.row, o.column).value) is None:
-                        raise Loi(f"Ô {o.coordinate} ở trang {t.title} là công thức chưa có kết quả nên chưa bỏ cột được.", "Mở tệp bằng Excel, lưu lại, rồi bấm lần nữa.")
+                        raise Loi(
+                            f"Ô {o.coordinate} ở trang {t.title} là công thức chưa có kết quả nên chưa bỏ cột được.",
+                            "Mở tệp bằng Excel, lưu lại, rồi bấm lần nữa.",
+                        )
                     o.value = v
             for c in sorted(cot.get(t.title, ()), reverse=True):
                 t.delete_cols(c)

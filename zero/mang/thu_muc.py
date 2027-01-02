@@ -2,6 +2,7 @@
 
 Ai ở chung một trợ lý thì chung thư mục, vì chung dữ liệu. Cần tách quyền xem thì lập trợ lý khác: lượt của trợ lý này không đọc được gì của trợ lý kia. Lập trợ lý là có thư mục luôn, trợ lý có từ trước thì lúc mở Zero được chuyển sang (`chuyen`), đồ cũ chép qua, chỗ cũ để nguyên.
 Trong `tl_nha`, `cho` là tên thư mục (thư mục dựng trước 30/12/2026 mang mã người, để nguyên chỗ), `bat` là đã chuyển xong (1: chuyển hồi còn công tắc, chưa mang ghi chú Wiki và cách làm sang; 2: chưa mang quy định cũ trong sổ sang; 3: đủ), `ban` là dấu của phần mặc định đã cài: khác với `nen/` đang có, dù là lên bản mới hay về bản cũ, thì cài lại. Đồ của người dùng thì bộ cài không đụng."""
+
 import asyncio
 import hashlib
 import io
@@ -21,11 +22,14 @@ from .. import cach_ly, cho_de, giu_nha, kho, kho_git, may, nhat_ky
 from ..loi import Loi
 
 NEN = Path(__file__).resolve().parents[2] / "nen" / "mac-dinh"
-BANG_CHUNG = ["CREATE TABLE tl_moi(nguoi TEXT PRIMARY KEY REFERENCES nguoi(ma) ON DELETE CASCADE, ban TEXT NOT NULL DEFAULT '', bo_nao TEXT NOT NULL DEFAULT '', bat INTEGER NOT NULL DEFAULT 0)", """
+BANG_CHUNG = [
+    "CREATE TABLE tl_moi(nguoi TEXT PRIMARY KEY REFERENCES nguoi(ma) ON DELETE CASCADE, ban TEXT NOT NULL DEFAULT '', bo_nao TEXT NOT NULL DEFAULT '', bat INTEGER NOT NULL DEFAULT 0)",
+    """
     CREATE TABLE tl_nha(bo_nao TEXT PRIMARY KEY, cho TEXT NOT NULL, ban TEXT NOT NULL DEFAULT '', bat INTEGER NOT NULL DEFAULT 0);
     INSERT OR IGNORE INTO tl_nha(bo_nao, cho, ban, bat) SELECT bo_nao, nguoi, ban, bat FROM tl_moi WHERE bo_nao<>'' ORDER BY bat DESC""",
     # cho: thư mục chứa mọi thư mục trợ lý, một dòng. doi_ten: tên trợ lý vừa đổi mà thư mục chưa đổi theo được
-    "CREATE TABLE tl_cho(cho TEXT NOT NULL); ALTER TABLE tl_nha ADD COLUMN doi_ten INTEGER NOT NULL DEFAULT 0"]
+    "CREATE TABLE tl_cho(cho TEXT NOT NULL); ALTER TABLE tl_nha ADD COLUMN doi_ten INTEGER NOT NULL DEFAULT 0",
+]
 TRAN_CHEP = 2_000_000_000  # byte: tài liệu cũ nhiều hơn chừng này thì không tự chép, kẻo người dùng đợi cả chục phút ở câu đầu tiên
 _khoa = threading.Lock()  # bộ cài thay cả phần mặc định: hai lần cài chồng nhau thì phá nhau
 _khoa_tai = threading.Lock()
@@ -110,13 +114,18 @@ def _dat_cho_moi(bo_nao: str) -> None:
 def _bao(bo_nao: str, loai: str, tieu_de: str, chu: str, ma: str = "", **kem) -> None:
     """Chuông cho những người quản trợ lý này. `ma`: gọi lại bao nhiêu lần cũng chỉ một dòng."""
     from .. import bao
+
     for n in kho.doc("", "SELECT nguoi FROM vai WHERE bo_nao=? AND vai='quan_ly'", bo_nao):
         bao.gui(bo_nao, n["nguoi"], loai, tieu_de, chu, **kem, ma=ma and f"{ma}-{n['nguoi']}")
 
 
 def phan_may(p: Path) -> bool:
     """Phần do bộ cài đặt vào, có khi nằm trong gói xuất từ một trợ lý khác."""
-    return p.parts[:2] == ("_skill", "mac-dinh") or ".claude" in p.parts or p.name.lower() in ("claude.md", ".gitignore", ".gitattributes", "_muc-luc.md", cho_de.DAU, cho_de.DOC_TRUOC.lower())
+    return (
+        p.parts[:2] == ("_skill", "mac-dinh")
+        or ".claude" in p.parts
+        or p.name.lower() in ("claude.md", ".gitignore", ".gitattributes", "_muc-luc.md", cho_de.DAU, cho_de.DOC_TRUOC.lower())
+    )
 
 
 def _chep_do_cu(bo_nao: str, viec: Path, de: bool) -> str:
@@ -130,7 +139,9 @@ def _chep_do_cu(bo_nao: str, viec: Path, de: bool) -> str:
     ds = [m for m in ca if not kho.chua_tai_ve(m.stat())]
     tren_mang = f" Còn {n} tệp mới chỉ nằm trên OneDrive hay Google Drive nên chưa chép được." if (n := len(ca) - len(ds)) else ""
     if nhieu := sum(m.stat().st_size for m in ds) > TRAN_CHEP:
-        dang = [h["duong"] for h in kho.doc(bo_nao, "SELECT duong FROM rieng_tep")] + [h["goc"] for h in kho.doc("", "SELECT goc FROM chia_se WHERE bo_nao=? AND song=1", bo_nao)]  # bot khách và người ngoài đang trông vào
+        dang = [h["duong"] for h in kho.doc(bo_nao, "SELECT duong FROM rieng_tep")] + [
+            h["goc"] for h in kho.doc("", "SELECT goc FROM chia_se WHERE bo_nao=? AND song=1", bo_nao)
+        ]  # bot khách và người ngoài đang trông vào
         ds = [m for m in ds if any(Path(m.path).relative_to(cu).as_posix().startswith(d) for d in dang)]
     for m in ds:
         den = viec / (duong := Path(m.path).relative_to(cu))
@@ -141,7 +152,11 @@ def _chep_do_cu(bo_nao: str, viec: Path, de: bool) -> str:
         return f"Tài liệu cũ nhiều quá nên chưa tự chép, vẫn nằm nguyên ở {cu}. Cần Zero đọc tệp nào thì thả tệp đó vào trang Tài liệu."
     if ngoai:
         return f"Tài liệu ở {ngoai} đã chép vào trang Tài liệu. Từ nay Zero làm trên bản chép đó, thư mục gốc để nguyên.{tren_mang}"
-    return "Tài liệu nay chia theo từng mảng việc ở trang Tài liệu, đồ cũ đã chép sang đủ. Quy định đã dặn nằm ở trang Quy định, vẫn còn hiệu lực." if ds or kho.mot(bo_nao, "SELECT 1 FROM tin LIMIT 1") else ""
+    return (
+        "Tài liệu nay chia theo từng mảng việc ở trang Tài liệu, đồ cũ đã chép sang đủ. Quy định đã dặn nằm ở trang Quy định, vẫn còn hiệu lực."
+        if ds or kho.mot(bo_nao, "SELECT 1 FROM tin LIMIT 1")
+        else ""
+    )
 
 
 def _chep_not(bo_nao: str) -> None:
@@ -163,6 +178,7 @@ def _chep_not(bo_nao: str) -> None:
 def doc(p: Path) -> str:
     """Chữ của một tệp, bảng mã nào cũng đọc. Không có, hay chương trình khác đang giữ, thì trống: một tệp hỏng không được làm hỏng cả trang."""
     from . import tep  # tep cần tệp này
+
     try:
         return tep.doc_chu(p)[0]
     except OSError:
@@ -210,9 +226,24 @@ def ban_nen() -> str:
 
 def _cai(cho: int, **bien: str) -> None:
     """`TRONG_WINDOWS`: đừng để lối tắt lên màn hình, Zero có trang riêng."""
-    bien = kho_git.bien_sach() | {"THU_VIEN": str(kho.goc / "thu-vien"), "TRONG_WINDOWS": "1", "PIP_NO_CACHE_DIR": "1", "MPLCONFIGDIR": str(kho.goc / "tam" / "mpl"), **bien}
+    bien = kho_git.bien_sach() | {
+        "THU_VIEN": str(kho.goc / "thu-vien"),
+        "TRONG_WINDOWS": "1",
+        "PIP_NO_CACHE_DIR": "1",
+        "MPLCONFIGDIR": str(kho.goc / "tam" / "mpl"),
+        **bien,
+    }
     try:
-        r = subprocess.run([sys.executable, "-B", str(NEN / "cai-dat.py")], env=bien, stdin=subprocess.DEVNULL, capture_output=True, encoding="utf-8", errors="replace", timeout=cho, creationflags=may.AN)
+        r = subprocess.run(
+            [sys.executable, "-B", str(NEN / "cai-dat.py")],
+            env=bien,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=cho,
+            creationflags=may.AN,
+        )
         hong = (r.stdout + r.stderr)[-3000:] if r.returncode else ""
     except subprocess.TimeoutExpired:
         hong = f"quá {cho} giây"
@@ -227,7 +258,9 @@ def _dau_ban(ten: str) -> str:
 
 def ten_nguoi(bo_nao: str) -> str:
     """Tên người mà trợ lý này phục vụ, nằm trong phần mặc định: người quản lập nó."""
-    n = kho.mot("", "SELECT n.ten FROM vai v JOIN nguoi n ON n.ma=v.nguoi WHERE v.bo_nao=? ORDER BY v.vai<>'quan_ly', v.rowid LIMIT 1", bo_nao)
+    n = kho.mot(
+        "", "SELECT n.ten FROM vai v JOIN nguoi n ON n.ma=v.nguoi WHERE v.bo_nao=? ORDER BY v.vai<>'quan_ly', v.rowid LIMIT 1", bo_nao
+    )
     return n["ten"] if n else "bạn"
 
 
@@ -242,7 +275,13 @@ def dung(bo_nao: str) -> Path:
         if not cu or cu["ban"] != ban or not (p / "canh-giu" / "canh.py").is_file():
             _cai_nha(p, ten)
             moi = True
-            kho.ghi("", "INSERT INTO tl_nha(bo_nao, cho, ban) VALUES(?,?,?) ON CONFLICT(bo_nao) DO UPDATE SET ban=excluded.ban", bo_nao, p.name, ban)
+            kho.ghi(
+                "",
+                "INSERT INTO tl_nha(bo_nao, cho, ban) VALUES(?,?,?) ON CONFLICT(bo_nao) DO UPDATE SET ban=excluded.ban",
+                bo_nao,
+                p.name,
+                ban,
+            )
     if moi:  # ngoài `_khoa`: `giu` khoá theo thư mục trước rồi mới tới `_khoa`, làm ngược lại là hai bên đợi nhau mãi
         giu_nha.chep(p)
         if cua_bo_nao(bo_nao):
@@ -263,10 +302,12 @@ def _cai_nha(p: Path, ten: str) -> None:
 def kiem_canh(bo_nao: str) -> str:
     """Chạy thử lớp canh của trợ lý này: lúc vừa tạo, vừa cài lại, vừa khôi phục, và lúc mở trang của nó. Hỏng thì cài lại rồi thử lần nữa. Vẫn hỏng thì báo người và `suc_canh` thử tiếp ở phía sau, trong lúc đó không gì được gửi ra ngoài. Trả về lý do, trống là đang chạy."""
     from .. import chu_nha, suc_canh  # nó cần tệp này
+
     p = nha(bo_nao)
 
     def thu() -> str:
         return chu_nha.cua(p).tu_kiem() if giu_nha.canh_con_nguyen(p / "canh-giu") else "tệp của lớp canh thiếu hay trỏ sai chỗ"
+
     if ly := thu():
         nhat_ky.log.error("Lớp canh của %s chưa chạy, đang cài lại: %s", bo_nao, ly)
         with suppress(Loi), _khoa:
@@ -303,12 +344,21 @@ def giu(bo_nao: str) -> None:
         with _khoa:
             _cai_nha(p, ten)
         return not cu or cu["ban"] != _dau_ban(ten)
-    if not (kho.goc / "du-phong" / p.name / "so.jsonl").is_file() and not (p / "canh-giu").is_dir() and cua_bo_nao(bo_nao):  # mất cả bản thứ hai: dựng phần canh trống để Zero còn chạy, và nói thẳng là phải lấy từ bản sao lưu
+
+    if (
+        not (kho.goc / "du-phong" / p.name / "so.jsonl").is_file() and not (p / "canh-giu").is_dir() and cua_bo_nao(bo_nao)
+    ):  # mất cả bản thứ hai: dựng phần canh trống để Zero còn chạy, và nói thẳng là phải lấy từ bản sao lưu
         con_tep = (p / "cong-viec").is_dir()
         (p / "canh-giu").mkdir(parents=True)
         dung(bo_nao)
-        ke = [("Sổ đã gửi và bản dự phòng đều không còn, tài liệu thì vẫn đủ. Vào Cài đặt, Sao lưu để lấy lại sổ đã gửi" if con_tep else
-               "Thư mục trợ lý và bản dự phòng đều không còn. Zero đã dựng thư mục trống. Vào Cài đặt, Sao lưu để lấy lại tài liệu và sổ đã gửi") + ". Trước khi lấy lại, Zero không nhớ đã gửi gì"]
+        ke = [
+            (
+                "Sổ đã gửi và bản dự phòng đều không còn, tài liệu thì vẫn đủ. Vào Cài đặt, Sao lưu để lấy lại sổ đã gửi"
+                if con_tep
+                else "Thư mục trợ lý và bản dự phòng đều không còn. Zero đã dựng thư mục trống. Vào Cài đặt, Sao lưu để lấy lại tài liệu và sổ đã gửi"
+            )
+            + ". Trước khi lấy lại, Zero không nhớ đã gửi gì"
+        ]
     elif not (ke := giu_nha.soat(p.name, cai)):
         return
     nhat_ky.ghi(bo_nao, "Tự dựng lại thư mục trợ lý", ". ".join(ke), loi=True)
@@ -339,7 +389,11 @@ def bo_han(bo_nao: str) -> None:
         for x, den in reversed(da):
             kho.doi_cho(den, x, cho=5)
         ten = next((t for x, _ in cac if x.is_dir() and (t := cho_de.tep_dang_mo(x))), "")
-        raise Loi(f"{ten or 'Có tệp của trợ lý này'} đang mở ở chương trình khác nên chưa xoá được.", "Đóng Word, Excel và cửa sổ đang mở thư mục đó rồi bấm lại. Chưa có gì bị xoá.", 409) from None
+        raise Loi(
+            f"{ten or 'Có tệp của trợ lý này'} đang mở ở chương trình khác nên chưa xoá được.",
+            "Đóng Word, Excel và cửa sổ đang mở thư mục đó rồi bấm lại. Chưa có gì bị xoá.",
+            409,
+        ) from None
     finally:
         kho.quen_viec_that()
     for den in (*(d for _, d in da), so):
@@ -352,7 +406,10 @@ def bo_han(bo_nao: str) -> None:
 def theo_ten(bo_nao: str) -> None:
     """Trợ lý vừa đổi tên hay vừa ra khỏi thùng rác thì thư mục đổi theo. Đang có lượt chạy hay tệp đang mở thì để đó, `chay_nen` thử lại."""
     from .. import luot  # nó cần tệp này
-    if any(l.bo_nao == bo_nao for l in list(luot.dang_chay.values())) or not (b := kho.mot("", "SELECT ten FROM bo_nao WHERE ma=? AND xoa_luc=''", bo_nao)):
+
+    if any(l.bo_nao == bo_nao for l in list(luot.dang_chay.values())) or not (
+        b := kho.mot("", "SELECT ten FROM bo_nao WHERE ma=? AND xoa_luc=''", bo_nao)
+    ):
         return
     if cho_de.doi_ten(_duong(bo_nao), b["ten"], ten_nguoi(bo_nao)):
         kho.ghi("", "UPDATE tl_nha SET doi_ten=0 WHERE bo_nao=?", bo_nao)
@@ -360,9 +417,15 @@ def theo_ten(bo_nao: str) -> None:
 
 def vao_rac(bo_nao: str) -> None:
     """Thư mục người dùng thấy theo trợ lý vào `cho_de.RAC`. Có tệp đang mở thì ném lỗi, thư mục còn ở chỗ cũ."""
-    if not _dong(bo_nao) or cho_de.doi_ten(p := _duong(bo_nao), kho.mot("", "SELECT ten FROM bo_nao WHERE ma=?", bo_nao)["ten"], ten_nguoi(bo_nao), rac=True):
+    if not _dong(bo_nao) or cho_de.doi_ten(
+        p := _duong(bo_nao), kho.mot("", "SELECT ten FROM bo_nao WHERE ma=?", bo_nao)["ten"], ten_nguoi(bo_nao), rac=True
+    ):
         return
-    raise Loi(f"{cho_de.tep_dang_mo(cho_de.thu_muc_that(p)) or 'Có tệp của trợ lý này'} đang mở ở chương trình khác nên chưa làm được.", "Đóng Word, Excel và cửa sổ đang mở thư mục đó rồi bấm lại. Trợ lý vẫn như cũ.", 409)
+    raise Loi(
+        f"{cho_de.tep_dang_mo(cho_de.thu_muc_that(p)) or 'Có tệp của trợ lý này'} đang mở ở chương trình khác nên chưa làm được.",
+        "Đóng Word, Excel và cửa sổ đang mở thư mục đó rồi bấm lại. Trợ lý vẫn như cũ.",
+        409,
+    )
 
 
 def ra_rac(bo_nao: str) -> None:
@@ -373,6 +436,7 @@ def ra_rac(bo_nao: str) -> None:
 def _noi_lai(bo_nao: str) -> None:
     """Ứng dụng đang chạy đứng trong thư mục vừa mất thì tắt theo: thử nối lại, không đợi người mở lại Zero."""
     from .. import ket_noi
+
     if (vong := ket_noi.vong) and vong.is_running():
         for h in kho.doc(bo_nao, "SELECT ma FROM ket_noi WHERE bat=1 AND trang_thai<>'tot'"):
             vong.call_soon_threadsafe(ket_noi._thu_nen, bo_nao, h["ma"])
@@ -381,10 +445,16 @@ def _noi_lai(bo_nao: str) -> None:
 def bao_mat(bo_nao: str) -> None:
     """Cả mảng việc hay một tệp quy định mất ngoài Zero: báo chuông, vì khoá trong đó thôi chặn mà người chỉ trò chuyện thì không thấy. Mỗi lần mất báo một lần."""
     from . import tep
+
     for x in tep._cac_mat(bo_nao):
         if Path(x["duong"]).name.upper() == "QUY-DINH.MD":
-            _bao(bo_nao, "hong", f"Không thấy {'cả mảng việc' if x['mang'] else 'quy định của'} {ten_goi(x['duong'])} nữa", "Có thể vừa bị xoá trong Explorer. Từ giờ Zero không theo các quy định đó. Mở trang Tài liệu, bấm Lấy lại.",
-                 ma=f"mat-{x['lan']}-{hashlib.sha256(x['duong'].encode()).hexdigest()[:8]}")
+            _bao(
+                bo_nao,
+                "hong",
+                f"Không thấy {'cả mảng việc' if x['mang'] else 'quy định của'} {ten_goi(x['duong'])} nữa",
+                "Có thể vừa bị xoá trong Explorer. Từ giờ Zero không theo các quy định đó. Mở trang Tài liệu, bấm Lấy lại.",
+                ma=f"mat-{x['lan']}-{hashlib.sha256(x['duong'].encode()).hexdigest()[:8]}",
+            )
 
 
 def ten_goi(duong: str) -> str:
@@ -402,8 +472,14 @@ def _don_do() -> None:
 
 def _chep_cach_lam(bo_nao: str, rieng: Path) -> None:
     """Kỹ năng và cách làm đang dùng trong sổ cũ thành cách làm riêng của thư mục, mỗi cái một tờ hay một gói."""
-    ds = (kho.doc(bo_nao, "SELECT ten, khi_nao, cac_buoc chu, NULL goi FROM cach_lam WHERE trang_thai='dung' AND xoa=0") if _mot_minh(bo_nao) else []) \
-        + kho.doc(bo_nao, "SELECT b.ten, b.khi_nao, b.chu, b.goi FROM ky_nang k JOIN ky_nang_ban b ON b.ky_nang=k.ma AND b.so=k.ban WHERE k.trang_thai='dung' AND k.xoa_luc=''")
+    ds = (
+        kho.doc(bo_nao, "SELECT ten, khi_nao, cac_buoc chu, NULL goi FROM cach_lam WHERE trang_thai='dung' AND xoa=0")
+        if _mot_minh(bo_nao)
+        else []
+    ) + kho.doc(
+        bo_nao,
+        "SELECT b.ten, b.khi_nao, b.chu, b.goi FROM ky_nang k JOIN ky_nang_ban b ON b.ky_nang=k.ma AND b.so=k.ban WHERE k.trang_thai='dung' AND k.xoa_luc=''",
+    )
     for c in ds:
         ten = re.sub(r"[^a-z0-9]+", "-", kho.bo_dau(c["ten"])).strip("-")[:60] or "cach-lam"
         den = rieng / ten / "SKILL.md" if c["goi"] else rieng / f"{ten}.md"
@@ -423,11 +499,24 @@ def _mot_minh(bo_nao: str) -> bool:
 
 def _chep_tri_nho(bo_nao: str, viec: Path) -> None:
     """Điều Zero đã nhớ thành một tờ ở nguồn dùng chung, để vẫn tra được và người dùng mở ra sửa được."""
-    ds = kho.doc(bo_nao, "SELECT ten, chu, substr(luc, 1, 10) ngay FROM dieu WHERE xoa_luc='' AND hoi='' AND nguoi=? ORDER BY loai, luc", kho.mot("", "SELECT nguoi FROM vai WHERE bo_nao=?", bo_nao)["nguoi"]) if _mot_minh(bo_nao) else []
+    ds = (
+        kho.doc(
+            bo_nao,
+            "SELECT ten, chu, substr(luc, 1, 10) ngay FROM dieu WHERE xoa_luc='' AND hoi='' AND nguoi=? ORDER BY loai, luc",
+            kho.mot("", "SELECT nguoi FROM vai WHERE bo_nao=?", bo_nao)["nguoi"],
+        )
+        if _mot_minh(bo_nao)
+        else []
+    )
     den = viec / "_du-lieu" / "Điều đã nhớ.md"
     if ds and not den.exists():
         den.parent.mkdir(parents=True, exist_ok=True)
-        den.write_text("# Điều đã nhớ\n\nZero nhớ từ các cuộc trò chuyện trước, kèm ngày ghi. Điều nào đổi rồi thì sửa ở đây.\n\n" + "".join(f"- {d['ten'] + ': ' if d['ten'] else ''}{d['chu']} ({d['ngay']})\n" for d in ds), "utf-8", newline="\n")
+        den.write_text(
+            "# Điều đã nhớ\n\nZero nhớ từ các cuộc trò chuyện trước, kèm ngày ghi. Điều nào đổi rồi thì sửa ở đây.\n\n"
+            + "".join(f"- {d['ten'] + ': ' if d['ten'] else ''}{d['chu']} ({d['ngay']})\n" for d in ds),
+            "utf-8",
+            newline="\n",
+        )
 
 
 def chen_quy_dinh(dong: list[str], moi: list[str]) -> None:
@@ -448,13 +537,27 @@ def chen_quy_dinh(dong: list[str], moi: list[str]) -> None:
 def _chep_quy_dinh(bo_nao: str, viec: Path) -> None:
     """Quy định đang bật trong sổ cũ thành dòng trong QUY-DINH.md, kèm khoá để lớp canh vẫn chặn. Lời dặn của riêng một người thì ghi tên người đó. Chạy lại thì không thêm lần nữa."""
     from . import tep
-    kep, ten = lambda ds: ", ".join(f'"{x}"' for x in ds), {n["ma"]: f"Riêng {n['ten']}: " for n in kho.doc("", "SELECT ma, ten FROM nguoi")} | {"": ""}
+
+    kep, ten = (
+        lambda ds: ", ".join(f'"{x}"' for x in ds),
+        {n["ma"]: f"Riêng {n['ten']}: " for n in kho.doc("", "SELECT ma, ten FROM nguoi")} | {"": ""},
+    )
     ds = []
     for h in kho.doc(bo_nao, "SELECT nguoi, khi_nao, dung_la, khoa FROM bai_hoc WHERE bat=1 AND xoa=0 ORDER BY rowid"):
         if h["nguoi"] in ten:  # còn lại là của chuyên gia: bot nào dùng thì `doi_bot` mang theo bot đó
             k, khi = json.loads(h["khoa"] or "{}"), h["khi_nao"].rstrip(".: ")
-            ds.append(" ".join(filter(None, [" ".join(f"- {ten[h['nguoi']]}{khi and khi + ': '}{h['dung_la']}".split()), k.get("cam") and f"[khoá: cấm {kep(k['cam'])}]",
-                                             k.get("khi_co") and f'[khoá: có "{k["khi_co"]}" thì phải có {kep(k["phai_co"])}]'])))
+            ds.append(
+                " ".join(
+                    filter(
+                        None,
+                        [
+                            " ".join(f"- {ten[h['nguoi']]}{khi and khi + ': '}{h['dung_la']}".split()),
+                            k.get("cam") and f"[khoá: cấm {kep(k['cam'])}]",
+                            k.get("khi_co") and f'[khoá: có "{k["khi_co"]}" thì phải có {kep(k["phai_co"])}]',
+                        ],
+                    )
+                )
+            )
     p = viec / "QUY-DINH.md"
     chu, ma = tep.doc_chu(p) if p.is_file() else ("", "utf-8")
     dong = chu.splitlines(keepends=True)
@@ -466,6 +569,7 @@ def _chep_quy_dinh(bo_nao: str, viec: Path) -> None:
 async def chay_nen() -> None:
     """Zero vừa mở: bản mới trả lời được rồi mới cài lại cho mọi người, để hỏng thì về bản cũ không phải gỡ gì."""
     from . import cap_nhat, tep_chat  # nó nạp cả lượt chat, còn lượt chat thì cần tệp này
+
     while cap_nhat.dang_thu_ban_moi():
         await asyncio.sleep(1)
     await asyncio.to_thread(_don_do)
@@ -481,7 +585,13 @@ async def chay_nen() -> None:
             if isinstance(e, cho_de.MatCho):
                 _bao(b["ma"], "hong", "Không thấy thư mục tài liệu", f"{e.loi} {e.cach_sua}", gop="mat-cho")
             elif not cua_bo_nao(b["ma"]):
-                _bao(b["ma"], "hong", "Chưa chuyển được tài liệu sang chỗ mới", f"{e.loi if isinstance(e, Loi) else 'Ổ đĩa hay thư mục dữ liệu đang có vấn đề.'} Tài liệu cũ còn nguyên. Mở lại Zero để thử lại.", gop="chuyen-hong")
+                _bao(
+                    b["ma"],
+                    "hong",
+                    "Chưa chuyển được tài liệu sang chỗ mới",
+                    f"{e.loi if isinstance(e, Loi) else 'Ổ đĩa hay thư mục dữ liệu đang có vấn đề.'} Tài liệu cũ còn nguyên. Mở lại Zero để thử lại.",
+                    gop="chuyen-hong",
+                )
     await asyncio.to_thread(tai_thu_vien)
     while True:
         for d in kho.doc("", "SELECT bo_nao FROM tl_nha WHERE doi_ten=1"):

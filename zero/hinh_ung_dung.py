@@ -4,6 +4,7 @@
 Không có cái nào thì trang vẽ chữ cái đầu, không đoán. Kết quả nằm ở bảng `ud_hinh` trong sổ của trợ lý, kèm nơi lấy.
 
 Hình từ mạng là dữ liệu lạ: chỉ https tới đúng tên miền của kết nối, địa chỉ IP phải là công khai và được ghim lúc gọi, đọc tối đa 300 KB, nhận loại tệp theo ruột. Ảnh điểm được vẽ lại thành PNG, SVG chỉ ra trang qua thẻ img."""
+
 import asyncio
 import base64
 import hashlib
@@ -28,20 +29,60 @@ from . import goi_web, ket_noi, kho, kho_ung_dung, nhat_ky
 
 GOC = Path(__file__).with_name("logo")
 TRAN, TRAN_CANH, CO = 300 * 1024, 2048, 128
-CHO_MOT, CHO_TRANG, CHO_HOI, CHO_LUC_MO = 6, 25, 30, 20  # giây: một lời gọi, cả bước hỏi trang của hãng, mở máy chủ MCP cũ để hỏi biểu tượng, nhường mạng và máy cho lúc Zero vừa mở
+CHO_MOT, CHO_TRANG, CHO_HOI, CHO_LUC_MO = (
+    6,
+    25,
+    30,
+    20,
+)  # giây: một lời gọi, cả bước hỏi trang của hãng, mở máy chủ MCP cũ để hỏi biểu tượng, nhường mạng và máy cho lúc Zero vừa mở
 LAI_KHI_MO, LAI_MOI_NGAY = timedelta(minutes=1), timedelta(days=1)
 AN_TOAN = {"Content-Security-Policy": "default-src 'none'; img-src data:; style-src 'unsafe-inline'; sandbox"}
 DAU = {"User-Agent": "Mozilla/5.0 (compatible; ZeroBot/1.0)", "Accept": "text/html,application/manifest+json,image/*;q=0.9,*/*;q=0.5"}
 # khai: serverInfo máy chủ đã gửi, trống là chưa hỏi lần nào. nguon: may_chu | bo_san | trang, trống là chưa có logo. tu: tên hình hay địa chỉ đã lấy. hong: lần tìm gần nhất vướng mạng nên cần thử lại
-BANG = ["""CREATE TABLE ud_hinh(ket_noi TEXT PRIMARY KEY REFERENCES ket_noi(ma) ON DELETE CASCADE, khai TEXT NOT NULL DEFAULT '', nguon TEXT NOT NULL DEFAULT '', tu TEXT NOT NULL DEFAULT '',
-    loai TEXT NOT NULL DEFAULT '', du BLOB, hong INTEGER NOT NULL DEFAULT 0, luc TEXT NOT NULL DEFAULT '')"""]
+BANG = [
+    """CREATE TABLE ud_hinh(ket_noi TEXT PRIMARY KEY REFERENCES ket_noi(ma) ON DELETE CASCADE, khai TEXT NOT NULL DEFAULT '', nguon TEXT NOT NULL DEFAULT '', tu TEXT NOT NULL DEFAULT '',
+    loai TEXT NOT NULL DEFAULT '', du BLOB, hong INTEGER NOT NULL DEFAULT 0, luc TEXT NOT NULL DEFAULT '')"""
+]
 # Đuôi có nhiều chủ khác nhau ở dưới: mỗi tên đứng trước nó là một nơi riêng, lấy biểu tượng của nơi cho thuê là lấy nhầm logo
-_DUOI_CHUNG = ("vercel.app", "netlify.app", "workers.dev", "pages.dev", "github.io", "gitlab.io", "herokuapp.com", "onrender.com", "up.railway.app", "fly.dev", "run.app", "web.app", "firebaseapp.com", "azurewebsites.net",
-               "azure-api.net", "amazonaws.com", "cloudfront.net", "ngrok.io", "ngrok.app", "ngrok-free.app", "trycloudflare.com", "hf.space", "replit.app", "repl.co", "deno.dev", "supabase.co", "glitch.me", "mcp.run", "smithery.ai", "gradio.live", "googleapis.com")
+_DUOI_CHUNG = (
+    "vercel.app",
+    "netlify.app",
+    "workers.dev",
+    "pages.dev",
+    "github.io",
+    "gitlab.io",
+    "herokuapp.com",
+    "onrender.com",
+    "up.railway.app",
+    "fly.dev",
+    "run.app",
+    "web.app",
+    "firebaseapp.com",
+    "azurewebsites.net",
+    "azure-api.net",
+    "amazonaws.com",
+    "cloudfront.net",
+    "ngrok.io",
+    "ngrok.app",
+    "ngrok-free.app",
+    "trycloudflare.com",
+    "hf.space",
+    "replit.app",
+    "repl.co",
+    "deno.dev",
+    "supabase.co",
+    "glitch.me",
+    "mcp.run",
+    "smithery.ai",
+    "gradio.live",
+    "googleapis.com",
+)
 # Tên riêng trùng chữ thường ngày: người dùng đặt tên kết nối là Shop hay Kho thì không phải hãng Shop. Muốn nhận các tên này phải khớp tên miền
-_CHU_THUONG = frozenset("""answer arc bat bit black boost box bricks buffer bun canvas chai chatbot chef circle crystal css dash delta e element expo files first framework fresh ghost glass go here iris json kit known lens linear literal local loop
+_CHU_THUONG = frozenset(
+    """answer arc bat bit black boost box bricks buffer bun canvas chai chatbot chef circle crystal css dash delta e element expo files first framework fresh ghost glass go here iris json kit known lens linear literal local loop
 mailbox make man max metro mini mix monster note now org pi planet proton quest r ram rapid ray red relay remark remix render rich ring rook root rss rust sage scan session shadow sharp shell shop signal sketch sky smart
-socket solid sonar spine spond square svg sway swift target task things tile tower umbrel unity vapor vault wire x xml yaml zoom""".split())
+socket solid sonar spine spond square svg sway swift target task things tile tower umbrel unity vapor vault wire x xml yaml zoom""".split()
+)
 
 
 # ---------- hình cất sẵn ----------
@@ -53,7 +94,9 @@ def nguon() -> dict[str, dict]:
 
 @cache
 def _goi_bo() -> zipfile.ZipFile:
-    return zipfile.ZipFile(io.BytesIO((GOC / "bo_san.zip").read_bytes()))  # giữ mục lục, mỗi hình chỉ giải nén lúc cần. Đọc hẳn vào bộ nhớ để lúc cập nhật Windows thay được tệp
+    return zipfile.ZipFile(
+        io.BytesIO((GOC / "bo_san.zip").read_bytes())
+    )  # giữ mục lục, mỗi hình chỉ giải nén lúc cần. Đọc hẳn vào bộ nhớ để lúc cập nhật Windows thay được tệp
 
 
 @cache
@@ -73,8 +116,18 @@ def _theo_ten() -> dict[str, str]:
         for t in (ma, *d["ten"]):
             ra.setdefault(_gon(t), ma)
     ra |= {_gon(d["ten"][0]): ma for ma, d in _bo().items()}  # tên chính của hãng này thắng tên gọi khác của hãng kia
-    ra |= {k: f"kho:{ma}" for ma, d in nguon().items() for k in {_gon(d.get("bo", ma)), _gon(ma), _gon((kho_ung_dung.lay(ma) or {}).get("ten", ma))}}
-    ra |= {"postgres": "postgresql", "mongo": "mongodb", "gdrive": "kho:google-drive", "gcal": "kho:google-lich", "gsheets": "kho:google-trang-tinh"}  # tên gói MCP hay dùng mà bộ hình không ghi
+    ra |= {
+        k: f"kho:{ma}"
+        for ma, d in nguon().items()
+        for k in {_gon(d.get("bo", ma)), _gon(ma), _gon((kho_ung_dung.lay(ma) or {}).get("ten", ma))}
+    }
+    ra |= {
+        "postgres": "postgresql",
+        "mongo": "mongodb",
+        "gdrive": "kho:google-drive",
+        "gcal": "kho:google-lich",
+        "gsheets": "kho:google-trang-tinh",
+    }  # tên gói MCP hay dùng mà bộ hình không ghi
     ra.pop("", None)
     return ra
 
@@ -100,15 +153,25 @@ def cat_san(ten: str) -> tuple[str, bytes]:
         ten = d["bo"]
     net = _goi_bo().read(ten).decode()
     mau = "#" + _bo()[ten]["mau"]
-    r, g, b = ((v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4) for v in (int(mau[i:i + 2], 16) / 255 for i in (1, 3, 5)))
-    nhat = 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05) < 1.9  # vàng, trắng đặt trên ô trắng thì mất hình: đảo lại, màu của hãng làm nền
-    return "image/svg+xml", (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="{mau if nhat else "#fff"}" d="M0 0h24v24H0z"/>'
-                             f'<path fill="{"#111" if nhat else mau}" transform="translate(3 3) scale(.75)" d="{net}"/></svg>').encode()
+    r, g, b = ((v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4) for v in (int(mau[i : i + 2], 16) / 255 for i in (1, 3, 5)))
+    nhat = (
+        1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05) < 1.9
+    )  # vàng, trắng đặt trên ô trắng thì mất hình: đảo lại, màu của hãng làm nền
+    return "image/svg+xml", (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="{mau if nhat else "#fff"}" d="M0 0h24v24H0z"/>'
+        f'<path fill="{"#111" if nhat else mau}" transform="translate(3 3) scale(.75)" d="{net}"/></svg>'
+    ).encode()
 
 
 # ---------- soát hình từ ngoài vào ----------
 def la_svg(du: bytes) -> bool:
-    return bool(re.match(rb"\s*(?:<\?xml[^>]*>\s*)?(?:<!--.*?-->\s*)*(?:<!DOCTYPE svg[^>\[]*>\s*)?(?:<!--.*?-->\s*)*<svg[\s>]", du.removeprefix(b"\xef\xbb\xbf"), re.S))
+    return bool(
+        re.match(
+            rb"\s*(?:<\?xml[^>]*>\s*)?(?:<!--.*?-->\s*)*(?:<!DOCTYPE svg[^>\[]*>\s*)?(?:<!--.*?-->\s*)*<svg[\s>]",
+            du.removeprefix(b"\xef\xbb\xbf"),
+            re.S,
+        )
+    )
 
 
 def svg_sach(du: bytes) -> bool:
@@ -128,7 +191,11 @@ def svg_sach(du: bytes) -> bool:
             k = lxml.etree.QName(k).localname.lower()
             if k.startswith("on") or k == "href" and not re.match(r"#|data:image/(?:png|jpeg|webp);", v.strip(), re.I):
                 return False
-        if re.search(r"@import|url\(\s*['\"]?\s*(?!['\"]?#)", " ".join([*e.attrib.values(), (e.text or "") if lxml.etree.QName(e).localname == "style" else ""]), re.I):
+        if re.search(
+            r"@import|url\(\s*['\"]?\s*(?!['\"]?#)",
+            " ".join([*e.attrib.values(), (e.text or "") if lxml.etree.QName(e).localname == "style" else ""]),
+            re.I,
+        ):
             return False
     return True
 
@@ -140,11 +207,16 @@ def chuan_hoa(du: bytes) -> tuple[str, bytes] | None:
     if la_svg(du):
         if not svg_sach(du):
             return None
-        return "image/svg+xml", (b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#fff" d="M0 0h24v24H0z"/><image x="3" y="3" width="18" height="18" href="data:image/svg+xml;base64,'
-                                 + base64.b64encode(du) + b'"/></svg>')
+        return "image/svg+xml", (
+            b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#fff" d="M0 0h24v24H0z"/><image x="3" y="3" width="18" height="18" href="data:image/svg+xml;base64,'
+            + base64.b64encode(du)
+            + b'"/></svg>'
+        )
     if not re.match(rb"\x89PNG\r\n\x1a\n|\xff\xd8\xff|\x00\x00\x01\x00|RIFF.{4}WEBP", du, re.S):
         return None
-    if any(int.from_bytes(c, "big") > TRAN_CANH for m in re.finditer(rb"\x89PNG\r\n\x1a\n.{4}IHDR(.{4})(.{4})", du, re.S) for c in m.groups()):  # ICO cũng gói PNG bên trong
+    if any(
+        int.from_bytes(c, "big") > TRAN_CANH for m in re.finditer(rb"\x89PNG\r\n\x1a\n.{4}IHDR(.{4})(.{4})", du, re.S) for c in m.groups()
+    ):  # ICO cũng gói PNG bên trong
         return None
     try:
         anh = Image.open(io.BytesIO(du), formats=("PNG", "JPEG", "ICO", "WEBP"))
@@ -157,7 +229,9 @@ def chuan_hoa(du: bytes) -> tuple[str, bytes] | None:
     duc, (w, h) = anh.getchannel("A"), anh.size
     if not duc.getbbox():
         return None
-    mep = [duc.getpixel(d) > 200 for x in range(w) for d in ((x, 0), (x, h - 1))] + [duc.getpixel(d) > 200 for y in range(h) for d in ((0, y), (w - 1, y))]
+    mep = [duc.getpixel(d) > 200 for x in range(w) for d in ((x, 0), (x, h - 1))] + [
+        duc.getpixel(d) > 200 for y in range(h) for d in ((0, y), (w - 1, y))
+    ]
     kin = sum(mep) >= len(mep) * 0.6 and w == h  # hãng đã vẽ sẵn cả nền thì để tràn ô
     canh = w if kin else round(max(w, h) / 0.75)
     diem = anh.convert("L").histogram(duc.point(lambda a: 255 if a > 128 else 0))
@@ -175,10 +249,14 @@ def mien_goc(may: str) -> str:
     """mcp.notion.com thành notion.com. Trống là máy trong nhà hay chỉ có số IP: không có trang nào của hãng để hỏi."""
     may = may.lower().rstrip(".")
     phan = may.split(".")
-    if len(phan) < 2 or re.fullmatch(r"[\d.]+|.*:.*", may) or phan[-1] in ("local", "localhost", "internal", "lan", "home", "test", "example", "invalid", "arpa", "onion"):
+    if (
+        len(phan) < 2
+        or re.fullmatch(r"[\d.]+|.*:.*", may)
+        or phan[-1] in ("local", "localhost", "internal", "lan", "home", "test", "example", "invalid", "arpa", "onion")
+    ):
         return ""
     if duoi := next((d for d in _DUOI_CHUNG if may.endswith("." + d)), None):
-        return ".".join(phan[-duoi.count(".") - 2:])
+        return ".".join(phan[-duoi.count(".") - 2 :])
     so = 3 if len(phan) > 2 and len(phan[-1]) == 2 and phan[-2] in ("com", "co", "net", "org", "gov", "edu", "ac", "gob", "or", "ne") else 2
     return ".".join(phan[-so:])
 
@@ -248,7 +326,12 @@ async def _tai(k: httpx.AsyncClient, url: str, mien: str, cat: bool = False) -> 
         if not all(map(_cong_khai, ip)):
             raise _KhongDuoc(url)
         k.cookies.clear()
-        async with k.stream("GET", u.copy_with(host=next((i for i in ip if ":" not in i), ip[0])), headers={**DAU, "Host": u.raw_host.decode()}, extensions={"sni_hostname": u.raw_host.decode()}) as t:
+        async with k.stream(
+            "GET",
+            u.copy_with(host=next((i for i in ip if ":" not in i), ip[0])),
+            headers={**DAU, "Host": u.raw_host.decode()},
+            extensions={"sni_hostname": u.raw_host.decode()},
+        ) as t:
             if t.is_redirect:
                 url = urljoin(url, t.headers.get("location", ""))
                 continue
@@ -295,7 +378,12 @@ async def _bieu_tuong_trang(k: httpx.AsyncClient, trang: bytes, goc: str, mien: 
                         muc.append((_canh(str(b.get("sizes") or ""), f"{b['src']}{b.get('type')}"), 0, urljoin(tai, str(b["src"]))))
             except (_KhongDuoc, httpx.HTTPError, ValueError, AttributeError, TypeError):
                 pass  # trang không có manifest dùng được thì còn các biểu tượng khác
-    return list(dict.fromkeys([u for *_, u in sorted(muc, key=lambda m: m[:2], reverse=True)][:8] + [urljoin(goc, "/apple-touch-icon.png"), urljoin(goc, "/favicon.ico")]))
+    return list(
+        dict.fromkeys(
+            [u for *_, u in sorted(muc, key=lambda m: m[:2], reverse=True)][:8]
+            + [urljoin(goc, "/apple-touch-icon.png"), urljoin(goc, "/favicon.ico")]
+        )
+    )
 
 
 async def _hinh_dau_tien(k: httpx.AsyncClient, cac: list[str], mien: str) -> tuple[str, bytes, str] | None:
@@ -334,20 +422,31 @@ async def tu_trang(mien: str) -> tuple[str, bytes, str] | None:
 
 async def _tu_khai(khai: dict, mien: str) -> tuple[str, bytes, str] | None:
     # nền ô luôn sáng nên bản vẽ cho nền sáng đứng trước
-    cac = [str(b["src"]) for b in sorted(khai["icons"], key=lambda b: (b.get("theme") != "dark", _canh(" ".join(b.get("sizes") or []), b["src"][:200])), reverse=True)]
+    cac = [
+        str(b["src"])
+        for b in sorted(
+            khai["icons"], key=lambda b: (b.get("theme") != "dark", _canh(" ".join(b.get("sizes") or []), b["src"][:200])), reverse=True
+        )
+    ]
     async with asyncio.timeout(CHO_TRANG), _khach() as k:
         return await _hinh_dau_tien(k, cac, mien)
 
 
 # ---------- theo từng kết nối ----------
 def _hang(bo_nao: str, ma: str) -> dict | None:
-    return kho.mot(bo_nao, "SELECT k.*, h.khai, h.nguon, h.tu, h.loai, h.hong, h.luc AS tim_luc FROM ket_noi k LEFT JOIN ud_hinh h ON h.ket_noi=k.ma WHERE k.ma=?", ma)
+    return kho.mot(
+        bo_nao,
+        "SELECT k.*, h.khai, h.nguon, h.tu, h.loai, h.hong, h.luc AS tim_luc FROM ket_noi k LEFT JOIN ud_hinh h ON h.ket_noi=k.ma WHERE k.ma=?",
+        ma,
+    )
 
 
 def _can_tim(h: dict, cho: timedelta) -> bool:
     if h["dich_vu"] in nguon() or h["nguon"]:
         return False
-    return not h["tim_luc"] or datetime.now().astimezone() - datetime.fromisoformat(h["tim_luc"]) > (cho if h["hong"] else max(cho, LAI_MOI_NGAY))
+    return not h["tim_luc"] or datetime.now().astimezone() - datetime.fromisoformat(h["tim_luc"]) > (
+        cho if h["hong"] else max(cho, LAI_MOI_NGAY)
+    )
 
 
 def nho(bo_nao: str, ma: str, tin) -> None:
@@ -358,7 +457,13 @@ def nho(bo_nao: str, ma: str, tin) -> None:
     khai = json.dumps({"ten": [str(t)[:80] for t in (tin.title, tin.name) if t], "icons": hinh}, ensure_ascii=False)
     if khai != h["khai"]:
         doi_hinh = bool(hinh) or h["nguon"] in ("", "may_chu", None)  # lời chào chỉ đổi tên thì logo đang có vẫn đúng
-        kho.ghi(bo_nao, "INSERT INTO ud_hinh(ket_noi, khai) VALUES(?,?) ON CONFLICT(ket_noi) DO UPDATE SET khai=excluded.khai" + (", nguon='', luc=''" if doi_hinh else ""), ma, khai)
+        kho.ghi(
+            bo_nao,
+            "INSERT INTO ud_hinh(ket_noi, khai) VALUES(?,?) ON CONFLICT(ket_noi) DO UPDATE SET khai=excluded.khai"
+            + (", nguon='', luc=''" if doi_hinh else ""),
+            ma,
+            khai,
+        )
         goi_tim(bo_nao, ma)
 
 
@@ -388,7 +493,9 @@ async def _tim(bo_nao: str, ma: str) -> None:
             nguon_ = "may_chu"
     except (httpx.HTTPError, OSError, TimeoutError):
         hong = True
-    if not ra and (ten := khop(may, *([ket_noi.ten_tu_lenh(m["command"], m["args"])] if h["kieu"] == "lenh" else []), *khai["ten"], h["ten"])):
+    if not ra and (
+        ten := khop(may, *([ket_noi.ten_tu_lenh(m["command"], m["args"])] if h["kieu"] == "lenh" else []), *khai["ten"], h["ten"])
+    ):
         ra, nguon_ = (*cat_san(ten), ten), "bo_san"
     if not ra and mien_goc(may):
         try:
@@ -399,8 +506,17 @@ async def _tim(bo_nao: str, ma: str) -> None:
             nhat_ky.log.info("Chưa lấy được biểu tượng của %s: %s", mien_goc(may), e or type(e).__name__)
     loai, du, tu = ra or ("", None, "")
     if kho.mot(bo_nao, "SELECT 1 FROM ket_noi WHERE ma=?", ma):  # gỡ trong lúc đang tìm thì thôi
-        kho.ghi(bo_nao, "INSERT INTO ud_hinh(ket_noi, nguon, tu, loai, du, hong, luc) VALUES(?,?,?,?,?,?,?) ON CONFLICT(ket_noi) DO UPDATE SET nguon=excluded.nguon, tu=excluded.tu, loai=excluded.loai, du=excluded.du, hong=excluded.hong, luc=excluded.luc",
-                ma, nguon_, tu, loai, du, int(hong and not ra), kho.bay_gio())
+        kho.ghi(
+            bo_nao,
+            "INSERT INTO ud_hinh(ket_noi, nguon, tu, loai, du, hong, luc) VALUES(?,?,?,?,?,?,?) ON CONFLICT(ket_noi) DO UPDATE SET nguon=excluded.nguon, tu=excluded.tu, loai=excluded.loai, du=excluded.du, hong=excluded.hong, luc=excluded.luc",
+            ma,
+            nguon_,
+            tu,
+            loai,
+            du,
+            int(hong and not ra),
+            kho.bay_gio(),
+        )
 
 
 _dang: dict[tuple[str, str], asyncio.Task] = {}
@@ -420,6 +536,7 @@ def goi_tim(bo_nao: str, ma: str, cho: timedelta = LAI_KHI_MO) -> None:
             nhat_ky.log.exception("Tìm logo của kết nối %s hỏng", ma)
         finally:
             _dang.pop((bo_nao, ma), None)
+
     _dang[bo_nao, ma] = asyncio.get_running_loop().create_task(lam())
 
 

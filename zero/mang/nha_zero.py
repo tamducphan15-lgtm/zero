@@ -1,4 +1,5 @@
 """Trang Máy này, mục Zero nằm ở đâu: một thư mục chứa cả tài liệu, phần mềm và sổ; mở nó, xem thứ gì buộc phải nằm ngoài, dời cả Zero sang chỗ khác, gỡ Zero."""
+
 import asyncio
 import threading
 import time
@@ -25,7 +26,14 @@ async def chay_nen() -> None:
     chu_ = kho.mot("", "SELECT ma FROM nguoi WHERE la_chu=1")
     if vua_doi and chu_ and (nao := nguoi.bo_nao_cua(chu_["ma"])):
         hong = vua_doi.startswith("Chưa")
-        bao.gui(nao[0]["ma"], chu_["ma"], "hong" if hong else "ket_qua", "Chưa dời được Zero" if hong else "Zero đã sang chỗ mới", vua_doi, viec="may-nay/")
+        bao.gui(
+            nao[0]["ma"],
+            chu_["ma"],
+            "hong" if hong else "ket_qua",
+            "Chưa dời được Zero" if hong else "Zero đã sang chỗ mới",
+            vua_doi,
+            viec="may-nay/",
+        )
 
 
 def tai_cho(n: dict = Depends(chi_chu)) -> dict:
@@ -41,9 +49,20 @@ def tai_cho(n: dict = Depends(chi_chu)) -> dict:
 def xem(n: dict = Depends(chi_chu)):
     """`goc` trống là Zero cài kiểu cũ: phần mềm một nơi, tài liệu một nơi."""
     goc = may.goc_zero()
-    return {"goc": str(goc or ""), "ma": str(may.MA), "du_lieu": str(kho.goc), "tai_lieu": str(thu_muc.goc_tai_lieu()), "ban_cai": goc_zero.ban_cai(), "go_duoc": go_zero.DA_THU, "tai_cho": not n["tu_xa"],
-            "claude_rieng": goc_zero.claude_rieng() or not goc_zero.bien_dang_nhap(), "ngoai_le": goc_zero.ngoai_le(),
-            "nen_cho": str(_nen_cho()), "doi": {**_viec, "tai_lieu": cho_tai_lieu._viec["ten"]}, "lan_truoc": doi_nha.doc(kho.goc).get("loi", "")}
+    return {
+        "goc": str(goc or ""),
+        "ma": str(may.MA),
+        "du_lieu": str(kho.goc),
+        "tai_lieu": str(thu_muc.goc_tai_lieu()),
+        "ban_cai": goc_zero.ban_cai(),
+        "go_duoc": go_zero.DA_THU,
+        "tai_cho": not n["tu_xa"],
+        "claude_rieng": goc_zero.claude_rieng() or not goc_zero.bien_dang_nhap(),
+        "ngoai_le": goc_zero.ngoai_le(),
+        "nen_cho": str(_nen_cho()),
+        "doi": {**_viec, "tai_lieu": cho_tai_lieu._viec["ten"]},
+        "lan_truoc": doi_nha.doc(kho.goc).get("loi", ""),
+    }
 
 
 @router.post("/mo")

@@ -1,6 +1,7 @@
 """Chủ nhà: báo sáu sự kiện của một lượt cho lớp canh trong thư mục trợ lý (`canh-giu/canh.py`), đúng dạng Claude Code báo, và nghe nó trả lời.
 
 Lớp canh giữ sổ, khoá quy định, chống gửi trùng, bản chụp. Ở đây chỉ thêm ba mức quyền của Zero, xét trước: bên nào chặt hơn thì thắng. Lớp canh hỏng hay quá giờ thì chặn mọi việc gửi ra ngoài."""
+
 import contextlib
 import json
 import re
@@ -30,7 +31,9 @@ class _Hong(Exception):
         self.ly, self.chi_tiet = ly, chi_tiet
 
 
-_DA_CO = re.compile(r"LƯU Ý, hai ngày qua đã có: (\d{4})-(\d\d)-(\d\d) (\d\d:\d\d) \| [^|]*\| (.*?) \| (CHƯA CHẠY|KHÔNG RÕ|BÁO LỖI|máy chủ trả lời)", re.S)
+_DA_CO = re.compile(
+    r"LƯU Ý, hai ngày qua đã có: (\d{4})-(\d\d)-(\d\d) (\d\d:\d\d) \| [^|]*\| (.*?) \| (CHƯA CHẠY|KHÔNG RÕ|BÁO LỖI|máy chủ trả lời)", re.S
+)
 
 
 def _de_doc(dong: str) -> str:
@@ -39,7 +42,9 @@ def _de_doc(dong: str) -> str:
         return dong
     de = re.search(r"(?:subject|title|tieu_de): ([^;]+)", m[5]) or re.search(r"(?:body|text|message|content|noi_dung): ([^;]+)", m[5])
     sao = {"CHƯA CHẠY": "còn đang chờ bấm", "KHÔNG RÕ": "chưa rõ đã đi chưa", "BÁO LỖI": "bị lỗi, chưa đi"}.get(m[6], "đã đi")
-    return f"LƯU Ý: hai ngày qua đã có việc gửi cho nơi này{f', “{phep.gon(de[1], 80)}”' if de else ''}, lúc {m[4]} ngày {m[3]}/{m[2]}, {sao}"
+    return (
+        f"LƯU Ý: hai ngày qua đã có việc gửi cho nơi này{f', “{phep.gon(de[1], 80)}”' if de else ''}, lúc {m[4]} ngày {m[3]}/{m[2]}, {sao}"
+    )
 
 
 class ChuNha:
@@ -61,16 +66,33 @@ class ChuNha:
         truoc = so.stat().st_size if so.is_file() else 0
         d = {"hook_event_name": su_kien, "session_id": phien, "cwd": str(self.nha / "cong-viec"), **{k: v for k, v in kem.items() if v}}
         try:
-            r = subprocess.run([sys.executable, "-B", str(self.nha / "canh-giu" / "canh.py")], input=json.dumps(d, ensure_ascii=False).encode("utf-8", "replace"), capture_output=True,
-                               timeout=CHO, env=kho_git.bien_sach(), creationflags=may.AN)
+            r = subprocess.run(
+                [sys.executable, "-B", str(self.nha / "canh-giu" / "canh.py")],
+                input=json.dumps(d, ensure_ascii=False).encode("utf-8", "replace"),
+                capture_output=True,
+                timeout=CHO,
+                env=kho_git.bien_sach(),
+                creationflags=may.AN,
+            )
         except (OSError, subprocess.TimeoutExpired) as e:
-            raise _Hong("chương trình canh trả lời quá lâu, máy có thể đang bận" if isinstance(e, subprocess.TimeoutExpired) else suc_canh.ly_do(repr(e)), repr(e)[:500]) from e
+            raise _Hong(
+                "chương trình canh trả lời quá lâu, máy có thể đang bận"
+                if isinstance(e, subprocess.TimeoutExpired)
+                else suc_canh.ly_do(repr(e)),
+                repr(e)[:500],
+            ) from e
         if r.returncode:
             loi = r.stderr.decode("utf-8", "replace")[-2000:]
             raise _Hong(suc_canh.ly_do(loi), loi)
         ra = r.stdout.decode("utf-8", "replace").strip()
         # Tệp canh rỗng cũng tắt êm. Mở phiên thì luôn kể giờ, câu nhờ và câu trả lời thì luôn vào sổ
-        if su_kien == "SessionStart" and "Bây giờ là" not in ra or su_kien in ("UserPromptSubmit", "Stop") and not ra and (not so.is_file() or so.stat().st_size == truoc):
+        if (
+            su_kien == "SessionStart"
+            and "Bây giờ là" not in ra
+            or su_kien in ("UserPromptSubmit", "Stop")
+            and not ra
+            and (not so.is_file() or so.stat().st_size == truoc)
+        ):
             raise _Hong(KHONG_DAP, ra[:300] or "(trống)")
         return ra
 
@@ -112,13 +134,39 @@ class ChuNha:
         except Loi:
             return SO_HONG
 
-    def xin(self, phien: str, luot: str, ma: str, cong_cu: str, vao: dict, *, kenh: str, ung_dung: Muc = "de_xuat", muc_cua: Callable[[str], Muc | None] = lambda k: None,
-            luon_hoi: bool = False, nhac: str = "", phu: str = "", ai: str = "", lan: str = "", nen_biet=(), tu_y: bool = False) -> Quyet:
+    def xin(
+        self,
+        phien: str,
+        luot: str,
+        ma: str,
+        cong_cu: str,
+        vao: dict,
+        *,
+        kenh: str,
+        ung_dung: Muc = "de_xuat",
+        muc_cua: Callable[[str], Muc | None] = lambda k: None,
+        luon_hoi: bool = False,
+        nhac: str = "",
+        phu: str = "",
+        ai: str = "",
+        lan: str = "",
+        nen_biet=(),
+        tu_y: bool = False,
+    ) -> Quyet:
         """Một việc sắp ra khỏi máy. `phu`: mã của phần việc giao riêng, `lan`: mã lần chạy của việc hẹn giờ. `tu_y`: người dùng chưa nhờ gửi."""
         v = cong.xem(cong_cu, vao, kenh, ung_dung, muc_cua, luon_hoi, nhac, nen_biet, tu_y)
         if q := cong.truoc_canh(v):
             return q
-        chung = {"phien": phien, "tool_name": cong_cu, "agent_id": phu, "ai": ai, "lan_chay": lan, "doi": True, "nhan": [x for x in v.nhan.values() if x != "?"], "tin": v.tin_het}
+        chung = {
+            "phien": phien,
+            "tool_name": cong_cu,
+            "agent_id": phu,
+            "ai": ai,
+            "lan_chay": lan,
+            "doi": True,
+            "nhan": [x for x in v.nhan.values() if x != "?"],
+            "tin": v.tin_het,
+        }
         q = self._hoi_cong(ma, chung, vao)
         if q.kieu != "chan":
             self._cho[ma] = {**chung, "vao": vao}
@@ -160,7 +208,11 @@ class ChuNha:
         if q.kieu == "cho":
             self._cho[ma] = {**chung, "vao": vao}
         elif m := re.match(r"phạm quy định có khoá: (.+)\. Viết lại cho đúng quy định", q.ly, re.S):
-            raise Loi(f"Chưa gửi, câu này phạm quy định: {KHOA.sub('', m[1]).rstrip('.')}.", "Sửa câu rồi bấm Gửi lại. Muốn đổi quy định thì người quản lý sửa ở trang Quy định.", 409)
+            raise Loi(
+                f"Chưa gửi, câu này phạm quy định: {KHOA.sub('', m[1]).rstrip('.')}.",
+                "Sửa câu rồi bấm Gửi lại. Muốn đổi quy định thì người quản lý sửa ở trang Quy định.",
+                409,
+            )
         else:
             raise Loi("Chưa gửi được vì phần giữ an toàn của Zero đang hỏng.", "Mở lại Zero để nó tự sửa, rồi bấm Gửi lại.", 503)
 
@@ -171,7 +223,15 @@ class ChuNha:
     def ket_qua(self, ma: str, chu: str, loi: bool = False) -> None:
         cu = self._cho.pop(ma, None)
         if cu:
-            self._bao_sau("PostToolUseFailure" if loi else "PostToolUse", cu["phien"], tool_name=cu["tool_name"], tool_use_id=ma, tool_input=cu["vao"], doi=True, **{"error" if loi else "tool_response": chu or "(trống)"})
+            self._bao_sau(
+                "PostToolUseFailure" if loi else "PostToolUse",
+                cu["phien"],
+                tool_name=cu["tool_name"],
+                tool_use_id=ma,
+                tool_input=cu["vao"],
+                doi=True,
+                **{"error" if loi else "tool_response": chu or "(trống)"},
+            )
             giu_nha.chep(self.nha, chi_so=True)  # không đợi hết lượt: sổ mất ngay sau đây thì vẫn nhớ là đã gửi
 
     def vua_doc(self, phien: str, chu: str) -> None:
@@ -207,20 +267,43 @@ class ChuNha:
 
     def chup(self, vi: str) -> None:
         """Giữ lại thư mục như lúc này, trước khi người dùng sửa trên trang."""
-        subprocess.run([sys.executable, "-B", str(self.nha / "canh-giu" / "canh.py"), "chup", vi], capture_output=True, timeout=CHO, env=kho_git.bien_sach(), creationflags=may.AN)
+        subprocess.run(
+            [sys.executable, "-B", str(self.nha / "canh-giu" / "canh.py"), "chup", vi],
+            capture_output=True,
+            timeout=CHO,
+            env=kho_git.bien_sach(),
+            creationflags=may.AN,
+        )
 
     def sua_nguon(self) -> None:
         """Nguồn chỉ đổi tên, đổi chỗ thì harness sửa đường dẫn trong mục Nguồn ngay, không đợi lời nhờ sau."""
-        subprocess.run([sys.executable, "-B", str(self.nha / "canh-giu" / "canh.py"), "nguon"], capture_output=True, timeout=CHO, env=kho_git.bien_sach(), creationflags=may.AN)
+        subprocess.run(
+            [sys.executable, "-B", str(self.nha / "canh-giu" / "canh.py"), "nguon"],
+            capture_output=True,
+            timeout=CHO,
+            env=kho_git.bien_sach(),
+            creationflags=may.AN,
+        )
 
     # ---------- sổ ----------
     def _lenh(self, ten: str, *a: str) -> str:
         tep = self.nha / "canh-giu" / f"{ten}.py"  # chỉ Windows có đuôi .py, xem bộ cài
-        r = subprocess.run([sys.executable, "-B", str(tep if tep.exists() else tep.with_suffix("")), *a], capture_output=True, timeout=CHO, env=kho_git.bien_sach(), creationflags=may.AN)
+        r = subprocess.run(
+            [sys.executable, "-B", str(tep if tep.exists() else tep.with_suffix("")), *a],
+            capture_output=True,
+            timeout=CHO,
+            env=kho_git.bien_sach(),
+            creationflags=may.AN,
+        )
         return (r.stdout + r.stderr).decode("utf-8", "replace").strip()
 
     def xem_so(self, tu_khoa: str, chuyen: bool = False, day_du: bool = False) -> str:
-        return self._lenh("so", *(["--chuyen"] if chuyen else []), *(["--day-du"] if chuyen and day_du else []), *(t for t in tu_khoa.split() if not t.startswith("--")))
+        return self._lenh(
+            "so",
+            *(["--chuyen"] if chuyen else []),
+            *(["--day-du"] if chuyen and day_du else []),
+            *(t for t in tu_khoa.split() if not t.startswith("--")),
+        )
 
     def viec_ra_ngoai(self) -> list[dict]:
         """500 việc đã ra khỏi máy gần nhất, mới trước."""
@@ -243,8 +326,17 @@ class ChuNha:
 
     def cac_ban(self, cac_duong: list[str]) -> list[dict]:
         """Các bản cũ của một tệp trong kho của harness, mới trước: {ma, luc, dau}. `cac_duong`: chỗ đang nằm và những chỗ nó từng nằm. `dau` là dấu nội dung kiểu git, giống nhau là cùng một bản."""
-        ra, lenh = [], lambda *nhanh: self._git("log", *nhanh, "--no-renames", "--raw", "--no-abbrev", "--format=%x1e%h|%cI", "-n", "60", "--", *cac_duong)
-        phu = [ma for p in (self.nha / "canh-giu" / "kho.git" / "refs" / "heads").glob("truoc-*") if re.fullmatch(r"[0-9a-f]{40}", ma := p.read_text("utf-8", "replace").strip())]  # lịch sử của lần kho bị mất, xem giu_nha
+        ra, lenh = (
+            [],
+            lambda *nhanh: self._git(
+                "log", *nhanh, "--no-renames", "--raw", "--no-abbrev", "--format=%x1e%h|%cI", "-n", "60", "--", *cac_duong
+            ),
+        )
+        phu = [
+            ma
+            for p in (self.nha / "canh-giu" / "kho.git" / "refs" / "heads").glob("truoc-*")
+            if re.fullmatch(r"[0-9a-f]{40}", ma := p.read_text("utf-8", "replace").strip())
+        ]  # lịch sử của lần kho bị mất, xem giu_nha
         for k in (lenh("HEAD", *phu) or lenh("HEAD") or b"").decode("utf-8", "replace").split("\x1e")[1:]:
             dau, *dong = k.strip().split("\n")
             ma, luc = dau.split("|")
@@ -257,13 +349,28 @@ class ChuNha:
         """Nội dung một bản cũ, None là không có. `truoc`: ở lần chụp ngay trước đó."""
         if not re.fullmatch(r"git-[0-9a-f]{4,40}", ma):
             return None
-        return next((tho for d in cac_duong if (tho := self._git("cat-file", "blob", f"{ma.removeprefix('git-')}{'~1' if truoc else ''}:{d}")) is not None), None)
+        return next(
+            (
+                tho
+                for d in cac_duong
+                if (tho := self._git("cat-file", "blob", f"{ma.removeprefix('git-')}{'~1' if truoc else ''}:{d}")) is not None
+            ),
+            None,
+        )
 
     def da_mat(self) -> list[dict]:
         """Các tệp biến mất trong 30 ngày qua mà nội dung không dời sang chỗ khác, mới trước: {duong, luc, dau, con_luc, lan}. `con_luc`: lần chụp cuối còn thấy nó. `lan`: lần chụp thấy nó mất. Dời chỗ hay đổi tên bằng Explorer thì không kể."""
-        ds, con = self._git("log", "--since=30.days", "--find-renames=50%", "--diff-filter=AMD", "--raw", "--no-abbrev", "--format=%x1e%cI|%h") or b"", self._git("ls-tree", "-r", "HEAD") or b""
+        ds, con = (
+            self._git("log", "--since=30.days", "--find-renames=50%", "--diff-filter=AMD", "--raw", "--no-abbrev", "--format=%x1e%cI|%h")
+            or b"",
+            self._git("ls-tree", "-r", "HEAD") or b"",
+        )
         con = {d.split("\t", 1)[1] for d in con.decode("utf-8", "replace").split("\n") if d}
-        ra, qua, toi = {}, set(), set()  # qua: đường dẫn đã rõ số phận. toi: nội dung mới tới một chỗ khác và còn ở đó, tính từ nay ngược về lần chụp đang xem
+        ra, qua, toi = (
+            {},
+            set(),
+            set(),
+        )  # qua: đường dẫn đã rõ số phận. toi: nội dung mới tới một chỗ khác và còn ở đó, tính từ nay ngược về lần chụp đang xem
         for k in ds.decode("utf-8", "replace").split("\x1e")[1:]:
             dau_, *dong = k.strip().split("\n")
             luc, lan = dau_.split("|")
@@ -281,7 +388,14 @@ class ChuNha:
 
     def doc_theo_dau(self, cac_dau: list[str]) -> dict[str, bytes]:
         """Nội dung của nhiều mảnh trong một lần gọi git."""
-        r = subprocess.run(["git", "--git-dir", str(self.nha / "canh-giu" / "kho.git"), "cat-file", "--batch"], input="".join(d + "\n" for d in cac_dau).encode(), capture_output=True, timeout=CHO, env=kho_git.bien_sach(), creationflags=may.AN).stdout
+        r = subprocess.run(
+            ["git", "--git-dir", str(self.nha / "canh-giu" / "kho.git"), "cat-file", "--batch"],
+            input="".join(d + "\n" for d in cac_dau).encode(),
+            capture_output=True,
+            timeout=CHO,
+            env=kho_git.bien_sach(),
+            creationflags=may.AN,
+        ).stdout
         ra, vt = {}, 0
         for dau in cac_dau:
             het = r.find(b"\n", vt)
@@ -289,11 +403,17 @@ class ChuNha:
             if len(o) != 3:  # "<dấu> missing"
                 vt = het + 1
                 continue
-            ra[dau], vt = r[het + 1: het + 1 + int(o[2])], het + 2 + int(o[2])
+            ra[dau], vt = r[het + 1 : het + 1 + int(o[2])], het + 2 + int(o[2])
         return ra
 
     def _git(self, *a: str) -> bytes | None:
-        r = subprocess.run(["git", "--git-dir", str(self.nha / "canh-giu" / "kho.git"), "-c", "core.quotepath=off", "--literal-pathspecs", *a], capture_output=True, timeout=CHO, env=kho_git.bien_sach(), creationflags=may.AN)
+        r = subprocess.run(
+            ["git", "--git-dir", str(self.nha / "canh-giu" / "kho.git"), "-c", "core.quotepath=off", "--literal-pathspecs", *a],
+            capture_output=True,
+            timeout=CHO,
+            env=kho_git.bien_sach(),
+            creationflags=may.AN,
+        )
         return None if r.returncode else r.stdout
 
     def lay_lai(self, *a: str) -> str:

@@ -1,6 +1,7 @@
 """Nối Zero với tài khoản Claude ngay trên trang: cài Claude Code nếu máy chưa có, rồi mở trang đăng nhập của Anthropic. Người dùng không phải mở cửa sổ lệnh.
 
 Mật khẩu và mã đăng nhập đi thẳng giữa trình duyệt và Anthropic, Zero không thấy. Zero chỉ chạy `claude auth login` rồi đợi nó xong."""
+
 import asyncio
 import re
 import shutil
@@ -19,7 +20,15 @@ _viec: asyncio.Task | None = None
 
 
 async def _chay(lenh: list[str], han: float, nghe=lambda chu: None) -> tuple[int, str]:
-    p = await asyncio.create_subprocess_exec(*lenh, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=dong_co.bien_moi_truong(goc_zero.bien_dang_nhap()), creationflags=he_may.AN, **he_may.NHOM)
+    p = await asyncio.create_subprocess_exec(
+        *lenh,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        env=dong_co.bien_moi_truong(goc_zero.bien_dang_nhap()),
+        creationflags=he_may.AN,
+        **he_may.NHOM,
+    )
     cay, ra = dong_co.CayTienTrinh(p.pid), ""
     try:
         async with asyncio.timeout(han):
@@ -40,7 +49,12 @@ async def _lam() -> None:
             lenh = dong_co.lenh_claude()
         except Loi:
             _dang["buoc"] = "cai"
-            ma, ra = await _chay([shutil.which("powershell"), "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", he_may.CAI_CLAUDE] if he_may.WIN else ["/bin/sh", "-c", he_may.CAI_CLAUDE], HAN_CAI)
+            ma, ra = await _chay(
+                [shutil.which("powershell"), "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", he_may.CAI_CLAUDE]
+                if he_may.WIN
+                else ["/bin/sh", "-c", he_may.CAI_CLAUDE],
+                HAN_CAI,
+            )
             nhat_ky.ghi("", "Cài Claude Code", ra[-1500:], loi=bool(ma))
             try:
                 lenh = dong_co.lenh_claude()
@@ -51,6 +65,7 @@ async def _lam() -> None:
         def nghe(ra: str) -> None:  # trình duyệt không tự mở thì trang có sẵn đường này để bấm
             if u := re.search(r"https://[^\s\x1b]+", ra):
                 _dang["url"] = u[0]
+
         ma, ra = await _chay([*lenh, "auth", "login", "--claudeai"], HAN_VAO, nghe)
         if ma:
             _dang["loi"] = "Quá mười phút chưa đăng nhập xong. Bấm để thử lại." if ma == -1 else "Đăng nhập chưa xong. Bấm để thử lại."

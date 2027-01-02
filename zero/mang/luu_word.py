@@ -1,4 +1,5 @@
 """Nút "Lưu thành Word" dưới câu trả lời: chép nguyên câu đó thành tệp .docx trong mảng việc của cuộc, không gọi model. Tệp thành một thẻ của câu trả lời, y như tệp Zero làm ra trong lượt."""
+
 import json
 import re
 from pathlib import Path
@@ -50,9 +51,16 @@ def luu(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
         cu = next((x["duong"] for x in co if x.get("word") and (goc / x["duong"]).is_file()), "")
         if not cu:
             viec = _viec(b, nha, tin)
-            p = tep._khong_trung(hop_nha.that(nha, f"{viec}/{_ten(tin['chu'], hoi_thoai.lay(b, n['ma'], tin['hoi_thoai'])['ten'])}.docx", ghi=True))
+            p = tep._khong_trung(
+                hop_nha.that(nha, f"{viec}/{_ten(tin['chu'], hoi_thoai.lay(b, n['ma'], tin['hoi_thoai'])['ten'])}.docx", ghi=True)
+            )
             chu_nha.cua(nha).chup("lưu câu trả lời thành Word trên trang")
             ghi_vp.ghi_van_ban(kho.that(goc), p, _cho_word(tin["chu"]))
             cu = p.relative_to(kho.that(goc)).as_posix()
-            kho.ghi(b, "UPDATE tin SET vet=json_set(vet, '$.mang', json(?)) WHERE ma=?", json.dumps({**mang, "tep": [*co, {"duong": cu, "moi": True, "word": True}]}, ensure_ascii=False), ma)
+            kho.ghi(
+                b,
+                "UPDATE tin SET vet=json_set(vet, '$.mang', json(?)) WHERE ma=?",
+                json.dumps({**mang, "tep": [*co, {"duong": cu, "moi": True, "word": True}]}, ensure_ascii=False),
+                ma,
+            )
     return {"duong": cu, "viec": thu_muc.ten_mang((goc / cu).parent)}

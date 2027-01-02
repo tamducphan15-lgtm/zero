@@ -1,6 +1,7 @@
 """Tài liệu gốc: mọi tệp người dùng để trong `_du-lieu/`, ở gốc hay ở một việc. Thêm tệp mới thì cứ thêm. Sửa, đè, đổi tên, dời, xoá thì người bấm trước, trừ khi trợ lý này đã tắt công tắc ở Cài đặt.
 
 Mỗi thay đổi là một dòng {lam: thay | doi | xoa, tep, den, ban, truoc, sau}. Bản mới soạn sẵn ở `ban`, ngoài thư mục làm việc, nên thứ được chép vào đúng từng byte là thứ đã bày trên thẻ, kể cả khi thẻ được bấm vào hôm sau. `truoc`, `sau` là dấu lúc hiện thẻ: khác đi thì không làm."""
+
 import difflib
 import hashlib
 import re
@@ -21,7 +22,11 @@ if TYPE_CHECKING:
 CHO = "_du-lieu"
 MUC_LUC = "_muc-luc.md"  # máy tự viết
 GIU = 8 * 86400  # giây: bản soạn sẵn nằm đợi, dài hơn hạn của thẻ kể cả khi mở lại vài lần
-TRAN_DONG, TRAN_CHU, TRAN_SO = 6, 160, 8_000_000  # dòng thay đổi kể cho mỗi tệp; chữ mỗi dòng; tệp lớn hơn chừng này byte thì không so từng ô
+TRAN_DONG, TRAN_CHU, TRAN_SO = (
+    6,
+    160,
+    8_000_000,
+)  # dòng thay đổi kể cho mỗi tệp; chữ mỗi dòng; tệp lớn hơn chừng này byte thì không so từng ô
 
 
 def la_goc(viec: Path, p: Path) -> bool:
@@ -40,7 +45,9 @@ def dau(p: Path) -> str:
         return hashlib.sha256(p.read_bytes()).hexdigest()
     if not p.is_dir():
         return ""
-    return hashlib.sha256("\n".join(sorted(f"{e.path}|{(s := e.stat()).st_size}|{s.st_mtime_ns}" for e in kho.cac_tep(p))).encode()).hexdigest()
+    return hashlib.sha256(
+        "\n".join(sorted(f"{e.path}|{(s := e.stat()).st_size}|{s.st_mtime_ns}" for e in kho.cac_tep(p))).encode()
+    ).hexdigest()
 
 
 def cho_soan(bo_nao: str) -> Path:
@@ -84,8 +91,13 @@ def _so_bang(cu: Path, moi: Path) -> list[str]:
             continue
         x, y = a[trang], b[trang]
         for r, c in sorted(k for k in x.keys() | y.keys() if x.get(k) != y.get(k)):
-            hang = next((str(y.get((r, i), x.get((r, i)))) for i in range(1, c) if isinstance(y.get((r, i), x.get((r, i))), str)), f"dòng {r}")
-            cot = next((str(x[(i, c)]) for i in range(1, r) if isinstance(x.get((i, c)), str) and not x[(i, c)].startswith("=")), f"cột {openpyxl.utils.get_column_letter(c)}")
+            hang = next(
+                (str(y.get((r, i), x.get((r, i)))) for i in range(1, c) if isinstance(y.get((r, i), x.get((r, i))), str)), f"dòng {r}"
+            )
+            cot = next(
+                (str(x[(i, c)]) for i in range(1, r) if isinstance(x.get((i, c)), str) and not x[(i, c)].startswith("=")),
+                f"cột {openpyxl.utils.get_column_letter(c)}",
+            )
             ra.append(_gon(f"{hang}, {cot}: {_so(x.get((r, c)))} → {_so(y.get((r, c)))}"))
     return ra or ["Chỉ đổi cách trình bày, chữ và số giữ nguyên"]
 
@@ -96,7 +108,11 @@ def _so_dong(cu: list[str], moi: list[str]) -> list[str]:
         if viec == "equal":
             continue
         mat, them = [d for d in cu[a1:a2] if d.strip()], [d for d in moi[b1:b2] if d.strip()]
-        ra += [f"{_gon(x)} → {_gon(y)}" for x, y in zip(mat, them)] + [f"Bỏ: {_gon(x)}" for x in mat[len(them):]] + [f"Thêm: {_gon(x)}" for x in them[len(mat):]]
+        ra += (
+            [f"{_gon(x)} → {_gon(y)}" for x, y in zip(mat, them)]
+            + [f"Bỏ: {_gon(x)}" for x in mat[len(them) :]]
+            + [f"Thêm: {_gon(x)}" for x in them[len(mat) :]]
+        )
     return ra or ["Chỉ đổi khoảng trắng hoặc cách trình bày"]
 
 
@@ -125,7 +141,14 @@ def _ke(viec: Path, d: dict) -> tuple[str, list[str]]:
         return f"Xoá {ten}", [*filter(None, [trong]), "Vào thùng rác, lấy lại được trong 30 ngày"]
     if d["lam"] == "doi":
         cu, moi = d["tep"].rpartition("/"), d["den"].rpartition("/")
-        return (f"Đổi tên {ten}", [*filter(None, [trong]), f"Tên mới: {moi[2]}"]) if cu[0] == moi[0] else (f"Chuyển {ten}", [*filter(None, [trong]), f"Sang {moi[0] or 'thư mục ngoài cùng'}" + (f", tên mới {moi[2]}" if cu[2] != moi[2] else "")])
+        return (
+            (f"Đổi tên {ten}", [*filter(None, [trong]), f"Tên mới: {moi[2]}"])
+            if cu[0] == moi[0]
+            else (
+                f"Chuyển {ten}",
+                [*filter(None, [trong]), f"Sang {moi[0] or 'thư mục ngoài cùng'}" + (f", tên mới {moi[2]}" if cu[2] != moi[2] else "")],
+            )
+        )
     return f"Sửa {ten}", _doi_gi(p, Path(d["ban"]))
 
 
@@ -142,8 +165,15 @@ def loi_the(viec: Path, ds: list[dict], cau: str) -> tuple[str, dict, str]:
     if len(ds) == 1 and len(ke[0][1]) <= 2 and _noi_ro(cau, ds[0]):
         return f"{ke[0][0]}. {'. '.join(ke[0][1])}", {}, ""
     dem = sum(max(1, len(cac_goc(viec, viec / d["tep"]))) for d in ds if cac_goc(viec, viec / d["tep"]))
-    than = "\n\n".join("\n".join([dau_, *dong[:TRAN_DONG], *([f"và {len(dong) - TRAN_DONG} chỗ nữa"] if len(dong) > TRAN_DONG else [])]) for dau_, dong in ke)
-    return ke[0][0] if len(ds) == 1 else f"Đổi {dem} tài liệu gốc", {"thay_doi": than}, "Đây là tài liệu gốc nên Zero hỏi trước. Bản cũ vẫn được giữ, lấy lại được."
+    than = "\n\n".join(
+        "\n".join([dau_, *dong[:TRAN_DONG], *([f"và {len(dong) - TRAN_DONG} chỗ nữa"] if len(dong) > TRAN_DONG else [])])
+        for dau_, dong in ke
+    )
+    return (
+        ke[0][0] if len(ds) == 1 else f"Đổi {dem} tài liệu gốc",
+        {"thay_doi": than},
+        "Đây là tài liệu gốc nên Zero hỏi trước. Bản cũ vẫn được giữ, lấy lại được.",
+    )
 
 
 # ---------- soát trước khi làm ----------
@@ -171,7 +201,9 @@ CAM_MA = "CHƯA làm: đây là tài liệu gốc trong thư mục trợ lý, ph
 def _trong_goc(p: Path) -> bool:
     p = kho.that(p)
     nha = kho.goc / "tro-ly"
-    goc = [v for v in kho.viec_that() if p.is_relative_to(v)] or ([nha.joinpath(*p.relative_to(nha).parts[:2])] if p.is_relative_to(nha) and len(p.relative_to(nha).parts) > 2 else [])
+    goc = [v for v in kho.viec_that() if p.is_relative_to(v)] or (
+        [nha.joinpath(*p.relative_to(nha).parts[:2])] if p.is_relative_to(nha) and len(p.relative_to(nha).parts) > 2 else []
+    )
     return bool(goc) and CHO in [x.lower() for x in p.relative_to(goc[0]).parts]
 
 

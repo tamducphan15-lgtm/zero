@@ -1,4 +1,5 @@
 """Khuôn chung của mọi kênh khách nhắn tới. Mỗi kênh là một tệp `zero/mang/kenh_<tên>.py` khai `KENH = <lớp con của Kenh>()`; thêm kênh mới là thêm một tệp, hộp thư và bot không phải sửa."""
+
 import re
 import time
 from dataclasses import dataclass, field
@@ -15,6 +16,7 @@ HAN = httpx.Timeout(30, connect=10)
 @dataclass
 class Den:
     """Một tin vừa tới. `cuoc` là mã cuộc chat ở phía kênh, `ngoai` là mã tin ở phía kênh, dùng để không ghi hai lần."""
+
     cuoc: str
     ngoai: str
     chu: str = ""
@@ -127,7 +129,12 @@ async def goi(cach: str, url: str, **kw) -> tuple[int, dict]:
             tra = await may.request(cach, url, **kw)
     except (httpx.HTTPError, httpx.InvalidURL) as e:
         chua_toi = isinstance(e, (httpx.ConnectError, httpx.ConnectTimeout))
-        raise Loi(f"Không tới được máy chủ của kênh ({type(e).__name__})." + ("" if chua_toi else " Tin có thể đã tới khách rồi."), "Kiểm tra mạng của máy." if chua_toi else "Xem trong ứng dụng của kênh rồi hãy gửi lại.", 503, "mang") from None
+        raise Loi(
+            f"Không tới được máy chủ của kênh ({type(e).__name__})." + ("" if chua_toi else " Tin có thể đã tới khách rồi."),
+            "Kiểm tra mạng của máy." if chua_toi else "Xem trong ứng dụng của kênh rồi hãy gửi lại.",
+            503,
+            "mang",
+        ) from None
     try:
         than = tra.json()
     except ValueError:

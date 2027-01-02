@@ -1,4 +1,5 @@
 """Lớp canh đang chạy hay đang hỏng: nhớ lý do bằng lời thường, tự thử lại ở phía sau, báo người khi hỏng và khi đã chạy lại. Trong lúc hỏng thì `chu_nha` vẫn chặn mọi việc gửi ra ngoài."""
+
 import re
 import threading
 import time
@@ -7,8 +8,12 @@ from pathlib import Path
 from . import kho, nhat_ky
 
 CHO = (2, 5, 15, 30, 60)  # giây trước mỗi lần thử lại, sau đó cứ mỗi 60 giây
-_LY_DO = ((r"PermissionError|WinError (?:5|32)\b", "một chương trình khác đang giữ tệp của lớp canh"), (r"No space left|Errno 28\b|WinError 112\b", "ổ đĩa hết chỗ"), (r"MemoryError", "máy hết bộ nhớ"),
-          (r"can't open file|FileNotFoundError.*canh", "thiếu tệp của lớp canh"))
+_LY_DO = (
+    (r"PermissionError|WinError (?:5|32)\b", "một chương trình khác đang giữ tệp của lớp canh"),
+    (r"No space left|Errno 28\b|WinError 112\b", "ổ đĩa hết chỗ"),
+    (r"MemoryError", "máy hết bộ nhớ"),
+    (r"can't open file|FileNotFoundError.*canh", "thiếu tệp của lớp canh"),
+)
 _khoa = threading.Lock()
 _hong: dict[Path, dict] = {}  # thư mục trợ lý đang hỏng: {tu, ly_do, phien: các cuộc đã gặp}
 _ke: dict[str, float] = {}  # cuộc đã gặp lúc hỏng mà trợ lý ở đó chưa được kể là đã chạy lại: hỏng từ lúc nào
@@ -30,7 +35,13 @@ def ghi_hong(nha: Path, buoc: str, vi_sao: str, chi_tiet: str, phien: str) -> No
     if moi:
         threading.Thread(target=_thu_lai, args=(nha,), daemon=True).start()
     if moi or cuoc_moi:
-        _bao(nha, [phien], "hong", "Lớp canh đang hỏng, Zero chưa gửi gì ra ngoài", f"Lý do: {vi_sao}. Zero đang tự thử lại, chạy lại thì báo ngay ở đây. Hỏi đáp và tài liệu vẫn dùng được.")
+        _bao(
+            nha,
+            [phien],
+            "hong",
+            "Lớp canh đang hỏng, Zero chưa gửi gì ra ngoài",
+            f"Lý do: {vi_sao}. Zero đang tự thử lại, chạy lại thì báo ngay ở đây. Hỏi đáp và tài liệu vẫn dùng được.",
+        )
 
 
 def ghi_tot(nha: Path) -> None:
@@ -40,12 +51,19 @@ def ghi_tot(nha: Path) -> None:
             return
         _ke.update(dict.fromkeys(h["phien"], h["tu"]))
     nhat_ky.log.info("Lớp canh đã chạy lại, hỏng từ %s, %s", _gio(h["tu"]), h["ly_do"])
-    _bao(nha, h["phien"] or [""], "moi", "Lớp canh đã chạy lại", f"Hỏng từ {_gio(h['tu'])} vì {h['ly_do']}. Giờ gửi được như thường. Việc nào lúc đó chưa gửi thì nhắn Zero làm lại.")
+    _bao(
+        nha,
+        h["phien"] or [""],
+        "moi",
+        "Lớp canh đã chạy lại",
+        f"Hỏng từ {_gio(h['tu'])} vì {h['ly_do']}. Giờ gửi được như thường. Việc nào lúc đó chưa gửi thì nhắn Zero làm lại.",
+    )
 
 
 def _thu_lai(nha: Path) -> None:
     from . import chu_nha
     from .mang import thu_muc
+
     lan = 0
     while nha in _hong:
         time.sleep(CHO[min(lan, len(CHO) - 1)])
@@ -67,6 +85,7 @@ def _cua_ai(nha: Path) -> str:
     if nha.parent != kho.goc / "tro-ly":
         return ""
     from .mang import thu_muc
+
     return next((b for b in kho.moi_bo_nao() if thu_muc.cua_bo_nao(b) == nha), "")
 
 
@@ -74,6 +93,7 @@ def _bao(nha: Path, cac_phien, loai: str, tieu_de: str, chu: str) -> None:
     """Báo người của từng cuộc đã gặp. Cuộc của khách hay việc không thuộc cuộc nào thì báo người quản trợ lý."""
     from . import bao
     from .mang import thu_muc
+
     try:
         if not (b := _cua_ai(nha)):
             return
@@ -99,7 +119,11 @@ def cau_hong(nha: Path) -> str:
 def ke_chay_lai(phien: str) -> str:
     """Câu này là câu đầu sau khi lớp canh chạy lại thì trợ lý ở cuộc này cần biết. Trống là không có gì để kể."""
     tu = _ke.pop(phien, None)
-    return f"Lớp canh hỏng từ {_gio(tu)} nay đã chạy lại. Gửi được như thường. Việc nào lúc đó chưa gửi mà người dùng vẫn cần thì làm lại." if tu else ""
+    return (
+        f"Lớp canh hỏng từ {_gio(tu)} nay đã chạy lại. Gửi được như thường. Việc nào lúc đó chưa gửi mà người dùng vẫn cần thì làm lại."
+        if tu
+        else ""
+    )
 
 
 def dang_hong() -> bool:

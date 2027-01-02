@@ -1,6 +1,7 @@
 """Giữ cho thư mục trợ lý không hỏng được vì lỡ tay: sổ đã gửi và kho bản cũ có bản thứ hai ở `<dữ liệu>/du-phong/<mã người>` (thư mục ẩn, tên không giống `tro-ly` để không ai xoá chung một lượt), và mỗi lần dùng thì soát, thiếu đâu dựng lại đó.
 
 Sổ chỉ dài ra. Thấy sổ ngắn hơn bản thứ hai là có chuyện: gộp lại, không bao giờ chép đè. Mất sổ thì Zero quên thư đã gửi rồi gửi lần hai."""
+
 import contextlib
 import json
 import os
@@ -86,7 +87,9 @@ def giu_so(nha: Path) -> bool:
                     shutil.copyfileobj(a, b)
             return False
         cu = hai.read_bytes()
-        co = {_viec_cua(d) for d in cu.split(b"\n")}  # một việc chỉ có một dòng cho mỗi bước: dòng cùng việc mà khác chữ là bị sửa tay, theo bản thứ hai
+        co = {
+            _viec_cua(d) for d in cu.split(b"\n")
+        }  # một việc chỉ có một dòng cho mỗi bước: dòng cùng việc mà khác chữ là bị sửa tay, theo bản thứ hai
         moi = [d for d in (chinh.read_bytes().split(b"\n") if co_c else []) if d.strip() and _viec_cua(d) not in co]
         het = cu + (b"" if cu.endswith(b"\n") else b"\n") + b"".join(d + b"\n" for d in moi)
         for p in (chinh, hai):
@@ -121,10 +124,14 @@ def xoa_loi_khach(nha: Path, trung: Callable[[dict], bool]) -> None:
         except (ValueError, KeyError, TypeError, AttributeError):
             return dong
         if "vao" in d:
-            d |= {"vao": {"to": DA_XOA, "kenh": d["vao"].get("kenh", ""), "body": DA_XOA, "files": [DA_XOA] if d["vao"].get("files") else []}, "nho": ""}
+            d |= {
+                "vao": {"to": DA_XOA, "kenh": d["vao"].get("kenh", ""), "body": DA_XOA, "files": [DA_XOA] if d["vao"].get("files") else []},
+                "nho": "",
+            }
         elif "chu" in d:
             d["chu"] = DA_XOA
         return json.dumps(d, ensure_ascii=False).encode()
+
     with _khoa.setdefault(nha.name, threading.Lock()):
         giu_so(nha)
         with _khoa_so(nha / "canh-giu"):
@@ -172,7 +179,10 @@ def _lanh(g: Path) -> bool:
 
 def _chep_kho(tu: Path, den: Path) -> None:
     """Đưa mọi thứ `den` còn thiếu từ `tu` sang, đầu nhánh sau cùng: đứt giữa chừng thì `den` vẫn trỏ tới lần chụp cũ còn đủ."""
-    ma, nhanh = _dau_kho(tu), (tu / "HEAD").read_text("utf-8").strip().removeprefix("ref: ")  # đọc trước khi chép: harness chụp xen vào thì lần chụp đó để lần sau
+    ma, nhanh = (
+        _dau_kho(tu),
+        (tu / "HEAD").read_text("utf-8").strip().removeprefix("ref: "),
+    )  # đọc trước khi chép: harness chụp xen vào thì lần chụp đó để lần sau
     for m in kho.cac_tep(tu / "objects"):
         dich = den / Path(m.path).relative_to(tu)
         if not dich.exists() and not m.name.startswith("tmp_"):
@@ -195,14 +205,20 @@ def giu_kho(nha: Path) -> bool:
     """Chép lần chụp mới sang bản thứ hai. Đúng là kho chính vừa bị mất hay hỏng, và đã được dựng lại từ bản thứ hai."""
     if not (giu := cho_giu(nha)) or not (nha / "canh-giu").is_dir():
         return False
-    chinh, hai, so = nha / "canh-giu" / "kho.git", giu / "kho.git", giu / "so-manh"  # so-manh: lần chép trước mỗi kho có mấy mảnh. Ít đi là có người xoá, hay git vừa dồn lại
+    chinh, hai, so = (
+        nha / "canh-giu" / "kho.git",
+        giu / "kho.git",
+        giu / "so-manh",
+    )  # so-manh: lần chép trước mỗi kho có mấy mảnh. Ít đi là có người xoá, hay git vừa dồn lại
     a, b = _dau_kho(chinh), _dau_kho(hai)
     da_a, da_b = map(int, so.read_text("utf-8").split()) if so.is_file() else (0, 0)
     dem_a, dem_b = _dem(chinh), _dem(hai)
     if a and a == b and dem_a >= da_a and dem_b >= da_b:
         return False
     hai_lanh = bool(b) and (dem_b >= da_b or _lanh(hai))
-    if hai_lanh and (not _co_lan_chup(chinh, a) or not _co_lan_chup(chinh, b) or dem_a < da_a and not _lanh(chinh)):  # kho chính hỏng, hay là một kho mới tinh không có lịch sử cũ
+    if hai_lanh and (
+        not _co_lan_chup(chinh, a) or not _co_lan_chup(chinh, b) or dem_a < da_a and not _lanh(chinh)
+    ):  # kho chính hỏng, hay là một kho mới tinh không có lịch sử cũ
         (chinh / "index").unlink(missing_ok=True)
         if a and a != b and _lanh(chinh):  # các lần chụp từ lúc mất tới giờ vẫn phải tra được
             (chinh / "refs" / "heads" / f"truoc-{a[:12]}").write_text(a + "\n", "utf-8", newline="\n")
@@ -232,7 +248,13 @@ def _la_nha_nay(p: Path, giu: Path) -> bool:
     so = p / "canh-giu" / "so.jsonl"
     try:
         co = _co(giu / "so.jsonl")
-        return 0 < co <= _co(so) and _noi_tiep(so, giu / "so.jsonl", co) and _dau_kho(p / "canh-giu" / "kho.git") == _dau_kho(giu / "kho.git") and (p / "cong-viec").is_dir() and _la_ban_moi_nhat(p / "cong-viec", giu / "kho.git")
+        return (
+            0 < co <= _co(so)
+            and _noi_tiep(so, giu / "so.jsonl", co)
+            and _dau_kho(p / "canh-giu" / "kho.git") == _dau_kho(giu / "kho.git")
+            and (p / "cong-viec").is_dir()
+            and _la_ban_moi_nhat(p / "cong-viec", giu / "kho.git")
+        )
     except OSError:
         return False
 
@@ -241,15 +263,36 @@ def _la_ban_moi_nhat(viec: Path, g: Path) -> bool:
     """Thư mục tài liệu này không cũ hơn lần chụp cuối: đủ mọi tệp, chỗ nào khác thì sửa sau lần chụp đó."""
     tam = kho.goc / "tam" / f"chi-muc-{kho.ma_moi()}"
     tam.parent.mkdir(exist_ok=True)
-    git = lambda *a: subprocess.run(["git", "--git-dir", str(g), "--work-tree", str(viec), "-c", "core.quotepath=off", "-c", "core.autocrlf=false", "-c", "core.longpaths=true", *a], cwd=viec, capture_output=True, timeout=120,  # noqa: E731
-                                    env=kho_git.bien_sach() | {"GIT_INDEX_FILE": str(tam)}, creationflags=may.AN)
+    git = lambda *a: subprocess.run(
+        [
+            "git",
+            "--git-dir",
+            str(g),
+            "--work-tree",
+            str(viec),
+            "-c",
+            "core.quotepath=off",
+            "-c",
+            "core.autocrlf=false",
+            "-c",
+            "core.longpaths=true",
+            *a,
+        ],
+        cwd=viec,
+        capture_output=True,
+        timeout=120,  # noqa: E731
+        env=kho_git.bien_sach() | {"GIT_INDEX_FILE": str(tam)},
+        creationflags=may.AN,
+    )
     try:
         luc = git("log", "-1", "--format=%ct").stdout
         if git("read-tree", "HEAD").returncode or not luc.strip():
             return False
         git("update-index", "-q", "--refresh")
         for d in git("diff-files", "--name-status").stdout.decode("utf-8", "replace").split("\n"):
-            if d and (d[0] == "D" or (viec / d.split("\t", 1)[1]).stat().st_mtime < int(luc) + 2):  # git ghi giờ tròn giây. Không chắc thì coi là bản cũ: dựng từ kho và để nguyên thư mục kia, không mất gì
+            if d and (
+                d[0] == "D" or (viec / d.split("\t", 1)[1]).stat().st_mtime < int(luc) + 2
+            ):  # git ghi giờ tròn giây. Không chắc thì coi là bản cũ: dựng từ kho và để nguyên thư mục kia, không mất gì
                 return False
         return True
     finally:
@@ -259,11 +302,19 @@ def _la_ban_moi_nhat(viec: Path, g: Path) -> bool:
 def canh_con_nguyen(canh: Path) -> bool:
     """Đủ tệp, đúng bản, và cài đặt của Claude Code gọi đúng lớp canh ở đây chứ không phải của trợ lý khác hay máy khác."""
     from .mang.thu_muc import NEN
+
     goc = NEN / "cong-viec" / "_skill" / "mac-dinh"
     try:
         goi = re.findall(r'"([^"]*canh\.py)"', (canh.parent / "cong-viec" / ".claude" / "settings.json").read_text("utf-8"))
-        return set(goi) == {(canh.resolve() / "canh.py").as_posix()} and (canh / "canh.py").read_bytes() == (NEN / "canh-giu" / "canh.py").read_bytes() and (canh / "ban-goc" / "CLAUDE.md").is_file() and all((canh / f"{x}{'.py' if os.name == 'nt' else ''}").is_file() for x in ("so", "lay-lai")) and all(
-            _co(canh / "ban-goc" / "_skill" / "mac-dinh" / Path(m.path).relative_to(goc)) == m.stat().st_size for m in kho.cac_tep(goc))
+        return (
+            set(goi) == {(canh.resolve() / "canh.py").as_posix()}
+            and (canh / "canh.py").read_bytes() == (NEN / "canh-giu" / "canh.py").read_bytes()
+            and (canh / "ban-goc" / "CLAUDE.md").is_file()
+            and all((canh / f"{x}{'.py' if os.name == 'nt' else ''}").is_file() for x in ("so", "lay-lai"))
+            and all(
+                _co(canh / "ban-goc" / "_skill" / "mac-dinh" / Path(m.path).relative_to(goc)) == m.stat().st_size for m in kho.cac_tep(goc)
+            )
+        )
     except OSError:
         return False
 
@@ -280,8 +331,29 @@ def tra_tai_lieu(nha: Path) -> int:
     if not _co_lan_chup(g, _dau_kho(g)):
         return 0
     (g / "index").unlink(missing_ok=True)
-    subprocess.run(["git", "--git-dir", str(g), "--work-tree", str(viec), "-c", "core.autocrlf=false", "-c", "core.longpaths=true", "checkout", "-f", "HEAD", "--", "."], cwd=viec, capture_output=True, timeout=300,
-                   env=kho_git.bien_sach(), creationflags=may.AN)
+    subprocess.run(
+        [
+            "git",
+            "--git-dir",
+            str(g),
+            "--work-tree",
+            str(viec),
+            "-c",
+            "core.autocrlf=false",
+            "-c",
+            "core.longpaths=true",
+            "checkout",
+            "-f",
+            "HEAD",
+            "--",
+            ".",
+        ],
+        cwd=viec,
+        capture_output=True,
+        timeout=300,
+        env=kho_git.bien_sach(),
+        creationflags=may.AN,
+    )
     return sum(1 for m in kho.cac_tep(viec) if not kho.cua_nha(Path(m.path)))
 
 
@@ -290,7 +362,9 @@ def _tra_quy_dinh(nha: Path) -> bool:
     p, g = nha / "cong-viec" / "QUY-DINH.md", nha / "canh-giu" / "kho.git"
     if p.exists() or not (nha / "cong-viec").is_dir():
         return False
-    for ma in _git(g, "log", "-n", "2", "--format=%H", "--", "QUY-DINH.md").stdout.decode().split():  # lần chụp mới nhất có khi đã ghi là mất
+    for ma in (
+        _git(g, "log", "-n", "2", "--format=%H", "--", "QUY-DINH.md").stdout.decode().split()
+    ):  # lần chụp mới nhất có khi đã ghi là mất
         if not (r := _git(g, "cat-file", "blob", f"{ma}:QUY-DINH.md")).returncode:
             p.write_bytes(r.stdout)
             return True
@@ -303,7 +377,11 @@ def soat(ma: str, cai) -> list[str]:
         return _soat(ma, cai)
     except OSError as e:
         nhat_ky.log.exception("Chưa dựng lại được thư mục trợ lý")
-        raise Loi("Thư mục trợ lý vừa bị đổi tên hay xoá, mà còn tệp trong đó đang mở nên Zero chưa đặt lại được.", "Đóng Word, Excel hay cửa sổ đang mở thư mục đó rồi thử lại.", 409) from e
+        raise Loi(
+            "Thư mục trợ lý vừa bị đổi tên hay xoá, mà còn tệp trong đó đang mở nên Zero chưa đặt lại được.",
+            "Đóng Word, Excel hay cửa sổ đang mở thư mục đó rồi thử lại.",
+            409,
+        ) from e
 
 
 def _soat(ma: str, cai) -> list[str]:
@@ -334,7 +412,18 @@ def _soat(ma: str, cai) -> list[str]:
             shutil.rmtree(viec, ignore_errors=True)
         if trong or not viec.is_dir():
             can_cai = True
-            doi = None if ngoai else next((p for p in nha.iterdir() if p.is_dir() and p != canh and (p / "_skill").is_dir() and _la_ban_moi_nhat(p, canh / "kho.git")), None)
+            doi = (
+                None
+                if ngoai
+                else next(
+                    (
+                        p
+                        for p in nha.iterdir()
+                        if p.is_dir() and p != canh and (p / "_skill").is_dir() and _la_ban_moi_nhat(p, canh / "kho.git")
+                    ),
+                    None,
+                )
+            )
             if doi:
                 kho.doi_cho(doi, viec, cho=5)
                 ke.append(f"Thư mục tài liệu bị đổi tên thành {doi.name}, Zero đã đặt lại tên cũ")

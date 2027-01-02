@@ -2,6 +2,7 @@
 
 `cuoc.mang` và `viec.mang` giữ đường dẫn thư mục của mảng, như "_du-an/bao-gia". Cuộc riêng của một việc hẹn giờ thì đi theo việc đó. Chỉ người dùng gán: Zero ghi tệp vào một mảng thì trang mời một câu, không tự gán.
 Mảng bị xoá thì dòng này để nguyên: cuộc vẫn ở danh sách chung, lấy mảng lại từ Thùng rác là các cuộc về theo. Mảng dùng chung mà cuộc thì của ai chỉ người đó thấy."""
+
 import json
 from pathlib import Path
 
@@ -36,13 +37,20 @@ def _cua_minh(bo_nao: str, nguoi: str, cuoc: str) -> dict:
 
 # ---------- tệp của một cuộc ----------
 def _tep_gui(bo_nao: str, cuoc: str) -> list[str]:
-    return [d for t in kho.doc(bo_nao, "SELECT tep FROM tin WHERE hoi_thoai=? AND vai='nguoi' ORDER BY so", cuoc) for d in json.loads(t["tep"])]
+    return [
+        d for t in kho.doc(bo_nao, "SELECT tep FROM tin WHERE hoi_thoai=? AND vai='nguoi' ORDER BY so", cuoc) for d in json.loads(t["tep"])
+    ]
 
 
 def _tep_da_ghi(bo_nao: str, cuoc: str) -> list[str]:
     """Tệp Zero đã ghi trong cuộc này, mới trước. Tệp nó chỉ dời chỗ hay đã xoá thì không kể."""
     ra: dict[str, int] = {}
-    for t in kho.doc(bo_nao, "SELECT vet, cac_buoc FROM tin WHERE hoi_thoai=? AND vai='zero' AND trang_thai<>'dang' AND (vet LIKE '%\"tep\"%' OR cac_buoc LIKE '%\"tep\"%') ORDER BY so DESC LIMIT ?", cuoc, TRAN_TIN):
+    for t in kho.doc(
+        bo_nao,
+        "SELECT vet, cac_buoc FROM tin WHERE hoi_thoai=? AND vai='zero' AND trang_thai<>'dang' AND (vet LIKE '%\"tep\"%' OR cac_buoc LIKE '%\"tep\"%') ORDER BY so DESC LIMIT ?",
+        cuoc,
+        TRAN_TIN,
+    ):
         ra |= dict.fromkeys(x["duong"] for x in json.loads(t["vet"]).get("mang", {}).get("tep", []) if not x.get("rac") and not x.get("tu"))
         ra |= dict.fromkeys(b["tep"]["duong"] for b in json.loads(t["cac_buoc"]) if b.get("tep") and b["trang_thai"] == "xong")
     return list(ra)
@@ -72,7 +80,13 @@ def _tep_roi(bo_nao: str, cuoc: str, cac: dict[str, str]) -> list[tuple[str, str
 def ds_cuoc(duong: str, tim: str = "", n: dict = Depends(ai), b: str = Depends(bo)):
     """Các cuộc của mình trong mảng này và các mảng con, và việc hẹn giờ của mình ở đó. Tìm thì kể cả cuộc đã cất và cuộc của việc hẹn giờ."""
     from .. import theo_lich  # nó cần tệp này
-    thuoc = {h["cuoc"]: h["mang"] for h in kho.doc(b, "SELECT ma cuoc, mang FROM cuoc WHERE mang<>'' UNION ALL SELECT hoi_thoai, mang FROM viec WHERE mang<>'' AND hoi_thoai<>''")}
+
+    thuoc = {
+        h["cuoc"]: h["mang"]
+        for h in kho.doc(
+            b, "SELECT ma cuoc, mang FROM cuoc WHERE mang<>'' UNION ALL SELECT hoi_thoai, mang FROM viec WHERE mang<>'' AND hoi_thoai<>''"
+        )
+    }
     cuoc = [h for h in hoi_thoai.danh_sach(b, n["ma"], tim) if _trong(thuoc.get(h["ma"], ""), duong) and (tim.strip() or not h["viec"])]
     return {"cuoc": cuoc, "viec": [] if tim.strip() else [v for v in theo_lich.danh_sach(b, n["ma"]) if _trong(v["mang"], duong)]}
 
@@ -125,17 +139,28 @@ def thanh_mang(ma: str, ten: str = can(), khi_nao: str = Body("", embed=True), n
 # ---------- móc của khung ----------
 def doi_tep(bo_nao: str, cu: str, moi: str) -> None:
     for bang in ("cuoc", "viec"):
-        kho.ghi(bo_nao, f"UPDATE {bang} SET mang=?1 || substr(mang, length(?2) + 1) WHERE mang=?2 OR substr(mang, 1, length(?2) + 1)=?2 || '/'", moi, cu)
+        kho.ghi(
+            bo_nao,
+            f"UPDATE {bang} SET mang=?1 || substr(mang, length(?2) + 1) WHERE mang=?2 OR substr(mang, 1, length(?2) + 1)=?2 || '/'",
+            moi,
+            cu,
+        )
 
 
 def kem_cau(l: "luot.Luot") -> str:
     if l.goc is not l or l.ma_nguon or not (ten_ := ten_mang.ten(l.bo_nao, duong := ten_mang.cua(l.bo_nao, l.hoi_thoai))):
         return ""
-    return (f"[Cuộc này thuộc mảng việc \"{ten_}\", thư mục `{duong}`. Mở `{duong}/QUY-DINH.md` trước, rồi tra ở mục Nguồn của tờ đó và ở `{duong}/_du-lieu`. Ở đó không có mới tìm chỗ khác. "
-            f"Thứ làm ra thì lưu vào `{duong}`. Câu nào rõ ràng hỏi việc khác thì theo việc đó.]\n" + _da_doi(l.bo_nao, l.hoi_thoai))
+    return (
+        f'[Cuộc này thuộc mảng việc "{ten_}", thư mục `{duong}`. Mở `{duong}/QUY-DINH.md` trước, rồi tra ở mục Nguồn của tờ đó và ở `{duong}/_du-lieu`. Ở đó không có mới tìm chỗ khác. '
+        f"Thứ làm ra thì lưu vào `{duong}`. Câu nào rõ ràng hỏi việc khác thì theo việc đó.]\n" + _da_doi(l.bo_nao, l.hoi_thoai)
+    )
 
 
 def _da_doi(bo_nao: str, cuoc: str) -> str:
     """Tệp của cuộc vừa theo cuộc vào mảng: model còn nhớ đường dẫn cũ, ghi vào đó là ra hai bản."""
-    ds = kho.doc(bo_nao, "SELECT cu, moi FROM tep_cho WHERE cu IN (SELECT value FROM json_each(?))", json.dumps([*_tep_gui(bo_nao, cuoc), *_tep_da_ghi(bo_nao, cuoc)]))
+    ds = kho.doc(
+        bo_nao,
+        "SELECT cu, moi FROM tep_cho WHERE cu IN (SELECT value FROM json_each(?))",
+        json.dumps([*_tep_gui(bo_nao, cuoc), *_tep_da_ghi(bo_nao, cuoc)]),
+    )
     return "[Tệp của cuộc này đã dời chỗ: " + "; ".join(f"`{x['cu']}` nay là `{x['moi']}`" for x in ds) + ".]\n" if ds else ""

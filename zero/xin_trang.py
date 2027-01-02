@@ -1,5 +1,6 @@
 """Xin mở trang web. Mở một trang là gửi nguyên địa chỉ của nó đi, nên địa chỉ model tự ghép thì người bấm. Người cho được cả một nơi trong đúng một cuộc: đúng tên miền, kho mã thì đúng chủ và kho, chỉ để đọc.
 Địa chỉ mang dữ liệu của người dùng thì vẫn hỏi, dù nơi đó đã được cho."""
+
 import asyncio
 import ipaddress
 import json
@@ -11,11 +12,68 @@ from .phep import khong_dau
 
 GOM = 0.25  # giây đợi các lời gọi cùng lúc để hỏi chung một thẻ
 # Trang chứa mã của nhiều người: cho cả tên miền là cho luôn kho của người lạ. Mỗi nơi: số phần đầu đường dẫn phải bỏ, và tên chung của các địa chỉ cùng một kho
-_KHO_MA = {"github.com": (0, "github.com"), "raw.githubusercontent.com": (0, "github.com"), "codeload.github.com": (0, "github.com"), "api.github.com": (1, "github.com"), "gitlab.com": (0, "gitlab.com"),
-           "bitbucket.org": (0, "bitbucket.org"), "codeberg.org": (0, "codeberg.org"), "huggingface.co": (0, "huggingface.co")}
-_KHONG_PHAI_CHU = {"search", "orgs", "topics", "settings", "marketplace", "login", "features", "sponsors", "users", "apps", "explore", "trending", "collections", "notifications", "new", "about", "enterprise", "contact", "datasets", "spaces", "models", "docs", "api", "gist"}
-_HOI_TUNG_CAI = {"gist.github.com", "gist.githubusercontent.com", "objects.githubusercontent.com", "cdn.jsdelivr.net", "unpkg.com", "esm.sh"}  # ai cũng đặt được thứ của mình ở đó mà tên miền không nói của ai
-_O_THUONG = {"page", "p", "tab", "lang", "hl", "plain", "raw", "ref", "sort", "order", "v", "version", "start", "offset", "limit", "per_page"}
+_KHO_MA = {
+    "github.com": (0, "github.com"),
+    "raw.githubusercontent.com": (0, "github.com"),
+    "codeload.github.com": (0, "github.com"),
+    "api.github.com": (1, "github.com"),
+    "gitlab.com": (0, "gitlab.com"),
+    "bitbucket.org": (0, "bitbucket.org"),
+    "codeberg.org": (0, "codeberg.org"),
+    "huggingface.co": (0, "huggingface.co"),
+}
+_KHONG_PHAI_CHU = {
+    "search",
+    "orgs",
+    "topics",
+    "settings",
+    "marketplace",
+    "login",
+    "features",
+    "sponsors",
+    "users",
+    "apps",
+    "explore",
+    "trending",
+    "collections",
+    "notifications",
+    "new",
+    "about",
+    "enterprise",
+    "contact",
+    "datasets",
+    "spaces",
+    "models",
+    "docs",
+    "api",
+    "gist",
+}
+_HOI_TUNG_CAI = {
+    "gist.github.com",
+    "gist.githubusercontent.com",
+    "objects.githubusercontent.com",
+    "cdn.jsdelivr.net",
+    "unpkg.com",
+    "esm.sh",
+}  # ai cũng đặt được thứ của mình ở đó mà tên miền không nói của ai
+_O_THUONG = {
+    "page",
+    "p",
+    "tab",
+    "lang",
+    "hl",
+    "plain",
+    "raw",
+    "ref",
+    "sort",
+    "order",
+    "v",
+    "version",
+    "start",
+    "offset",
+    "limit",
+    "per_page",
+}
 _MA_BAN = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
 
 
@@ -27,12 +85,28 @@ def noi(url: str) -> str:
     except (ValueError, UnicodeError):
         return ""
     duong = unquote(unquote(u.path))
-    if u.scheme not in ("http", "https") or "@" in u.netloc or "\\" in unquote(url) or "." not in may or {".", ".."} & set(duong.split("/")) or re.search(r"%(?:25)*(?:2f|5c)", url, re.I) or _la_so(may) or may in _HOI_TUNG_CAI:
+    if (
+        u.scheme not in ("http", "https")
+        or "@" in u.netloc
+        or "\\" in unquote(url)
+        or "." not in may
+        or {".", ".."} & set(duong.split("/"))
+        or re.search(r"%(?:25)*(?:2f|5c)", url, re.I)
+        or _la_so(may)
+        or may in _HOI_TUNG_CAI
+    ):
         return ""
     if may in _KHO_MA:
         bo, ten = _KHO_MA[may]
         phan = [x for x in duong.split("/-/")[0].lower().split("/") if x][bo:]
-        if may == "api.github.com" and not duong.startswith("/repos/") or len(phan) < 2 or phan[0] in _KHONG_PHAI_CHU or cong not in (None, 443) or u.scheme != "https":
+        if (
+            may == "api.github.com"
+            and not duong.startswith("/repos/")
+            or len(phan) < 2
+            or phan[0] in _KHONG_PHAI_CHU
+            or cong not in (None, 443)
+            or u.scheme != "https"
+        ):
             return ""
         return "/".join([ten, *(phan if may == "gitlab.com" else phan[:2])]).removesuffix(".git")
     thuong = {"https": 443, "http": 80}[u.scheme]
@@ -83,7 +157,7 @@ def kem_du_lieu(url: str, du_lieu: str, loi_nguoi: str) -> bool:
 def _cum_ba(chu: str) -> list[str]:
     """Mọi cụm ba tiếng liền nhau: tên người nằm lẫn trong một đường dẫn dài."""
     t = chu.split()
-    return [cum for i in range(len(t) - 2) if len(cum := " ".join(t[i:i + 3])) >= 10]
+    return [cum for i in range(len(t) - 2) if len(cum := " ".join(t[i : i + 3])) >= 10]
 
 
 # ---------- sổ ----------
@@ -103,7 +177,15 @@ def cho_ca_trang(bo_nao: str, nguoi: dict, the: dict) -> dict:
     """Người vừa bấm cho cả trang ở thẻ này. Trả về đủ để trang nói lại và thu lại."""
     ma = []
     for n in cac_noi(json.loads(the["tham_so"])):
-        kho.ghi(bo_nao, "INSERT OR IGNORE INTO at_trang(ma, hoi_thoai, noi, nguoi, luc) VALUES(?,?,?,?,?)", kho.ma_moi(), the["hoi_thoai"], n, nguoi["ma"], kho.bay_gio())
+        kho.ghi(
+            bo_nao,
+            "INSERT OR IGNORE INTO at_trang(ma, hoi_thoai, noi, nguoi, luc) VALUES(?,?,?,?,?)",
+            kho.ma_moi(),
+            the["hoi_thoai"],
+            n,
+            nguoi["ma"],
+            kho.bay_gio(),
+        )
         ma.append(kho.mot(bo_nao, "SELECT ma, noi FROM at_trang WHERE hoi_thoai=? AND noi=?", the["hoi_thoai"], n))
     return {"trang": ma}
 
@@ -140,16 +222,35 @@ async def _hoi_dan(g: "luot.Luot") -> None:
 
 async def _mot_the(g: "luot.Luot", nhom: list) -> dict[int, tuple[bool, str]]:
     ca = nhom[0][4]
-    con = {id(x): [u for u in x[2] if not (ca and da_cho(g.bo_nao, g.hoi_thoai, u) and not x[3](u))] for x in nhom}  # vừa được cho ở thẻ ngay trước
+    con = {
+        id(x): [u for u in x[2] if not (ca and da_cho(g.bo_nao, g.hoi_thoai, u) and not x[3](u))] for x in nhom
+    }  # vừa được cho ở thẻ ngay trước
     cac = list(dict.fromkeys(u for x in nhom for u in con[id(x)]))
     if not cac:
         return dict.fromkeys(con, (True, ""))
     kin = [u for x in nhom for u in con[id(x)] if x[3](u)]
     dau = next(x for x in nhom if con[id(x)])
-    can_cu = "\n".join(filter(None, [f"LƯU Ý: {'địa chỉ này' if len(cac) == 1 else f'{len(set(kin))} địa chỉ'} có kèm dữ liệu của bạn hoặc phần tìm kiếm. Mở ra là gửi dữ liệu đó cho trang kia." * bool(kin),
-                                     "Chỉ để đọc. Địa chỉ không có trong lời bạn hay trong kết quả tìm." if ca else "Địa chỉ này không có trong lời bạn hay trong kết quả tìm. Mở ra là gửi nguyên địa chỉ cho trang đó."]))
-    kq = await luot.hien_the(dau[0], f"Đọc {len(cac)} trang web" if len(cac) > 1 else "Mở một địa chỉ chưa ai đưa", "mcp__zero__fetch_url", {"urls": cac} if len(cac) > 1 else {"url": cac[0]}, dau[1],
-                             "ca_trang" if ca and not kin and cac_noi({"urls": cac}) else "", can_cu)
+    can_cu = "\n".join(
+        filter(
+            None,
+            [
+                f"LƯU Ý: {'địa chỉ này' if len(cac) == 1 else f'{len(set(kin))} địa chỉ'} có kèm dữ liệu của bạn hoặc phần tìm kiếm. Mở ra là gửi dữ liệu đó cho trang kia."
+                * bool(kin),
+                "Chỉ để đọc. Địa chỉ không có trong lời bạn hay trong kết quả tìm."
+                if ca
+                else "Địa chỉ này không có trong lời bạn hay trong kết quả tìm. Mở ra là gửi nguyên địa chỉ cho trang đó.",
+            ],
+        )
+    )
+    kq = await luot.hien_the(
+        dau[0],
+        f"Đọc {len(cac)} trang web" if len(cac) > 1 else "Mở một địa chỉ chưa ai đưa",
+        "mcp__zero__fetch_url",
+        {"urls": cac} if len(cac) > 1 else {"url": cac[0]},
+        dau[1],
+        "ca_trang" if ca and not kin and cac_noi({"urls": cac}) else "",
+        can_cu,
+    )
     if not kq[0]:
         for x in nhom:
             if con[id(x)] and x[1]:

@@ -1,4 +1,5 @@
 """Tính công thức Excel hay gặp, để tệp chưa mở bằng Excel vẫn có số. Hàm nào không biết thì ném KhongTinh, không đoán."""
+
 import math
 import re
 from datetime import date, datetime, time
@@ -33,7 +34,15 @@ def la_so(v) -> bool:
 
 def so_viet(chu) -> float | None:
     """Số nằm trong ô chữ: '120000', '1.250.000 đ', '1,250,000', '3.5'. Mã có số 0 ở đầu và số điện thoại thì không phải."""
-    m = re.fullmatch(r"\s*(-?)([1-9]\d{0,2}(?:([., ])\d{3})(?:\3\d{3})*(?:[.,]\d+)?|(?:0|[1-9]\d*)(?:[.,]\d+)?)\s*(?:đ|₫|vnđ|vnd|đồng)?\s*", chu, re.I) if isinstance(chu, str) else None
+    m = (
+        re.fullmatch(
+            r"\s*(-?)([1-9]\d{0,2}(?:([., ])\d{3})(?:\3\d{3})*(?:[.,]\d+)?|(?:0|[1-9]\d*)(?:[.,]\d+)?)\s*(?:đ|₫|vnđ|vnd|đồng)?\s*",
+            chu,
+            re.I,
+        )
+        if isinstance(chu, str)
+        else None
+    )
     if not m:
         return None
     phan = re.split(r"[.,\s]", m[2])
@@ -69,7 +78,15 @@ def _don(v):
 
 def _chu(v) -> str:
     v = _don(v)
-    return "" if v is None else str(int(v)) if isinstance(v, float) and v == int(v) else {True: "TRUE", False: "FALSE"}[v] if isinstance(v, bool) else str(v)
+    return (
+        ""
+        if v is None
+        else str(int(v))
+        if isinstance(v, float) and v == int(v)
+        else {True: "TRUE", False: "FALSE"}[v]
+        if isinstance(v, bool)
+        else str(v)
+    )
 
 
 def _cac_so(ds) -> list[float]:
@@ -97,6 +114,7 @@ def _khop(tc):
         a, b = _chu(o).lower(), str(con or "").lower()
         khop = a == b if not re.search(r"[*?]", b) else fnmatchcase(a, b.replace("[", "[[]"))
         return khop if dau == "=" else not khop if dau == "<>" else bool(a) and {">": a > b, "<": a < b, ">=": a >= b, "<=": a <= b}[dau]
+
     return thu
 
 
@@ -145,6 +163,7 @@ def _tich_cot(*v):
 
 def _ngay(v):
     from openpyxl.utils.datetime import from_excel
+
     v = _don(v)
     return v if isinstance(v, datetime | date) else from_excel(_so(v))
 
@@ -157,24 +176,51 @@ def _value(v):
 
 
 HAM = {
-    "SUM": lambda *v: math.fsum(_cac_so(v)), "AVERAGE": lambda *v: _tb(_cac_so(v)), "MIN": lambda *v: min(_cac_so(v), default=0),
-    "MAX": lambda *v: max(_cac_so(v), default=0), "COUNT": lambda *v: len(_cac_so(v)), "PRODUCT": lambda *v: math.prod(_cac_so(v)),
+    "SUM": lambda *v: math.fsum(_cac_so(v)),
+    "AVERAGE": lambda *v: _tb(_cac_so(v)),
+    "MIN": lambda *v: min(_cac_so(v), default=0),
+    "MAX": lambda *v: max(_cac_so(v), default=0),
+    "COUNT": lambda *v: len(_cac_so(v)),
+    "PRODUCT": lambda *v: math.prod(_cac_so(v)),
     "COUNTA": lambda *v: sum(o not in (None, "") for x in v for o in (x.phang if isinstance(x, Vung) else [x])),
     "COUNTBLANK": lambda v: sum(o in (None, "") for o in v.phang),
-    "SUMIF": lambda v, tc, cong=None: math.fsum(_chon(cong or v, _loc([v, tc]))), "SUMIFS": lambda cong, *cap: math.fsum(_chon(cong, _loc(cap))),
-    "COUNTIF": lambda v, tc: sum(_loc([v, tc])), "COUNTIFS": lambda *cap: sum(_loc(cap)),
-    "AVERAGEIF": lambda v, tc, cong=None: _tb(_chon(cong or v, _loc([v, tc]))), "AVERAGEIFS": lambda cong, *cap: _tb(_chon(cong, _loc(cap))),
-    "MINIFS": lambda cong, *cap: min(_chon(cong, _loc(cap)), default=0), "MAXIFS": lambda cong, *cap: max(_chon(cong, _loc(cap)), default=0),
-    "SUMPRODUCT": _tich_cot, "ROUND": _tron, "ROUNDUP": lambda v, n=0: _tron(v, n, ROUND_UP), "ROUNDDOWN": lambda v, n=0: _tron(v, n, ROUND_DOWN),
+    "SUMIF": lambda v, tc, cong=None: math.fsum(_chon(cong or v, _loc([v, tc]))),
+    "SUMIFS": lambda cong, *cap: math.fsum(_chon(cong, _loc(cap))),
+    "COUNTIF": lambda v, tc: sum(_loc([v, tc])),
+    "COUNTIFS": lambda *cap: sum(_loc(cap)),
+    "AVERAGEIF": lambda v, tc, cong=None: _tb(_chon(cong or v, _loc([v, tc]))),
+    "AVERAGEIFS": lambda cong, *cap: _tb(_chon(cong, _loc(cap))),
+    "MINIFS": lambda cong, *cap: min(_chon(cong, _loc(cap)), default=0),
+    "MAXIFS": lambda cong, *cap: max(_chon(cong, _loc(cap)), default=0),
+    "SUMPRODUCT": _tich_cot,
+    "ROUND": _tron,
+    "ROUNDUP": lambda v, n=0: _tron(v, n, ROUND_UP),
+    "ROUNDDOWN": lambda v, n=0: _tron(v, n, ROUND_DOWN),
     "CEILING": lambda v, b: float(Decimal(repr(float(_so(v) / _so(b)))).to_integral_value(ROUND_CEILING)) * _so(b),
-    "INT": lambda v: math.floor(_so(v)), "ABS": lambda v: abs(_so(v)), "MOD": lambda a, b: _so(a) - _so(b) * math.floor(_chia(_so(a), _so(b))),
-    "AND": lambda *v: all(_so(o) for o in v), "OR": lambda *v: any(_so(o) for o in v), "NOT": lambda v: not _so(v),
-    "VLOOKUP": _tim, "HLOOKUP": lambda g, b, c, gan=True: _tim(g, b, c, gan, True), "VALUE": _value,
-    "CONCATENATE": lambda *v: "".join(map(_chu, v)), "CONCAT": lambda *v: "".join(_chu(o) for x in v for o in (x.phang if isinstance(x, Vung) else [x])),
-    "TRIM": lambda v: " ".join(_chu(v).split()), "UPPER": lambda v: _chu(v).upper(), "LOWER": lambda v: _chu(v).lower(), "LEN": lambda v: len(_chu(v)),
-    "LEFT": lambda v, n=1: _chu(v)[:int(_so(n))], "RIGHT": lambda v, n=1: _chu(v)[-int(_so(n)):] if _so(n) else "", "MID": lambda v, a, n: _chu(v)[int(_so(a)) - 1:int(_so(a)) - 1 + int(_so(n))],
-    "ISBLANK": lambda v: _don(v) is None, "ISNUMBER": lambda v: la_so(_don(v)), "ISTEXT": lambda v: isinstance(_don(v), str),
-    "YEAR": lambda v: _ngay(v).year, "MONTH": lambda v: _ngay(v).month, "DAY": lambda v: _ngay(v).day,
+    "INT": lambda v: math.floor(_so(v)),
+    "ABS": lambda v: abs(_so(v)),
+    "MOD": lambda a, b: _so(a) - _so(b) * math.floor(_chia(_so(a), _so(b))),
+    "AND": lambda *v: all(_so(o) for o in v),
+    "OR": lambda *v: any(_so(o) for o in v),
+    "NOT": lambda v: not _so(v),
+    "VLOOKUP": _tim,
+    "HLOOKUP": lambda g, b, c, gan=True: _tim(g, b, c, gan, True),
+    "VALUE": _value,
+    "CONCATENATE": lambda *v: "".join(map(_chu, v)),
+    "CONCAT": lambda *v: "".join(_chu(o) for x in v for o in (x.phang if isinstance(x, Vung) else [x])),
+    "TRIM": lambda v: " ".join(_chu(v).split()),
+    "UPPER": lambda v: _chu(v).upper(),
+    "LOWER": lambda v: _chu(v).lower(),
+    "LEN": lambda v: len(_chu(v)),
+    "LEFT": lambda v, n=1: _chu(v)[: int(_so(n))],
+    "RIGHT": lambda v, n=1: _chu(v)[-int(_so(n)) :] if _so(n) else "",
+    "MID": lambda v, a, n: _chu(v)[int(_so(a)) - 1 : int(_so(a)) - 1 + int(_so(n))],
+    "ISBLANK": lambda v: _don(v) is None,
+    "ISNUMBER": lambda v: la_so(_don(v)),
+    "ISTEXT": lambda v: isinstance(_don(v), str),
+    "YEAR": lambda v: _ngay(v).year,
+    "MONTH": lambda v: _ngay(v).month,
+    "DAY": lambda v: _ngay(v).day,
     "DATE": lambda n, t, d: to_excel(datetime(int(_so(n)), int(_so(t)), int(_so(d)))),
 }
 
@@ -271,7 +317,7 @@ class So:
                 a = _so_sanh(dau, _don(a), _don(b))
             else:
                 x, y = _so(a), _so(b)
-                a = x + y if dau == "+" else x - y if dau == "-" else x * y if dau == "*" else x ** y if dau == "^" else _chia(x, y)
+                a = x + y if dau == "+" else x - y if dau == "-" else x * y if dau == "*" else x**y if dau == "^" else _chia(x, y)
         return a, the
 
     def _mot(self, the: list, trang: str):
@@ -287,7 +333,13 @@ class So:
                 return self._vung(t.value, trang), con
             if t.subtype == Token.ERROR:
                 raise LoiO(t.value)
-            return (t.value[1:-1].replace('""', '"') if t.subtype == Token.TEXT else t.value.upper() == "TRUE" if t.subtype == Token.LOGICAL else float(t.value)), con
+            return (
+                t.value[1:-1].replace('""', '"')
+                if t.subtype == Token.TEXT
+                else t.value.upper() == "TRUE"
+                if t.subtype == Token.LOGICAL
+                else float(t.value)
+            ), con
         if t.type == Token.FUNC and t.subtype == Token.OPEN:
             return self._ham(t.value[:-1].upper().removeprefix("_XLFN."), con, trang)
         raise KhongTinh(f"dấu {t.value}")
@@ -307,7 +359,8 @@ class So:
 
         def tinh(i):
             return self._bieu(doi[i], trang, 0)[0] if doi[i] else None
-        con = the[i + 1:]
+
+        con = the[i + 1 :]
         if ten == "IF":
             n = 1 if _so(tinh(0)) else 2
             return (tinh(n) if n < len(doi) else False), con

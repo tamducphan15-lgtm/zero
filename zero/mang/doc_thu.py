@@ -1,6 +1,7 @@
 """Đọc thư, soạn sẵn: hộp thư đã nối thì vài giờ một lần mã xem có thư mới không, có mới gọi tới model. Thư cần đáp thì thành một thẻ gửi soạn sẵn ở Cần bấm, không thư nào tự đi.
 
 Không có sổ riêng: mỗi hộp thư là một nguồn canh ứng dụng (su_kien.py) giao cho một việc ở mức Đề xuất (theo_lich.py), nên xem, tắt, đổi giờ ở trang Việc như mọi việc khác."""
+
 import asyncio
 import json
 import re
@@ -54,13 +55,19 @@ def cach_xem(bo_nao: str, h: dict) -> dict | None:
             gmail = "gmail" in kho.bo_dau(f"{h['ten']} {h['dia_chi']} {c['mo_ta']}")
             if set(khuon.get("required") or ()) - ({o_tim} if gmail else set()):
                 continue  # bắt điền một ô mà mã không biết điền gì cho đúng
-            return {"cong_cu": c["ten"], "tham_so": {o_tim: "in:inbox newer_than:2d -category:promotions -category:social"} if o_tim and gmail else {}}
+            return {
+                "cong_cu": c["ten"],
+                "tham_so": {o_tim: "in:inbox newer_than:2d -category:promotions -category:social"} if o_tim and gmail else {},
+            }
     return None
 
 
 def la_lich(bo_nao: str, h: dict) -> bool:
     """Ứng dụng này có xem được danh sách cuộc hẹn không."""
-    return any(_LICH.search(t := quyen.tach_tu(c["ten"])) and _NHIEU.search(t) and su_kien.doc_duoc(c) for c in kho.doc(bo_nao, "SELECT * FROM cong_cu WHERE ket_noi=? ORDER BY rowid", h["ma"]))
+    return any(
+        _LICH.search(t := quyen.tach_tu(c["ten"])) and _NHIEU.search(t) and su_kien.doc_duoc(c)
+        for c in kho.doc(bo_nao, "SELECT * FROM cong_cu WHERE ket_noi=? ORDER BY rowid", h["ma"])
+    )
 
 
 def _viec_hen(bo_nao: str, nguoi_: str) -> dict | None:
@@ -68,11 +75,21 @@ def _viec_hen(bo_nao: str, nguoi_: str) -> dict | None:
 
 
 def _nguon(bo_nao: str, nguoi_: str, ung: str) -> dict | None:
-    return kho.mot(bo_nao, "SELECT n.* FROM sk_nguon n JOIN viec v ON v.ma=n.dich ->> '$.viec' WHERE n.nguoi=? AND n.loai='ung_dung' AND n.canh ->> '$.ung_dung'=? AND v.loi_giao=? AND v.xoa=0", nguoi_, ung, GIAO)
+    return kho.mot(
+        bo_nao,
+        "SELECT n.* FROM sk_nguon n JOIN viec v ON v.ma=n.dich ->> '$.viec' WHERE n.nguoi=? AND n.loai='ung_dung' AND n.canh ->> '$.ung_dung'=? AND v.loi_giao=? AND v.xoa=0",
+        nguoi_,
+        ung,
+        GIAO,
+    )
 
 
 def _hop(bo_nao: str, n: dict) -> list[dict]:
-    return [h for h in kho.doc(bo_nao, "SELECT * FROM ket_noi WHERE bat=1 AND trang_thai='tot' ORDER BY rowid") if ket_noi.duoc_dung(bo_nao, h, n)]
+    return [
+        h
+        for h in kho.doc(bo_nao, "SELECT * FROM ket_noi WHERE bat=1 AND trang_thai='tot' ORDER BY rowid")
+        if ket_noi.duoc_dung(bo_nao, h, n)
+    ]
 
 
 @router.get("/api/doc-thu")
@@ -82,11 +99,28 @@ def _ds(n: dict = Depends(ai), b: str = Depends(bo)):
     for h in _hop(b, n):
         if cach_xem(b, h):
             s = _nguon(b, n["ma"], h["ma"])
-            ra.append({"ma": h["ma"], "loai": "thu", "ten": h["ten"], "bat": bool(s and s["bat"]), "viec": json.loads(s["dich"])["viec"] if s else "",
-                       "moi": not s and not kho.mot(b, "SELECT 1 FROM dt_thoi WHERE nguoi=? AND ung=?", n["ma"], h["ma"])})
+            ra.append(
+                {
+                    "ma": h["ma"],
+                    "loai": "thu",
+                    "ten": h["ten"],
+                    "bat": bool(s and s["bat"]),
+                    "viec": json.loads(s["dich"])["viec"] if s else "",
+                    "moi": not s and not kho.mot(b, "SELECT 1 FROM dt_thoi WHERE nguoi=? AND ung=?", n["ma"], h["ma"]),
+                }
+            )
         elif la_lich(b, h) and not any(x["loai"] == "hen" for x in ra):
             v = _viec_hen(b, n["ma"])
-            ra.append({"ma": h["ma"], "loai": "hen", "ten": h["ten"], "bat": bool(v and v["bat"]), "viec": v["ma"] if v else "", "moi": not v and not kho.mot(b, "SELECT 1 FROM dt_thoi WHERE nguoi=? AND ung=?", n["ma"], h["ma"])})
+            ra.append(
+                {
+                    "ma": h["ma"],
+                    "loai": "hen",
+                    "ten": h["ten"],
+                    "bat": bool(v and v["bat"]),
+                    "viec": v["ma"] if v else "",
+                    "moi": not v and not kho.mot(b, "SELECT 1 FROM dt_thoi WHERE nguoi=? AND ung=?", n["ma"], h["ma"]),
+                }
+            )
     return ra
 
 
@@ -109,7 +143,19 @@ async def _dat(ma: str, bat: bool = can(), n: dict = Depends(ai), b: str = Depen
     if s:
         su_kien.sua(b, n["ma"], s["ma"], {"bat": True})
         return {"viec": json.loads(s["dich"])["viec"]}
-    r = await su_kien.tao_canh(b, n["ma"], {"loai": "ung_dung", "ten": f"{TEN}: {h['ten']}", "canh": {"ung_dung": ma, "phut": PHUT, **cach}, "lam": "viec", "dich": {"giao": GIAO}, "gom": True, "telegram": False})
+    r = await su_kien.tao_canh(
+        b,
+        n["ma"],
+        {
+            "loai": "ung_dung",
+            "ten": f"{TEN}: {h['ten']}",
+            "canh": {"ung_dung": ma, "phut": PHUT, **cach},
+            "lam": "viec",
+            "dich": {"giao": GIAO},
+            "gom": True,
+            "telegram": False,
+        },
+    )
     viec = r["dich"]["viec"]
     theo_lich.sua(b, n["ma"], viec, quyen="de_xuat")  # Zero tự nghĩ ra việc gửi này, nên luôn chờ bấm, kể cả với người ở Toàn quyền
     chay = asyncio.create_task(theo_lich.chay_vi_su_kien(b, viec, LAN_DAU))
@@ -139,7 +185,13 @@ async def _dat_hen(b: str, n: dict, ma: str, bat: bool) -> dict:
 
 def de_sau(bo_nao: str, nguoi_: str) -> dict | None:
     """Dòng "Để sau được" của lần đọc thư gần nhất trong hôm nay: thư đã xem mà không gấp, để người dùng biết là có người đã nhìn tới."""
-    t = kho.mot(bo_nao, """SELECT t.chu, t.ma, t.hoi_thoai FROM lan_chay c JOIN viec v ON v.ma=c.viec JOIN tin t ON t.ma=c.tin
-        WHERE v.nguoi=? AND v.loi_giao=? AND v.xoa=0 AND c.trang_thai='xong' AND c.luc>=? ORDER BY c.rowid DESC LIMIT 1""", nguoi_, GIAO, theo_lich.dong_ho().strftime("%Y-%m-%d"))
+    t = kho.mot(
+        bo_nao,
+        """SELECT t.chu, t.ma, t.hoi_thoai FROM lan_chay c JOIN viec v ON v.ma=c.viec JOIN tin t ON t.ma=c.tin
+        WHERE v.nguoi=? AND v.loi_giao=? AND v.xoa=0 AND c.trang_thai='xong' AND c.luc>=? ORDER BY c.rowid DESC LIMIT 1""",
+        nguoi_,
+        GIAO,
+        theo_lich.dong_ho().strftime("%Y-%m-%d"),
+    )
     m = t and re.search(r"(?im)^[\s>*_-]*để sau được\s*:?[\s*_]*(.+)$", t["chu"])
     return {"chu": re.sub(r"[*_`]", "", m[1]).strip()[:200], "den": f"tro-chuyen/{t['hoi_thoai']}/{t['ma']}"} if m else None

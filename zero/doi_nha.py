@@ -4,6 +4,7 @@ Bản cũ không bị sửa một byte nào ngoài `doi-nha.json`. Đứt ở đ
 có nó thì bản cũ mở lên là chuyển thẳng sang bản mới. Bản cũ nằm yên tới lần mở Zero thứ hai ở chỗ mới.
 
 Tài liệu của từng trợ lý đã được `cho_de.doi` đưa ra thư mục Zero trước đó, từng trợ lý một, lúc Zero còn chạy."""
+
 import json
 import os
 import shutil
@@ -24,7 +25,15 @@ SO, DAU_DO, CHO_NAY = "doi-nha.json", "dang-doi.json", "cho-nay.json"
 TRAN_GOC = 80  # bản cập nhật bày ra trong `du-lieu/tam` còn sâu hơn bản đang chạy chừng 170 chữ
 CHO_TRA_LOI = 180  # giây: Zero ở chỗ mới phải trả lời được trong chừng này
 BO_MA = (".venv", "cho-du-lieu.txt")  # `.venv` nhớ đường dẫn đầy đủ nên dựng lại, từ kho `.uv-cache` chép theo nên không cần mạng
-BO_DL = ("tam", "man-hinh.log", SO, "thu-vien/python", "thu-vien/san-sang", "cong-cu/npm", "cong-cu/uv")  # tải lại được. Python cách ly phải dựng lại để Windows cấp quyền đọc ở chỗ mới
+BO_DL = (
+    "tam",
+    "man-hinh.log",
+    SO,
+    "thu-vien/python",
+    "thu-vien/san-sang",
+    "cong-cu/npm",
+    "cong-cu/uv",
+)  # tải lại được. Python cách ly phải dựng lại để Windows cấp quyền đọc ở chỗ mới
 UV = "UV_PYTHON_INSTALL_DIR"
 
 
@@ -75,8 +84,10 @@ def xem_cho(goc: Path, ma: Path, dl: Path) -> int:
     ht = goc / may.HE_THONG
     if may.goc_zero() == goc:
         raise Loi("Zero đang ở đúng chỗ này rồi.", ma=409)
-    if (dv := may.dam_may(goc)):
-        raise Loi(f"{goc} đang tự tải lên {dv}. Sổ của Zero để ở đó dễ hỏng.", "Chọn chỗ khác, như ngay trong ổ D hay thư mục tên bạn.", 409)
+    if dv := may.dam_may(goc):
+        raise Loi(
+            f"{goc} đang tự tải lên {dv}. Sổ của Zero để ở đó dễ hỏng.", "Chọn chỗ khác, như ngay trong ổ D hay thư mục tên bạn.", 409
+        )
     if ht.exists() and doc(ht, DAU_DO).get("tu") != str(dl) and any(ht.iterdir()):
         raise Loi(f"Ở {goc} đã có một thư mục {may.HE_THONG} khác.", "Chọn chỗ khác, hoặc xem thư mục đó còn cần không rồi xoá đi.", 409)
     if len(str(goc)) > TRAN_GOC:
@@ -84,12 +95,22 @@ def xem_cho(goc: Path, ma: Path, dl: Path) -> int:
     ma_, dl_ = _ke(ma, BO_MA[1:]), _ke(dl, BO_DL)
     for x, ke in ((ht / "ma", ma_), (ht / "du-lieu", dl_)):
         if may.WIN and ke and (sau := max(ke, key=len)) and len(str(x)) + 1 + len(sau) > may.TRAN_DUONG:
-            raise Loi(f"Để ở đây thì có tệp dài quá {may.TRAN_DUONG} chữ, Windows không mở được: {Path(sau).name}.", "Chọn chỗ ngắn hơn, như D:\\.", 409)
+            raise Loi(
+                f"Để ở đây thì có tệp dài quá {may.TRAN_DUONG} chữ, Windows không mở được: {Path(sau).name}.",
+                "Chọn chỗ ngắn hơn, như D:\\.",
+                409,
+            )
     if not _noi_duoc(goc):
-        raise Loi(f"Windows không cho nối thư mục ở {goc} nên không để Zero ở đó được.", "Chọn một ổ trong máy, đừng chọn trong AppData.", 409)
+        raise Loi(
+            f"Windows không cho nối thư mục ở {goc} nên không để Zero ở đó được.", "Chọn một ổ trong máy, đừng chọn trong AppData.", 409
+        )
     tong = sum(ma_.values()) + sum(dl_.values())
     if (con := cho_de.cho_trong(goc)) < tong + cho_de.CHUA_LAI:
-        raise Loi(f"Ổ {goc.drive or goc} không đủ chỗ: cần {cho_de.gb(tong + cho_de.CHUA_LAI)}, còn {cho_de.gb(con)}.", "Dọn bớt ổ đó hoặc chọn ổ khác.", 507)
+        raise Loi(
+            f"Ổ {goc.drive or goc} không đủ chỗ: cần {cho_de.gb(tong + cho_de.CHUA_LAI)}, còn {cho_de.gb(con)}.",
+            "Dọn bớt ổ đó hoặc chọn ổ khác.",
+            507,
+        )
     return 2 + (len(ma_) + len(dl_)) // 15000 + tong // (40 * 2**20 * 60)
 
 
@@ -113,6 +134,7 @@ def _chep(tu: Path, den: Path, bo: tuple[str, ...]) -> None:
         dau = cho_de._bam(tu / t, lambda n: None, den / t)
         shutil.copystat(tu / t, den / t)
         return "" if (den / t).stat().st_size == truoc.get(t) and cho_de._bam(den / t, lambda n: None) == dau else t
+
     with ThreadPoolExecutor(8) as nhom:  # hàng chục nghìn tệp nhỏ: phần lớn thời gian là đợi ổ đĩa
         sai = [*filter(None, nhom.map(mot, tep)), *(truoc.keys() - set(tep))]
     if sai:
@@ -125,8 +147,8 @@ def _thay(chu: str, cap: list[tuple[str, str]]) -> str:
     thap = os.path.normcase(chu)
     for cu, moi in cap:
         if (thap + os.sep).startswith(os.path.normcase(cu) + os.sep):
-            ra = moi + chu[len(cu):]
-            return ra.replace("\\", "/") if "/" in chu[:len(cu)] else ra
+            ra = moi + chu[len(cu) :]
+            return ra.replace("\\", "/") if "/" in chu[: len(cu)] else ra
     return chu
 
 
@@ -146,6 +168,7 @@ def _sau(vat, cap: list[tuple[str, str]]):
 
 def _sua_so(so: Path, cap: list[tuple[str, str]]) -> None:
     """Mọi ô trong một sổ, kể cả ô mã hoá: thư mục trợ lý, cây mã của phiên code, chỗ đăng nhập của Zalo..."""
+
     def o(v):
         if isinstance(v, bytes):
             with suppress(Exception):  # hình, tệp, dấu: không phải thứ `khoa` mã hoá
@@ -153,14 +176,19 @@ def _sua_so(so: Path, cap: list[tuple[str, str]]) -> None:
                 return v if moi == cu else khoa.ma_hoa(moi)
             return v
         return _sau(v, cap)
+
     with closing(sqlite3.connect(so)) as con:
         for _, bang, loai, *_ in con.execute("PRAGMA main.table_list").fetchall():
-            for cot in [c[1] for c in con.execute(f'PRAGMA table_info("{bang}")')] if loai == "table" and not bang.startswith("sqlite_") else []:
-                for v, in con.execute(f"""SELECT DISTINCT "{cot}" FROM "{bang}" WHERE typeof("{cot}") IN ('text', 'blob')""").fetchall():
+            for cot in (
+                [c[1] for c in con.execute(f'PRAGMA table_info("{bang}")')] if loai == "table" and not bang.startswith("sqlite_") else []
+            ):
+                for (v,) in con.execute(f"""SELECT DISTINCT "{cot}" FROM "{bang}" WHERE typeof("{cot}") IN ('text', 'blob')""").fetchall():
                     if (m := o(v)) != v:
                         con.execute(f'UPDATE "{bang}" SET "{cot}"=? WHERE "{cot}"=?', (m, v))
         if so.name == "he_thong.db":
-            con.execute("UPDATE tl_nha SET ban=''")  # mở lên là bộ cài chạy lại cho từng trợ lý: `.claude/settings.json` và lệnh của lớp canh ghi đường dẫn đầy đủ
+            con.execute(
+                "UPDATE tl_nha SET ban=''"
+            )  # mở lên là bộ cài chạy lại cho từng trợ lý: `.claude/settings.json` và lệnh của lớp canh ghi đường dẫn đầy đủ
         con.commit()
 
 
@@ -187,12 +215,27 @@ def _bien(ma: Path) -> dict:
 
 
 def _uv(ma: Path) -> str:
-    return next((str(p) for p in (ma.with_name("du-lieu") / "cong-cu" / ("uv.exe" if may.WIN else "uv"), Path(os.environ.get("UV", "?"))) if p.is_file()), "uv")
+    return next(
+        (
+            str(p)
+            for p in (ma.with_name("du-lieu") / "cong-cu" / ("uv.exe" if may.WIN else "uv"), Path(os.environ.get("UV", "?")))
+            if p.is_file()
+        ),
+        "uv",
+    )
 
 
 def _dung_venv(ma: Path) -> None:
     for mang in (["--offline"], []):
-        r = subprocess.run([_uv(ma), "sync", "--locked", "-q", "--no-dev", *mang], cwd=ma, env=_bien(ma), stdin=subprocess.DEVNULL, capture_output=True, creationflags=may.AN, timeout=1800)
+        r = subprocess.run(
+            [_uv(ma), "sync", "--locked", "-q", "--no-dev", *mang],
+            cwd=ma,
+            env=_bien(ma),
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            creationflags=may.AN,
+            timeout=1800,
+        )
         if not r.returncode:
             return
     raise Loi(f"Chưa chuẩn bị được thư viện ở chỗ mới: {r.stderr.decode('utf-8', 'replace').strip()[-300:]}")
@@ -203,12 +246,14 @@ def thu(dl: Path) -> int:
     from starlette.testclient import TestClient
 
     from . import chu_nha
+
     if not Path(sys.executable).is_relative_to(may.MA):
         raise SystemExit("Không chạy bằng bộ thư viện ở chỗ mới.")
     kho.dat_goc(dl)
     for b in ["", *kho.moi_bo_nao()]:
         kho.doc(b, "SELECT count(*) FROM sqlite_master")
     from .may_chu import app
+
     if (ma := TestClient(app, base_url=f"http://127.0.0.1:{may.cong()}", client=("127.0.0.1", 1)).get("/").status_code) != 200:
         raise SystemExit(f"Trang chủ trả lời {ma}.")
     for b in kho.doc("", "SELECT b.ten, n.cho FROM bo_nao b JOIN tl_nha n ON n.bo_nao=b.ma WHERE b.xoa_luc='' AND n.bat>0"):
@@ -221,7 +266,15 @@ def thu(dl: Path) -> int:
 
 def _thu_o_cho_moi(ma: Path, dl: Path) -> None:
     py = ma / ".venv" / ("Scripts/python.exe" if may.WIN else "bin/python")
-    r = subprocess.run([str(py), "-m", "zero.doi_nha", "thu", str(dl)], cwd=ma, env=_bien(ma) | {"PYTHONUTF8": "1"}, stdin=subprocess.DEVNULL, capture_output=True, creationflags=may.AN, timeout=300)
+    r = subprocess.run(
+        [str(py), "-m", "zero.doi_nha", "thu", str(dl)],
+        cwd=ma,
+        env=_bien(ma) | {"PYTHONUTF8": "1"},
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        creationflags=may.AN,
+        timeout=300,
+    )
     if r.returncode:
         raise Loi(f"Zero ở chỗ mới chưa chạy được: {(r.stderr or r.stdout).decode('utf-8', 'replace').strip()[-400:]}")
 
@@ -270,6 +323,7 @@ def chot(ma: Path, dl: Path, goc: Path) -> None:
 def _tat_ban_moi(ma: Path) -> None:
     """Chỉ tắt chương trình đang chạy từ đúng thư mục phần mềm mới."""
     import psutil
+
     for p in psutil.process_iter():
         with suppress(psutil.Error, OSError, ValueError):
             if p.pid != os.getpid() and (Path(p.exe()).is_relative_to(ma) or Path(p.cwd()).is_relative_to(ma)):
@@ -278,10 +332,14 @@ def _tat_ban_moi(ma: Path) -> None:
 
 def chay(ma: Path, dl: Path, goc: Path, cong: int, pid: int) -> None:
     """Đợi Zero tắt, dời, mở Zero ở chỗ mới. Hỏng ở đâu thì ghi vì sao rồi mở lại bản cũ."""
+
     def buoc(ten: str) -> None:
         ghi(dl, {"buoc": ten, "den": str(goc / may.HE_THONG / "ma"), "luc": time.time()})
+
     khoa_, han = None, time.monotonic() + 90
-    while not (khoa_ := may.khoa_mot(dl)) and time.monotonic() < han:  # giữ chỗ này thì bấm biểu tượng cũng không mở bản cũ giữa lúc đang chép
+    while (
+        not (khoa_ := may.khoa_mot(dl)) and time.monotonic() < han
+    ):  # giữ chỗ này thì bấm biểu tượng cũng không mở bản cũ giữa lúc đang chép
         time.sleep(0.3)
     if cu := may.TienTrinh.nam(pid):
         cu.doi(60)
@@ -302,7 +360,16 @@ def chay(ma: Path, dl: Path, goc: Path, cong: int, pid: int) -> None:
         _tat_ban_moi(ma_moi)
         if doc(ma_moi.with_name("du-lieu")).get("tu_dl") == str(dl):  # đã chốt rồi mới hỏng: đánh dấu lại để lần mở này dọn đi
             ghi(ma_moi.parent, {"tu": str(dl)}, DAU_DO)
-        ghi(dl, {"buoc": "hong", "den": str(ma_moi), "vi_sao": e.loi if isinstance(e, Loi) else "Gặp lỗi lạ giữa chừng, chi tiết nằm trong zero.log.", "chi_tiet": traceback.format_exc()[-4000:], "luc": time.time()})
+        ghi(
+            dl,
+            {
+                "buoc": "hong",
+                "den": str(ma_moi),
+                "vi_sao": e.loi if isinstance(e, Loi) else "Gặp lỗi lạ giữa chừng, chi tiết nằm trong zero.log.",
+                "chi_tiet": traceback.format_exc()[-4000:],
+                "luc": time.time(),
+            },
+        )
     finally:
         if khoa_:
             may.nha_khoa(khoa_)
@@ -312,8 +379,16 @@ def chay(ma: Path, dl: Path, goc: Path, cong: int, pid: int) -> None:
 def bat_dau(goc: Path, cong: int) -> None:
     """Thả chương trình đứng ngoài. Nơi gọi phải tắt Zero ngay sau đó."""
     ghi(kho.goc, {"buoc": "cho", "den": str(goc / may.HE_THONG / "ma"), "luc": time.time()})
-    subprocess.Popen([sys.executable, "-m", "zero.doi_nha", "chay", str(may.MA), str(kho.goc), str(goc), str(cong), str(os.getpid())], cwd=may.MA, env=os.environ | {"PYTHONUTF8": "1"},
-                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=may.AN, **may.NHOM)
+    subprocess.Popen(
+        [sys.executable, "-m", "zero.doi_nha", "chay", str(may.MA), str(kho.goc), str(goc), str(cong), str(os.getpid())],
+        cwd=may.MA,
+        env=os.environ | {"PYTHONUTF8": "1"},
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        creationflags=may.AN,
+        **may.NHOM,
+    )
 
 
 # ---------- mỗi lần mở Zero ----------
@@ -335,7 +410,11 @@ def _bo_ban_cu(d: dict) -> bool:
     for p in (dl / "tro-ly").glob("*/cong-viec"):
         if may.la_loi_noi(p):
             may.go_loi_noi(p)
-    for x in (ma, *([ma.with_name("tam")] if len(trong) == 2 else []), dl):  # `doi-nha.json` nằm trong `dl` nên bỏ sau cùng: đứt giữa chừng thì bản cũ vẫn biết mình đã dời
+    for x in (
+        ma,
+        *([ma.with_name("tam")] if len(trong) == 2 else []),
+        dl,
+    ):  # `doi-nha.json` nằm trong `dl` nên bỏ sau cùng: đứt giữa chừng thì bản cũ vẫn biết mình đã dời
         if x.is_dir():
             cho_de.xoa_cay(x)
     if len(trong) == 2:

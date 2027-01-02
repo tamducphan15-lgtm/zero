@@ -1,5 +1,6 @@
 """Tệp của trang web. Trong trang gốc, địa chỉ mỗi tệp JS và CSS mang dấu của chính nội dung tệp (`?v=`), nên trình duyệt giữ mãi, mở lần sau không hỏi lại tệp nào. Tệp đổi thì dấu đổi: sang bản mới là trang tự nạp đúng tệp mới, tệp không đổi thì khỏi tải lại.
 Mã trong `web/` vẫn viết `import "./goi.js"` như thường: bảng `importmap` ở đầu trang dịch sang địa chỉ có dấu. Trang gốc cũng gọi trước mọi tệp màn đầu cần, để trình duyệt tải một lượt thay vì mở tệp này mới biết tệp kia."""
+
 import gzip
 import hashlib
 import json
@@ -40,9 +41,11 @@ def _nen(tep: str, dau: str, du: bytes) -> bytes:
 
 def _hinh_co_dau(chu: str) -> str:
     """Địa chỉ mỗi hình trong `chu` mang dấu của nội dung hình. Chrome, Edge chỉ xét lại logo của ứng dụng đã cài khi địa chỉ đổi: hình mới ở địa chỉ cũ thì máy người dùng giữ logo cũ mãi."""
+
     def thay(k: re.Match) -> str:
         tep = WEB / k[1]
         return f"{k[0]}?v={_doc(str(tep), tep.stat())[0]}" if tep.is_file() else k[0]
+
     return re.sub(r'(?<=")/web/([^"?]+\.(?:png|svg))(?=")', thay, chu)
 
 
@@ -59,7 +62,9 @@ def tra(duong: str, yc: Request) -> Response | None:
     chung = {"Cache-Control": GIU_MAI if giu else HOI_LAI, "ETag": f'"{dau}"'}
     if yc.headers.get("if-none-match", "").removeprefix("W/") == chung["ETag"]:
         return Response(status_code=304, headers=chung)
-    if tep.suffix in (".js", ".css") and "gzip" in yc.headers.get("accept-encoding", ""):  # mở từ điện thoại qua mạng: nhẹ còn chừng một phần ba
+    if tep.suffix in (".js", ".css") and "gzip" in yc.headers.get(
+        "accept-encoding", ""
+    ):  # mở từ điện thoại qua mạng: nhẹ còn chừng một phần ba
         du, chung = _nen(str(tep), dau, du), chung | {"Content-Encoding": "gzip", "Vary": "Accept-Encoding"}
     return Response(du, media_type=KIEU.get(tep.suffix) or mimetypes.guess_type(tep.name)[0] or "application/octet-stream", headers=chung)
 
@@ -87,7 +92,10 @@ def trang_goc() -> str:
             can.append(d)
             doi += [os.path.normpath(f"{d}/../{x}").replace("\\", "/") for x in _NAP.findall(tep[d][1].decode("utf-8"))]
     chu = re.sub(r'(?<=")/web/[^"?]+\.(?:js|css)(?=")', lambda k: dia.get(k[0], k[0]), tep["/web/index.html"][1].decode("utf-8"))
-    dau_trang = [f'<script type="importmap">{json.dumps({"imports": {d: x for d, x in dia.items() if d.endswith(".js")}}, separators=(",", ":"))}</script>',
-                 *(f'<link rel="stylesheet" href="{x}">' for d, x in dia.items() if re.fullmatch(r"/web/mang/[^/]+\.css", d)), *(f'<link rel="modulepreload" href="{dia[d]}">' for d in can)]
+    dau_trang = [
+        f'<script type="importmap">{json.dumps({"imports": {d: x for d, x in dia.items() if d.endswith(".js")}}, separators=(",", ":"))}</script>',
+        *(f'<link rel="stylesheet" href="{x}">' for d, x in dia.items() if re.fullmatch(r"/web/mang/[^/]+\.css", d)),
+        *(f'<link rel="modulepreload" href="{dia[d]}">' for d in can),
+    ]
     _trang = moc, _hinh_co_dau(chu).replace("</head>", "\n".join(dau_trang) + "\n</head>", 1)
     return _trang[1]

@@ -2,6 +2,7 @@
 
 Chương trình là gói Node `javis-zalo` ghim đúng một bản (dựng trên thư viện zca-js). `login --json` in mã QR, `mcp start` giữ nick đang đăng nhập và mở các việc đọc, gửi tin qua MCP.
 Mỗi nick một thư mục phiên riêng trong thư mục dữ liệu. Chỉ chạy khi người bấm nối, và chỉ một kết nối cho một nick: nick đang mở ở chương trình khác cùng kiểu thì hai bên đá nhau."""
+
 import asyncio
 import base64
 import binascii
@@ -53,7 +54,11 @@ def _bien(nha: str) -> dict:
 class Zalo(Kenh):
     ma, ten, tran, hinh, de, phut, can = "zalo", "Zalo cá nhân", 1900, "zalo", "Dễ", 5, ["nick phụ, vì Zalo có thể khoá"]
     rui_ro = "Zalo không cho phép cách nối này. Nick có thể bị hạn chế hoặc khoá bất cứ lúc nào, và không ai lấy lại giúp được. Chỉ nên dùng nick phụ của tiệm, đừng dùng nick chính của mình. Muốn chắc chắn thì dùng Zalo OA hoặc Zalo Bot."
-    cac_buoc = ["Lần đầu, máy tải một chương trình riêng từ mạng về để nói chuyện với Zalo. Chương trình này do người ngoài viết, không phải của Zalo.", "Mở Zalo trên điện thoại bằng nick phụ, quét mã hiện ra ở đây. Mỗi mã dùng được chừng một phút rưỡi, hết thì bấm lấy mã mới.", "Nick đang nối ở chương trình khác kiểu này thì gỡ bên kia trước, vì mỗi nick chỉ giữ được một kết nối."]
+    cac_buoc = [
+        "Lần đầu, máy tải một chương trình riêng từ mạng về để nói chuyện với Zalo. Chương trình này do người ngoài viết, không phải của Zalo.",
+        "Mở Zalo trên điện thoại bằng nick phụ, quét mã hiện ra ở đây. Mỗi mã dùng được chừng một phút rưỡi, hết thì bấm lấy mã mới.",
+        "Nick đang nối ở chương trình khác kiểu này thì gỡ bên kia trước, vì mỗi nick chỉ giữ được một kết nối.",
+    ]
     qr = True
 
     async def kiem(self, bi_mat: dict) -> dict:
@@ -64,7 +69,12 @@ class Zalo(Kenh):
         lenh = _lenh()
         with tempfile.TemporaryFile("w+", encoding="utf-8", errors="replace") as nk:
             try:
-                async with stdio_client(StdioServerParameters(command=lenh[0], args=[*lenh[1:], "mcp", "start"], env=_bien(n.bi_mat["nha"])), errlog=nk) as (doc, viet), ClientSession(doc, viet) as s:
+                async with (
+                    stdio_client(
+                        StdioServerParameters(command=lenh[0], args=[*lenh[1:], "mcp", "start"], env=_bien(n.bi_mat["nha"])), errlog=nk
+                    ) as (doc, viet),
+                    ClientSession(doc, viet) as s,
+                ):
                     await asyncio.wait_for(s.initialize(), 180)
                     _song[n.ma] = s
                     tu, ten = 0, {}
@@ -72,7 +82,9 @@ class Zalo(Kenh):
                         d = await _goi(s, "zalo_get_messages", limit=100, **({"since": tu} if tu else {}))
                         ds = d.get("messages") or []
                         if any(str(m.get("threadId")) not in ten for m in ds):
-                            ten = {str(x.get("threadId") or x.get("id")): x for x in (await _goi(s, "zalo_list_threads")).get("threads") or []}
+                            ten = {
+                                str(x.get("threadId") or x.get("id")): x for x in (await _goi(s, "zalo_list_threads")).get("threads") or []
+                            }
                         for m in ds:
                             if t := _den(m, ten.get(str(m.get("threadId"))) or {}):
                                 await nhan(t)
@@ -128,14 +140,41 @@ def _den(m: dict, cuoc: dict) -> Den | None:
         return None
     minh = any(m.get(k) is True for k in ("isSelf", "fromMe", "self"))
     loai, chu = str(m.get("type") or "text").lower(), m.get("text")
-    anh = next((u for u in (m.get("mediaUrl"), m.get("url"), (m.get("attachment") or {}).get("url") if isinstance(m.get("attachment"), dict) else "") if u and ("image" in loai or "photo" in loai)), "")
+    anh = next(
+        (
+            u
+            for u in (
+                m.get("mediaUrl"),
+                m.get("url"),
+                (m.get("attachment") or {}).get("url") if isinstance(m.get("attachment"), dict) else "",
+            )
+            if u and ("image" in loai or "photo" in loai)
+        ),
+        "",
+    )
     if not isinstance(chu, str) or loai not in ("text", "chat", "webchat") and not chu.strip():
         chu = "" if anh or minh else "[Khách gửi tệp, tin thoại hoặc nhãn dán]"
-    return Den(ma, str(m.get("id") or m.get("msgId") or ""), chu, "" if minh else str(m.get("senderName") or cuoc.get("name") or ""), "nguoi" if minh else "khach", anh=[anh] if anh else [], luc=kenh.giay(m.get("ts") or m.get("timestamp")))
+    return Den(
+        ma,
+        str(m.get("id") or m.get("msgId") or ""),
+        chu,
+        "" if minh else str(m.get("senderName") or cuoc.get("name") or ""),
+        "nguoi" if minh else "khach",
+        anh=[anh] if anh else [],
+        luc=kenh.giay(m.get("ts") or m.get("timestamp")),
+    )
 
 
 async def _chay(lenh: list[str], nha: str, han: float) -> tuple[int, str, str]:
-    p = await asyncio.create_subprocess_exec(*lenh, env=_bien(nha), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, creationflags=he_may.AN, **he_may.NHOM)
+    p = await asyncio.create_subprocess_exec(
+        *lenh,
+        env=_bien(nha),
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        creationflags=he_may.AN,
+        **he_may.NHOM,
+    )
     cay = dong_co.CayTienTrinh(p.pid)
     try:
         ra, loi = await asyncio.wait_for(p.communicate(), han)
@@ -148,7 +187,18 @@ async def _chay(lenh: list[str], nha: str, han: float) -> tuple[int, str, str]:
 
 async def _quet(b: str, x: dict) -> None:
     """Một lần đăng nhập: chương trình in mã QR, rồi in tên nick khi điện thoại đã đồng ý."""
-    p = await asyncio.create_subprocess_exec(*_lenh(), "login", "--json", env=_bien(x["nha"]), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, limit=2**24, creationflags=he_may.AN, **he_may.NHOM)
+    p = await asyncio.create_subprocess_exec(
+        *_lenh(),
+        "login",
+        "--json",
+        env=_bien(x["nha"]),
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        limit=2**24,
+        creationflags=he_may.AN,
+        **he_may.NHOM,
+    )
     cay = dong_co.CayTienTrinh(p.pid)
     loi = asyncio.create_task(p.stderr.read())
     try:
@@ -161,7 +211,9 @@ async def _quet(b: str, x: dict) -> None:
                 sk = str(d.get("event") or "").lower() if isinstance(d, dict) else ""
                 if sk == "qr" and str(d.get("dataUrl") or d.get("image") or "").startswith("data:image"):
                     x |= {"qr": d.get("dataUrl") or d["image"], "trang_thai": "quet", "het": time.time() + HAN_QR}
-                    han.reschedule(asyncio.get_running_loop().time() + HAN_QR + 5)  # chương trình tự báo hết hạn trước, đây chỉ là chốt sau cùng
+                    han.reschedule(
+                        asyncio.get_running_loop().time() + HAN_QR + 5
+                    )  # chương trình tự báo hết hạn trước, đây chỉ là chốt sau cùng
                 elif sk in ("error", "failed", "login_error"):
                     if re.match(r"Cannot get (scan|confirm) result", str(d.get("message"))):
                         raise TimeoutError
@@ -174,7 +226,11 @@ async def _quet(b: str, x: dict) -> None:
                     return
         raise Loi("Chương trình nối Zalo tắt trước khi đăng nhập xong. " + (await loi).decode("utf-8", "replace").strip()[-200:])
     except TimeoutError:
-        x |= {"trang_thai": "loi", "loi": "Mã QR đã hết hạn." if x["qr"] else "Đợi mãi mà chương trình nối Zalo chưa mở được. Xem lại mạng rồi thử lại.", "qr": ""}
+        x |= {
+            "trang_thai": "loi",
+            "loi": "Mã QR đã hết hạn." if x["qr"] else "Đợi mãi mà chương trình nối Zalo chưa mở được. Xem lại mạng rồi thử lại.",
+            "qr": "",
+        }
     except Loi as e:
         x |= {"trang_thai": "loi", "loi": e.loi, "qr": ""}
     finally:

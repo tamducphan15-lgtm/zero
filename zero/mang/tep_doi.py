@@ -1,4 +1,5 @@
 """Tệp đã đọc ở câu trước mà sau đó bị sửa: báo cho model ở câu này, để nó không trả lời theo số cũ còn nằm trong hội thoại."""
+
 import asyncio
 import re
 from datetime import datetime
@@ -31,14 +32,23 @@ def _dau(bo_nao: str, ten: str) -> tuple[str, str] | None:
         goc = kho.thu_muc_tep(bo_nao)
         p = kho.that(goc / Path(ten))
         st = p.stat()
-        return (p.relative_to(goc).as_posix() if p.is_relative_to(goc) else str(p), f"{st.st_mtime_ns:x}-{st.st_size:x}") if p.is_file() else None
+        return (
+            (p.relative_to(goc).as_posix() if p.is_relative_to(goc) else str(p), f"{st.st_mtime_ns:x}-{st.st_size:x}")
+            if p.is_file()
+            else None
+        )
     except (OSError, ValueError):
         return None
 
 
 def _nho(l) -> None:
     """Dấu của mọi tệp lượt này đã đụng tới, chụp lúc viết xong: chính Zero sửa thì đã nằm trong dấu này."""
-    thay = dict(d for b in l.buoc.values() for ten in _tep_cua({**b, "ket_qua": l.du.get(b["ma"]) or b.get("ket_qua")}) if (d := _dau(l.bo_nao, ten)))
+    thay = dict(
+        d
+        for b in l.buoc.values()
+        for ten in _tep_cua({**b, "ket_qua": l.du.get(b["ma"]) or b.get("ket_qua")})
+        if (d := _dau(l.bo_nao, ten))
+    )
     for duong, dau in thay.items():
         kho.ghi(l.bo_nao, "INSERT OR REPLACE INTO tep_da_doc(hoi_thoai, duong, dau) VALUES(?,?,?)", l.hoi_thoai, duong, dau)
 
@@ -61,6 +71,9 @@ def kem_cau(l) -> str:
     ds = da_doi(l.bo_nao, l.hoi_thoai) if l.hoi_thoai else []
     if not ds:
         return ""
-    return ("[Tệp đã bị sửa SAU lần Zero đọc ở các câu trước trong cuộc này: " + "; ".join(f"{t} (sửa lúc {luc:%H:%M %d/%m/%Y})" for t, luc in ds[:12])
-            + (f"; và {len(ds) - 12} tệp khác" if len(ds) > 12 else "")
-            + ". Số liệu lấy từ các tệp này ở những câu trước đã cũ. Câu này có dùng tới thì đọc lại tệp rồi mới trả lời, và nói rõ số nào đã khác lần trước.]\n")
+    return (
+        "[Tệp đã bị sửa SAU lần Zero đọc ở các câu trước trong cuộc này: "
+        + "; ".join(f"{t} (sửa lúc {luc:%H:%M %d/%m/%Y})" for t, luc in ds[:12])
+        + (f"; và {len(ds) - 12} tệp khác" if len(ds) > 12 else "")
+        + ". Số liệu lấy từ các tệp này ở những câu trước đã cũ. Câu này có dùng tới thì đọc lại tệp rồi mới trả lời, và nói rõ số nào đã khác lần trước.]\n"
+    )

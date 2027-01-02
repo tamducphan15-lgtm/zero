@@ -1,6 +1,7 @@
 """Câu hỏi gặp đúng lúc Claude hết lượt: người dùng bấm "Làm khi có lượt lại", tới giờ Zero tự trả lời câu đó, không ai phải nhớ quay lại.
 
 Giờ hẹn nằm trong vết của chính tin lỗi (`mang.hen_lai`), nên tắt Zero rồi mở lại vẫn còn."""
+
 import asyncio
 import json
 from datetime import datetime, timedelta

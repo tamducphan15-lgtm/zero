@@ -1,4 +1,5 @@
 """Excel, csv, Word, PowerPoint thành dữ liệu để trang vẽ lại: chữ, bảng, ảnh, bố cục gần như bản gốc. Chỉ xem. Phần đọc cho model ở `doc_vp`."""
+
 import re
 import threading
 from collections import Counter
@@ -39,11 +40,27 @@ def bang(p: Path, moc: str, trang: str = "", tu: int = 1) -> dict:
             r1 = max(v.min_row, tu)  # ô gộp vắt qua chỗ chia trang: phần sau vẽ tiếp từ dòng đầu
             if r1 <= min(v.max_row, den) and v.min_col <= cot:
                 gop[r1, v.min_col] = (min(v.max_col, cot) - v.min_col + 1, min(v.max_row, den) - r1 + 1)
-                che |= {(r, c) for r in range(r1, min(v.max_row, den) + 1) for c in range(v.min_col, min(v.max_col, cot) + 1)} - {(r1, v.min_col)}
-        hang = [[r, [0 if (r, c) in che else _o(t, ws, ten, r, c, gop.get((r, c))) for c in range(1, cot + 1)]] for r in range(tu, den + 1) if not (ws and ws.row_dimensions[r].hidden)]
-        rong = [round(ws.column_dimensions[doc_vp.cot_chu(c)].width) if ws and doc_vp.cot_chu(c) in ws.column_dimensions else 0 for c in range(1, cot + 1)]
-        return {"trang": ds, "ten": ten, "hang": hang, "rong": rong, "tiep": den + 1 if den < cuoi else 0, "cot_thieu": tong - cot,
-                **_hinh_bang(t, ws, ten)}
+                che |= {(r, c) for r in range(r1, min(v.max_row, den) + 1) for c in range(v.min_col, min(v.max_col, cot) + 1)} - {
+                    (r1, v.min_col)
+                }
+        hang = [
+            [r, [0 if (r, c) in che else _o(t, ws, ten, r, c, gop.get((r, c))) for c in range(1, cot + 1)]]
+            for r in range(tu, den + 1)
+            if not (ws and ws.row_dimensions[r].hidden)
+        ]
+        rong = [
+            round(ws.column_dimensions[doc_vp.cot_chu(c)].width) if ws and doc_vp.cot_chu(c) in ws.column_dimensions else 0
+            for c in range(1, cot + 1)
+        ]
+        return {
+            "trang": ds,
+            "ten": ten,
+            "hang": hang,
+            "rong": rong,
+            "tiep": den + 1 if den < cuoi else 0,
+            "cot_thieu": tong - cot,
+            **_hinh_bang(t, ws, ten),
+        }
 
 
 def _trang_dau(p: Path, t: doc_vp.Tep, thay: list[str]) -> str:
@@ -68,18 +85,33 @@ def _bieu_do(t: doc_vp.Tep, c, trang: str) -> dict | None:
 
     def nguon(x) -> str:
         return next((n.f for n in (getattr(x, "strRef", None), getattr(x, "numRef", None)) if n), "") if x else ""
+
     try:
         chuoi, nhan = [], []
         for s in c.ser:
             so = o(s.val.numRef.f)
-            chuoi.append({"ten": str(o(nguon(s.tx))[0] or "") if nguon(s.tx) else str(s.tx.v or "") if s.tx else "", "so": [v if la_so(v) and not isinstance(v, bool) else None for v in so]})
+            chuoi.append(
+                {
+                    "ten": str(o(nguon(s.tx))[0] or "") if nguon(s.tx) else str(s.tx.v or "") if s.tx else "",
+                    "so": [v if la_so(v) and not isinstance(v, bool) else None for v in so],
+                }
+            )
             if not nhan and nguon(s.cat):
                 nhan = [doc_vp.chu_gia(v, "") for v in o(nguon(s.cat))]
         tieu_de = "".join(r.t for d in c.title.tx.rich.p for r in d.r or []) if c.title and c.title.tx and c.title.tx.rich else ""
     except (KhongTinh, LoiO, AttributeError, IndexError, TypeError, ValueError):
         return None  # biểu đồ kiểu lạ, hay lấy số ở tệp khác
     dai = max((len(x["so"]) for x in chuoi), default=0)
-    return {"loai": "duong" if "Line" in type(c).__name__ or "Area" in type(c).__name__ else "cot", "tieu_de": tieu_de, "nhan": nhan or [str(i + 1) for i in range(dai)], "chuoi": chuoi} if dai > 1 else None
+    return (
+        {
+            "loai": "duong" if "Line" in type(c).__name__ or "Area" in type(c).__name__ else "cot",
+            "tieu_de": tieu_de,
+            "nhan": nhan or [str(i + 1) for i in range(dai)],
+            "chuoi": chuoi,
+        }
+        if dai > 1
+        else None
+    )
 
 
 def _o(t: doc_vp.Tep, ws, trang: str, r: int, c: int, gop: tuple | None):
@@ -94,8 +126,16 @@ def _o(t: doc_vp.Tep, ws, trang: str, r: int, c: int, gop: tuple | None):
     if v is None and not gop:
         return None
     dang = o.number_format if o else ""
-    chu = v[:4000] if isinstance(v, str) else so_dep(v, dang) if la_so(v) and not isinstance(v, bool) and not (dang and is_date_format(dang)) else doc_vp.chu_gia(v, dang)
-    kieu = ("" if isinstance(v, bool) or not la_so(v) else "pt" if dang in ("", "General") else "p") + ("d" if o is not None and o.has_style and o.font.b else "")
+    chu = (
+        v[:4000]
+        if isinstance(v, str)
+        else so_dep(v, dang)
+        if la_so(v) and not isinstance(v, bool) and not (dang and is_date_format(dang))
+        else doc_vp.chu_gia(v, dang)
+    )
+    kieu = ("" if isinstance(v, bool) or not la_so(v) else "pt" if dang in ("", "General") else "p") + (
+        "d" if o is not None and o.has_style and o.font.b else ""
+    )
     return [chu, kieu, *(gop or ())]
 
 
@@ -106,16 +146,19 @@ def so_dep(v, dang: str = "") -> str:
     if not so or "General" in dang or "E+" in dang:
         v = round(v, 10)
         return (str(int(v)) if v == int(v) else repr(v)).replace(".", ",")
-    truoc, mau, sau = dang[:so.start()], so[0], dang[so.end():]
+    truoc, mau, sau = dang[: so.start()], so[0], dang[so.end() :]
     le = len(mau.partition(".")[2])
     chu = f"{v * 100 if '%' in dang else v:{',' if ',' in mau.partition('.')[0] else ''}.{le}f}".translate(str.maketrans(",.", ".,"))
-    sach = [re.sub(r'\[\$([^\]-]*)[^\]]*\]|\[[^\]]*\]|"([^"]*)"|\\(.)|[_*].', lambda m: m[1] or m[2] or m[3] or "", x) for x in (truoc, sau)]
+    sach = [
+        re.sub(r'\[\$([^\]-]*)[^\]]*\]|\[[^\]]*\]|"([^"]*)"|\\(.)|[_*].', lambda m: m[1] or m[2] or m[3] or "", x) for x in (truoc, sau)
+    ]
     return f"{sach[0]}{chu}{sach[1]}".strip()
 
 
 # ---------- Word ----------
 def word(p: Path) -> dict:
     import docx
+
     try:
         tl = docx.Document(_vua(p))
     except Loi:
@@ -129,6 +172,7 @@ def word(p: Path) -> dict:
 
 def _khoi(vat, tl, dem) -> list[dict]:
     from docx.table import Table
+
     if isinstance(vat, Table):
         return [_bang_word(vat, tl, dem)]
     chu = []
@@ -137,7 +181,12 @@ def _khoi(vat, tl, dem) -> list[dict]:
             f = con.font
             chu += [[ten, "a"] for ma in con._r.xpath(".//a:blip/@r:embed") if (ten := _anh(tl.part, ma))]
             if con.text:
-                chu.append([con.text, ("d" if f.bold else "") + ("n" if f.italic else "") + ("g" if f.underline else "") + ("x" if f.strike else "")])
+                chu.append(
+                    [
+                        con.text,
+                        ("d" if f.bold else "") + ("n" if f.italic else "") + ("g" if f.underline else "") + ("x" if f.strike else ""),
+                    ]
+                )
     kieu = (vat.style.name if vat.style else "") or ""
     bac = re.search(r"(?:Heading|Tiêu đề) (\d)", kieu)
     k = {"bac": min(int(bac[1]), 6) if bac else 1 if kieu == "Title" else 0, "chu": chu}
@@ -166,7 +215,11 @@ def _muc(vat, kieu: str, tl, dem) -> tuple[str, int] | None:
     dem[ma, lui] += 1
     for k in [k for k in dem if k[0] == ma and k[1] > lui]:
         del dem[k]
-    return ("•" if dang == "bullet" else re.sub(r"%(\d)", lambda m: _dem_kieu(dem[ma, int(m[1]) - 1] or 1, dang if int(m[1]) - 1 == lui else "decimal"), mau)), lui
+    return (
+        "•"
+        if dang == "bullet"
+        else re.sub(r"%(\d)", lambda m: _dem_kieu(dem[ma, int(m[1]) - 1] or 1, dang if int(m[1]) - 1 == lui else "decimal"), mau)
+    ), lui
 
 
 def _dem_kieu(n: int, dang: str) -> str:
@@ -189,7 +242,12 @@ def _bang_word(b, tl, dem) -> dict:
             if o._tc in da:  # ô gộp: python-docx trả cùng một ô ở mọi chỗ nó phủ
                 continue
             da.add(o._tc)
-            hang.append({"khoi": [k for v in o.iter_inner_content() for k in _khoi(v, tl, dem)], "gop": [luoi[i].count(o._tc), sum(1 for x in luoi[i:] if j < len(x) and x[j] is o._tc)]})
+            hang.append(
+                {
+                    "khoi": [k for v in o.iter_inner_content() for k in _khoi(v, tl, dem)],
+                    "gop": [luoi[i].count(o._tc), sum(1 for x in luoi[i:] if j < len(x) and x[j] is o._tc)],
+                }
+            )
         dong.append(hang)
     return {"bang": dong}
 
@@ -205,6 +263,7 @@ def _anh(phan, ma: str) -> str:
 # ---------- PowerPoint ----------
 def slide(p: Path) -> dict:
     from pptx import Presentation
+
     try:
         tl = Presentation(_vua(p))
     except Loi:
@@ -217,7 +276,12 @@ def slide(p: Path) -> dict:
         ghi = s.notes_slide.notes_text_frame.text.strip() if s.has_notes_slide and s.notes_slide.notes_text_frame else ""
         hinh = [h for v in s.shapes for h in _hinh(v, s.part, (0, 0, 1, 1))]
         for h in hinh:
-            h["o"] = [round(h["o"][0] / w * 100, 2), round(h["o"][1] / cao * 100, 2), round(h["o"][2] / w * 100, 2), round(h["o"][3] / cao * 100, 2)]
+            h["o"] = [
+                round(h["o"][0] / w * 100, 2),
+                round(h["o"][1] / cao * 100, 2),
+                round(h["o"][2] / w * 100, 2),
+                round(h["o"][3] / cao * 100, 2),
+            ]
         ra.append({"hinh": hinh, "ghi": ghi, "an": s._element.get("show") == "0"})
     return {"trang": ra, "rong": w / 12700, "ty_le": round(w / cao, 4)}
 
@@ -241,7 +305,13 @@ def _hinh(h, phan, khung: tuple) -> list[dict]:
         return [{"o": cho, "doan": [{"chu": [[f"[Biểu đồ] {ten}".strip(), "n"]], "co": 14}]}]
     ra = [{"o": cho, "anh": ten} for ma in h._element.xpath(".//a:blip/@r:embed")[:1] if (ten := _anh(phan, ma))]
     if h.has_text_frame and h.text_frame.text.strip():
-        ra.append({"o": cho, "doan": _doan(h), **({"neo": neo} if (neo := {"ctr": "giua", "b": "duoi"}.get(next(iter(_doi(h, "a:bodyPr/@anchor")), ""))) else {})})
+        ra.append(
+            {
+                "o": cho,
+                "doan": _doan(h),
+                **({"neo": neo} if (neo := {"ctr": "giua", "b": "duoi"}.get(next(iter(_doi(h, "a:bodyPr/@anchor")), ""))) else {}),
+            }
+        )
     return ra
 
 
@@ -252,12 +322,19 @@ def _doan(h) -> list[dict]:
     ra = []
     for d in h.text_frame.paragraphs:
         chu = [[r.text, ("d" if r.font.bold else "") + ("n" if r.font.italic else "")] for r in d.runs if r.text]
-        goc = [x for x in (d._p.pPr, *(n.find(f"{{*}}lvl{d.level + 1}pPr") for n in nen)) if x is not None]  # của chính đoạn, rồi tới các khuôn nó theo
-        co = next((r.font.size.pt for r in d.runs if r.font.size), None) or next((int(v.get("sz")) / 100 for x in goc for v in x.iterfind("{*}defRPr") if v.get("sz")), 18)
+        goc = [
+            x for x in (d._p.pPr, *(n.find(f"{{*}}lvl{d.level + 1}pPr") for n in nen)) if x is not None
+        ]  # của chính đoạn, rồi tới các khuôn nó theo
+        co = next((r.font.size.pt for r in d.runs if r.font.size), None) or next(
+            (int(v.get("sz")) / 100 for x in goc for v in x.iterfind("{*}defRPr") if v.get("sz")), 18
+        )
         k = {"chu": chu or [["", ""]], "co": round(co * ty, 1)}
         if d.level:
             k["lui"] = d.level
-        if chu and next((b.tag.endswith(("}buChar", "}buAutoNum")) for x in goc for b in x if b.tag.endswith(("}buNone", "}buChar", "}buAutoNum"))), False):
+        if chu and next(
+            (b.tag.endswith(("}buChar", "}buAutoNum")) for x in goc for b in x if b.tag.endswith(("}buNone", "}buChar", "}buAutoNum"))),
+            False,
+        ):
             k["cham"] = True
         if canh := {"ctr": "giua", "r": "phai"}.get(next((x.get("algn") for x in goc if x.get("algn")), "")):
             k["canh"] = canh

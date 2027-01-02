@@ -2,6 +2,7 @@
 
 Zero luôn chỉ nghe ở 127.0.0.1. Mỗi cách là một việc nền do Chủ bấm mở: `nha` nghe thêm ở địa chỉ mạng nhà, `mien` chạy cloudflared trỏ vào.
 Địa chỉ nào đang mở thì nằm trong `duong.NGOAI`, ngoài danh sách đó `duong.duoc_vao` từ chối. Zero không tự tải hay cài chương trình nào."""
+
 import asyncio
 import base64
 import contextlib
@@ -77,9 +78,16 @@ async def _thong(cach: str, url: str) -> bool:
             return True
         ly_do = f"địa chỉ này trả lời {r.status_code}" if not r.is_success else "địa chỉ này đang trỏ tới chương trình khác"
     except (httpx.HTTPError, ValueError) as e:
-        ly_do = {"ConnectError": "chưa tìm thấy địa chỉ này", "ConnectTimeout": "gọi vào không ai trả lời"}.get(type(e).__name__, f"gọi vào bị lỗi {type(e).__name__}")
-    _dat(cach, "dang", f"Đã mở nhưng chưa thông: {ly_do}.", {"nha": "Tường lửa của máy có thể đang chặn.",
-         "mien": "Địa chỉ mới cần vài phút để cả mạng nhận ra. Zero tự thử lại."}[cach], url=url)
+        ly_do = {"ConnectError": "chưa tìm thấy địa chỉ này", "ConnectTimeout": "gọi vào không ai trả lời"}.get(
+            type(e).__name__, f"gọi vào bị lỗi {type(e).__name__}"
+        )
+    _dat(
+        cach,
+        "dang",
+        f"Đã mở nhưng chưa thông: {ly_do}.",
+        {"nha": "Tường lửa của máy có thể đang chặn.", "mien": "Địa chỉ mới cần vài phút để cả mạng nhận ra. Zero tự thử lại."}[cach],
+        url=url,
+    )
     return False
 
 
@@ -98,11 +106,13 @@ def _ip_nha() -> str:
 
 class _MayPhu(uvicorn.Server):
     """Máy chủ thứ hai của cùng một ứng dụng: không giành phím Ctrl+C của máy chủ chính."""
+
     capture_signals = contextlib.nullcontext
 
 
 async def _nha(d: dict) -> None:
     from ..may_chu import app
+
     while True:
         if not (ip := _ip_nha()):
             _dat("nha", "loi", "Máy này chưa vào mạng nào.", "Nối Wi-Fi hoặc cắm dây mạng, Zero tự mở lại.")
@@ -111,7 +121,11 @@ async def _nha(d: dict) -> None:
         may = None
         try:
             o = socket.create_server((ip, luot.cong))
-            may = _MayPhu(uvicorn.Config(app, log_level="warning", lifespan="off", server_header=False, headers=[("Server", "zero")], timeout_graceful_shutdown=1))
+            may = _MayPhu(
+                uvicorn.Config(
+                    app, log_level="warning", lifespan="off", server_header=False, headers=[("Server", "zero")], timeout_graceful_shutdown=1
+                )
+            )
             chay = asyncio.create_task(may.serve(sockets=[o]))
             url = f"http://{ip}:{luot.cong}"
             _mo_cua("nha", url)
@@ -139,11 +153,25 @@ def _tim(ten: str, *cho: str) -> list[str]:
 
 
 def cloudflared() -> list[str]:
-    return _tim("cloudflared", r"%ProgramFiles(x86)%\cloudflared\cloudflared.exe", r"%ProgramFiles%\cloudflared\cloudflared.exe", r"%LOCALAPPDATA%\Microsoft\WinGet\Links\cloudflared.exe")
+    return _tim(
+        "cloudflared",
+        r"%ProgramFiles(x86)%\cloudflared\cloudflared.exe",
+        r"%ProgramFiles%\cloudflared\cloudflared.exe",
+        r"%LOCALAPPDATA%\Microsoft\WinGet\Links\cloudflared.exe",
+    )
 
 
 async def _mo_trinh(lenh: list[str], **them) -> asyncio.subprocess.Process:
-    return await asyncio.create_subprocess_exec(*lenh, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, limit=2**20, creationflags=he_may.AN, **he_may.NHOM, **them)
+    return await asyncio.create_subprocess_exec(
+        *lenh,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        limit=2**20,
+        creationflags=he_may.AN,
+        **he_may.NHOM,
+        **them,
+    )
 
 
 async def _chay(lenh: list[str], han: float = 20) -> tuple[int | None, str]:
@@ -165,7 +193,7 @@ async def _chay(lenh: list[str], han: float = 20) -> tuple[int | None, str]:
 
 def _json(chu: str) -> dict:
     try:
-        return json.loads(chu[chu.index("{"):])
+        return json.loads(chu[chu.index("{") :])
     except ValueError:
         return {}
 
@@ -211,22 +239,32 @@ async def _mien(d: dict) -> None:
                     _mo_cua("mien", url)
                 if (co := _doc_cau_hinh(dong)) is not None:
                     may = url.split("://")[1]
-                    sai = (f"Trên trang Cloudflare, đường hầm này chưa có tên {may}." if may not in co else
-                           "" if _tro_ve_day(co[may]) else f"Trên trang Cloudflare, {may} đang trỏ tới {co[may]}.")
+                    sai = (
+                        f"Trên trang Cloudflare, đường hầm này chưa có tên {may}."
+                        if may not in co
+                        else ""
+                        if _tro_ve_day(co[may])
+                        else f"Trên trang Cloudflare, {may} đang trỏ tới {co[may]}."
+                    )
                     if sai:
                         if thu:
                             thu.cancel()
                         _dat("mien", "loi", sai, f"Ở bước 4, đặt Service là http://localhost:{luot.cong}. Sửa xong Zero tự nhận.", url=url)
                 if (co or "Registered tunnel connection" in dong) and url and not sai and not (thu and not thu.done()):
                     lan, thu = 0, asyncio.create_task(_canh("mien", url))
-            _dat("mien", "loi", "cloudflared vừa tắt" + (f": {cuoi}" if cuoi else "."), "Zero tự mở lại. Nếu cứ tắt mãi thì chép lại mã đường hầm từ trang Cloudflare." if bi_mat else "Zero tự mở lại.")
+            _dat(
+                "mien",
+                "loi",
+                "cloudflared vừa tắt" + (f": {cuoi}" if cuoi else "."),
+                "Zero tự mở lại. Nếu cứ tắt mãi thì chép lại mã đường hầm từ trang Cloudflare." if bi_mat else "Zero tự mở lại.",
+            )
         finally:
             if thu:
                 thu.cancel()
             _dong_cua("mien")
             cay.giet()
         lan += 1
-        await asyncio.sleep(min(60, NGO / 10 * 2 ** lan))
+        await asyncio.sleep(min(60, NGO / 10 * 2**lan))
 
 
 async def _canh(cach: str, url: str) -> None:
@@ -279,8 +317,13 @@ def _ngung_tailscale() -> None:
     cong = d["dia_chi"].rsplit(":", 1)[1] if d["dia_chi"].count(":") > 1 else "443"
     for c in kho.doc("", "SELECT ma FROM nguoi WHERE la_chu=1"):
         for x in nguoi.bo_nao_cua(c["ma"])[:1]:
-            bao.gui(x["ma"], c["ma"], "moi", "Zero đã ngừng cách vào bằng Tailscale",
-                     f"Từ ngoài thì dùng tên miền riêng, ở nhà thì dùng mạng nhà, mở ở trang Dùng từ xa. Muốn gỡ hẳn địa chỉ cũ: gõ tailscale serve --https={cong} off trên máy chạy Zero.")
+            bao.gui(
+                x["ma"],
+                c["ma"],
+                "moi",
+                "Zero đã ngừng cách vào bằng Tailscale",
+                f"Từ ngoài thì dùng tên miền riêng, ở nhà thì dùng mạng nhà, mở ở trang Dùng từ xa. Muốn gỡ hẳn địa chỉ cũ: gõ tailscale serve --https={cong} off trên máy chạy Zero.",
+            )
 
 
 async def chay_nen() -> None:
@@ -298,8 +341,15 @@ async def chay_nen() -> None:
 def _ra(cach: str) -> dict:
     d = _dong(cach)
     co = cach == "nha" or bool(cloudflared())
-    return {"ma": cach, "bat": bool(d["bat"]), "co_cai": co, "co_khoa": bool(d["khoa"]), "ten_mien": d["dia_chi"].removeprefix("https://") if cach == "mien" else "",
-            "khach": _khach.get(cach), **({"trang_thai": "tat", "loi": "", "cach_sua": "", "url": "", "bam": None} | (_tt.get(cach, {}) if d["bat"] else {}))}
+    return {
+        "ma": cach,
+        "bat": bool(d["bat"]),
+        "co_cai": co,
+        "co_khoa": bool(d["khoa"]),
+        "ten_mien": d["dia_chi"].removeprefix("https://") if cach == "mien" else "",
+        "khach": _khach.get(cach),
+        **({"trang_thai": "tat", "loi": "", "cach_sua": "", "url": "", "bam": None} | (_tt.get(cach, {}) if d["bat"] else {})),
+    }
 
 
 @router.get("/api/tu-xa")
@@ -320,7 +370,9 @@ def _cach(cach: str) -> str:
 
 
 @router.post("/api/tu-xa/{cach}")
-async def bat(cach: str, ten_mien: str | None = tuy(), ma_duong_ham: str | None = tuy(), tam: bool | None = tuy(), n: dict = Depends(chi_chu)):
+async def bat(
+    cach: str, ten_mien: str | None = tuy(), ma_duong_ham: str | None = tuy(), tam: bool | None = tuy(), n: dict = Depends(chi_chu)
+):
     """Mở một cách. Với tên miền: `ten_mien` kèm `ma_duong_ham`, hoặc `tam` để lấy địa chỉ tạm; không gửi gì là mở lại như lần trước."""
     d = _dong(_cach(cach))
     dia_chi, bi_mat = d["dia_chi"], d["khoa"]
@@ -337,7 +389,13 @@ async def bat(cach: str, ten_mien: str | None = tuy(), ma_duong_ham: str | None 
         dia_chi, bi_mat = f"https://{ten}", khoa.ma_hoa({"khoa": m[0]}) if ma_duong_ham else bi_mat
     elif cach == "mien" and dia_chi and not bi_mat:
         raise Loi("Chưa có tên miền và mã đường hầm.")
-    kho.ghi("", "INSERT INTO tu_xa(cach, bat, dia_chi, khoa) VALUES(?,1,?,?) ON CONFLICT(cach) DO UPDATE SET bat=1, dia_chi=excluded.dia_chi, khoa=excluded.khoa", cach, dia_chi, bi_mat)
+    kho.ghi(
+        "",
+        "INSERT INTO tu_xa(cach, bat, dia_chi, khoa) VALUES(?,1,?,?) ON CONFLICT(cach) DO UPDATE SET bat=1, dia_chi=excluded.dia_chi, khoa=excluded.khoa",
+        cach,
+        dia_chi,
+        bi_mat,
+    )
     nhat_ky.ghi("", "Mở Zero ra ngoài", cach)
     await _bat(cach)
     return xem(n)
@@ -387,8 +445,10 @@ def co_loi_goi(yc, n: dict) -> None:
 @router.get("/api/phien")
 def cac_phien(yc: Request, n: dict = Depends(ai)):
     nay = _phien(yc)
-    return [{"ma": p["bam"][:16], "ten": p["ten"] or "Thiết bị chưa rõ", "tu": p["tu"], "dung": p["dung"], "may_nay": p["bam"] == nay}
-            for p in kho.doc("", "SELECT * FROM phien WHERE nguoi=? AND het_han>? ORDER BY bam=? DESC, dung DESC", n["ma"], time.time(), nay)]
+    return [
+        {"ma": p["bam"][:16], "ten": p["ten"] or "Thiết bị chưa rõ", "tu": p["tu"], "dung": p["dung"], "may_nay": p["bam"] == nay}
+        for p in kho.doc("", "SELECT * FROM phien WHERE nguoi=? AND het_han>? ORDER BY bam=? DESC, dung DESC", n["ma"], time.time(), nay)
+    ]
 
 
 @router.delete("/api/phien/{ma}")
@@ -409,7 +469,7 @@ def _ma_so(bi_mat: str, buoc: int) -> str:
     """RFC 6238, mỗi mã sống 30 giây."""
     dam = hmac.new(base64.b32decode(bi_mat), struct.pack(">Q", buoc), hashlib.sha1).digest()
     o = dam[-1] & 15
-    return f"{(struct.unpack('>I', dam[o:o + 4])[0] & 0x7FFFFFFF) % 10**6:06}"
+    return f"{(struct.unpack('>I', dam[o : o + 4])[0] & 0x7FFFFFFF) % 10**6:06}"
 
 
 def _dung_ma(bi_mat: str, ma: str) -> bool:
@@ -430,7 +490,11 @@ def vao_cua(yc, n: dict, ma_so: str) -> None:
     nguoi._dang_khoa(dem := "hai lớp " + n["ma"])
     if not _dung_ma(khoa.giai(d["khoa"])["khoa"], ma_so):
         nguoi._dem_sai(dem)
-        raise Loi("Mã sáu số không đúng hoặc đã hết hạn.", "Xem mã mới nhất trong ứng dụng. Mất điện thoại thì đăng nhập ngay trên máy chạy Zero, ở đó không cần mã.", 403)
+        raise Loi(
+            "Mã sáu số không đúng hoặc đã hết hạn.",
+            "Xem mã mới nhất trong ứng dụng. Mất điện thoại thì đăng nhập ngay trên máy chạy Zero, ở đó không cần mã.",
+            403,
+        )
 
 
 @router.get("/api/hai-lop")
@@ -444,7 +508,9 @@ def tao_hai_lop(n: dict = Depends(ai)):
     if (d := _hai_lop(n["ma"])) and d["bat"]:
         raise Loi("Mã sáu số đang bật rồi.", ma=409)
     bi_mat = base64.b32encode(secrets.token_bytes(20)).decode()
-    kho.ghi("", "INSERT INTO hai_lop VALUES(?,?,0) ON CONFLICT(nguoi) DO UPDATE SET khoa=excluded.khoa", n["ma"], khoa.ma_hoa({"khoa": bi_mat}))
+    kho.ghi(
+        "", "INSERT INTO hai_lop VALUES(?,?,0) ON CONFLICT(nguoi) DO UPDATE SET khoa=excluded.khoa", n["ma"], khoa.ma_hoa({"khoa": bi_mat})
+    )
     return {"khoa": bi_mat, "uri": f"otpauth://totp/Zero:{quote(n['ten'])}?secret={bi_mat}&issuer=Zero"}
 
 

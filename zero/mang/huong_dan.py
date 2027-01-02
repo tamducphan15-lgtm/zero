@@ -1,4 +1,5 @@
 """Hỏi Zero cách dùng Zero. Trang nào có nút gì lấy ở zero/trang_zero.py. Bấm "Hỏi Zero về chỗ này" thì câu hỏi mang theo chỗ người dùng đang đứng; hỏi trong một cuộc thường thì Zero tự tra bằng công cụ `cach_dung_zero`."""
+
 import json
 
 import mcp.types as mt
@@ -16,7 +17,13 @@ Trả lời ngắn, cho người không rành máy tính:
 - Không dùng chữ kỹ thuật. Chỉ chỉ cách, đừng tự làm thay và đừng đổi gì, trừ khi người ta nhờ làm.
 """
 
-CONG_CU = [mt.Tool(name="cach_dung_zero", description="Bảng mọi trang và nút đang có của Zero. Dùng khi người dùng hỏi cách dùng Zero, một nút ở đâu, nối một ứng dụng hay kênh thế nào, thêm người ra sao, vì sao Zero không gửi được.", inputSchema={"type": "object", "properties": {}})]
+CONG_CU = [
+    mt.Tool(
+        name="cach_dung_zero",
+        description="Bảng mọi trang và nút đang có của Zero. Dùng khi người dùng hỏi cách dùng Zero, một nút ở đâu, nối một ứng dụng hay kênh thế nào, thêm người ra sao, vì sao Zero không gửi được.",
+        inputSchema={"type": "object", "properties": {}},
+    )
+]
 NHAN = {"cach_dung_zero": ("Xem Zero có những nút nào", "")}
 
 
@@ -38,8 +45,13 @@ def bang(la_chu: bool) -> str:
         dong += [f"- **{n}**: {lam}. {_dia_chi(ma, n)}" for n, lam in t["nut"].items()]
         dong += [f"- **{n}** (chỉ hiện khi có việc cho nó): {lam}." for n, lam in t.get("nut_khi", {}).items()]
         dong += [f"- Hộp {h['ten']}, {h['mo']}: {h['ta']} {' '.join(h['cach'])}" for h in HOP.values() if h["o"] == ma]
-    return ("# Trang và nút của Zero\nThanh bên trái có Trò chuyện, Việc, Tài liệu, Đã gửi, và Khách khi đã nối kênh. Các trang khác nằm trong Cài đặt: bấm tên mình ở góc dưới bên trái."
-            + ("" if la_chu else " Người đang hỏi không phải Chủ: nối ứng dụng, thêm người, mở từ xa thì nhờ Chủ.") + "\n" + "\n".join(dong) + "\n")
+    return (
+        "# Trang và nút của Zero\nThanh bên trái có Trò chuyện, Việc, Tài liệu, Đã gửi, và Khách khi đã nối kênh. Các trang khác nằm trong Cài đặt: bấm tên mình ở góc dưới bên trái."
+        + ("" if la_chu else " Người đang hỏi không phải Chủ: nối ứng dụng, thêm người, mở từ xa thì nhờ Chủ.")
+        + "\n"
+        + "\n".join(dong)
+        + "\n"
+    )
 
 
 def goi(l, ten: str, a: dict) -> str:
@@ -55,8 +67,11 @@ def kem_cau(l) -> str:
     if not cho:
         return ""
     t, h = TRANG.get(str(cho.get("trang"))), HOP.get(str(cho.get("hop")))
-    dong = [f"Đang ở trang {t['ten']}." if t else "", f"Đang mở hộp {h['ten']}." if h else "",
-            f"Các nút đang hiện: {', '.join(_gon(x, 60) for x in cho['thay'][:40])}." if isinstance(cho.get("thay"), list) else "",
-            f"Trang vừa báo lỗi: {_gon(cho['loi'], 600)}" if cho.get("loi") else ""]
+    dong = [
+        f"Đang ở trang {t['ten']}." if t else "",
+        f"Đang mở hộp {h['ten']}." if h else "",
+        f"Các nút đang hiện: {', '.join(_gon(x, 60) for x in cho['thay'][:40])}." if isinstance(cho.get("thay"), list) else "",
+        f"Trang vừa báo lỗi: {_gon(cho['loi'], 600)}" if cho.get("loi") else "",
+    ]
     day_du = "" if cho.get("tiep") else f"\n{DAN}\n{bang(bool(l.nguoi['la_chu']))}"  # câu sau trong cùng tấm: bảng đã nằm ở câu đầu
     return f"[Người dùng hỏi cách dùng Zero ngay trên trang. {' '.join(filter(None, dong))}{day_du}]\n"

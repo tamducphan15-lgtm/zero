@@ -1,4 +1,5 @@
 """Tệp đang sinh ra: đọc dần lời gọi công cụ ghi tệp lúc model còn đang viết, để trang thấy tên tệp và từng dòng ngay lúc đó."""
+
 import json
 import re
 import time
@@ -6,8 +7,15 @@ from pathlib import Path
 
 from . import kho
 
-GHI = {"Write": ("file_path", "content"), "Edit": ("file_path", ""), "NotebookEdit": ("notebook_path", ""),
-       "mcp__zero__write_file": ("path", "content"), "mcp__zero__edit_file": ("path", ""), "mcp__zero__write_doc": ("path", "content"), "mcp__zero__edit_sheet": ("path", "")}
+GHI = {
+    "Write": ("file_path", "content"),
+    "Edit": ("file_path", ""),
+    "NotebookEdit": ("notebook_path", ""),
+    "mcp__zero__write_file": ("path", "content"),
+    "mcp__zero__edit_file": ("path", ""),
+    "mcp__zero__write_doc": ("path", "content"),
+    "mcp__zero__edit_sheet": ("path", ""),
+}
 NHIP, TRAN_DONG, TRAN_O, TRAN_CHU = 0.2, 60, 8, 6000  # giây giữa hai lần báo; tệp dài hơn thì trang chỉ còn đếm dòng
 _DONG = re.compile(r'\[(?:"(?:[^"\\]|\\.)*"|[^\[\]{}"])*\]')  # mảng trong cùng, chính là một dòng của bảng
 
@@ -33,7 +41,9 @@ class DangGhi:
             return None
         self.luc, dau = time.monotonic(), not self.tep
         if dau:
-            if not (m := re.search(rf'"{self.o_ten}"\s*:\s*("(?:[^"\\]|\\.)*")', self.tho)) or not (tep := tep_cua(self.cwd, json.loads(m[1]))):
+            if not (m := re.search(rf'"{self.o_ten}"\s*:\s*("(?:[^"\\]|\\.)*")', self.tho)) or not (
+                tep := tep_cua(self.cwd, json.loads(m[1]))
+            ):
                 return None
             self.tep, self.vi = tep, m.end()
         moi = self._chu() if self.o_chu else self._hang()
@@ -56,7 +66,7 @@ class DangGhi:
     def _chu(self) -> dict:
         m = re.search(rf'"{self.o_chu}"\s*:\s*"((?:[^"\\]|\\u[0-9a-fA-F]{{4}}|\\[^u])*)', self.tho)
         chu = json.loads(f'"{m[1]}"', strict=False) if m else ""
-        self.so, them = chu.count("\n") + 1, chu[self.gui:TRAN_CHU]
+        self.so, them = chu.count("\n") + 1, chu[self.gui : TRAN_CHU]
         self.gui = max(self.gui, len(chu[:TRAN_CHU]))
         return {"chu": them} if them else {}
 

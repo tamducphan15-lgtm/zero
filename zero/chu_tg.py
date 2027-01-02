@@ -1,4 +1,5 @@
 """Chữ cho Telegram: markdown thành HTML mà Telegram nhận, bảng thành dòng đọc được, cắt tin dài mà không vỡ thẻ. Hàm thuần, không gọi mạng."""
+
 import json
 import re
 from html import escape, unescape
@@ -39,7 +40,11 @@ def _dong(chu: str) -> str:
     chu = escape(chu, quote=False)
     chu = re.sub(r"(\*\*|(?<!\w)__)(?=\S)(.+?)(?<=\S)\1", r"<b>\2</b>", chu, flags=re.S)
     chu = re.sub(r"~~(?=\S)(.+?)(?<=\S)~~", r"<s>\1</s>", chu, flags=re.S)
-    chu = re.sub(r"(?<![\w*])\*(?=[^\s*])([^*<>]+?)(?<=[^\s*])\*(?![\w*])|(?<!\w)_(?=\S)([^_<>]+?)(?<=\S)_(?!\w)", lambda m: f"<i>{m[1] or m[2]}</i>", chu)
+    chu = re.sub(
+        r"(?<![\w*])\*(?=[^\s*])([^*<>]+?)(?<=[^\s*])\*(?![\w*])|(?<!\w)_(?=\S)([^_<>]+?)(?<=\S)_(?!\w)",
+        lambda m: f"<i>{m[1] or m[2]}</i>",
+        chu,
+    )
     while "\x00" in chu:
         chu = re.sub(r"\x00(\d+)\x00", lambda m: giu[int(m[1])], chu)
     return chu
@@ -55,7 +60,10 @@ def _bang(dong: list[str]) -> str:
     if len(dau) <= 2:
         ra = [f"<i>{': '.join(_dong(o) for o in dau if o)}</i>"] if any(dau) else []
         return "\n".join(ra + [f"• {_dong(h[0])}" + (f": <b>{_dong(h[1])}</b>" if len(h) > 1 and h[1] else "") for h in hang])
-    return "\n\n".join(f"<b>{_dong(h[0]) or '•'}</b>\n" + "\n".join(f"{_dong(t)}: {_dong(o)}" if t else _dong(o) for t, o in zip(dau[1:], h[1:]) if o) for h in hang)
+    return "\n\n".join(
+        f"<b>{_dong(h[0]) or '•'}</b>\n" + "\n".join(f"{_dong(t)}: {_dong(o)}" if t else _dong(o) for t, o in zip(dau[1:], h[1:]) if o)
+        for h in hang
+    )
 
 
 def _khoi_rieng(loai: str, chu: str) -> str:
@@ -68,9 +76,29 @@ def _khoi_rieng(loai: str, chu: str) -> str:
             return "<i>Có thể nhắn tiếp:</i>\n" + "\n".join(f"• {escape(str(x['cau']), quote=False)}" for x in d[:3])
         dau = f"<b>{escape(str(d.get('tieu_de') or ''), quote=False)}</b>\n" if d.get("tieu_de") else ""
         if loai == "bieu-mau":
-            return dau + "\n".join(f"• {escape(str(o['ten']), quote=False)}" + (f" ({escape(', '.join(map(str, o['chon'])), quote=False)})" if o.get("chon") else "") for o in d["o"]) + "\n<i>Nhắn lại các mục trên trong một tin.</i>"
+            return (
+                dau
+                + "\n".join(
+                    f"• {escape(str(o['ten']), quote=False)}"
+                    + (f" ({escape(', '.join(map(str, o['chon'])), quote=False)})" if o.get("chon") else "")
+                    for o in d["o"]
+                )
+                + "\n<i>Nhắn lại các mục trên trong một tin.</i>"
+            )
         dv = str(d.get("don_vi") or "")
-        return dau + "\n".join(f"• {escape(str(n), quote=False)}: " + ", ".join(escape((f"{c.get('ten')} " if len(d["chuoi"]) > 1 else "") + (f"{c['so'][i]:,}".replace(",", ".") if isinstance(c["so"][i], int) else str(c["so"][i])) + (f" {dv}" if dv else ""), quote=False) for c in d["chuoi"]) for i, n in enumerate(d["nhan"]))
+        return dau + "\n".join(
+            f"• {escape(str(n), quote=False)}: "
+            + ", ".join(
+                escape(
+                    (f"{c.get('ten')} " if len(d["chuoi"]) > 1 else "")
+                    + (f"{c['so'][i]:,}".replace(",", ".") if isinstance(c["so"][i], int) else str(c["so"][i]))
+                    + (f" {dv}" if dv else ""),
+                    quote=False,
+                )
+                for c in d["chuoi"]
+            )
+            for i, n in enumerate(d["nhan"])
+        )
     except (ValueError, KeyError, IndexError, TypeError, AttributeError):
         return ""
 
@@ -81,7 +109,7 @@ def html(chu: str) -> str:
     while i < len(d):
         if m := _RAO.match(d[i]):
             j = next((k for k in range(i + 1, len(d)) if re.fullmatch(rf" {{0,3}}{m[1][0]}{{{len(m[1])},}}\s*", d[k])), len(d))
-            ra.append(_khoi_rieng(m[2], chr(10).join(d[i + 1:j])) or f"<pre>{escape(chr(10).join(d[i + 1:j]), quote=False)}</pre>")
+            ra.append(_khoi_rieng(m[2], chr(10).join(d[i + 1 : j])) or f"<pre>{escape(chr(10).join(d[i + 1 : j]), quote=False)}</pre>")
             i = j + 1
         elif not d[i].strip() or _KE.match(d[i]):
             i += 1
@@ -98,8 +126,15 @@ def html(chu: str) -> str:
             i = j
         else:
             khoi = []
-            while i < len(d) and d[i].strip() and not _RAO.match(d[i]) and not _DE.match(d[i]) and not _KE.match(d[i]) and not d[i].lstrip().startswith(">") and not (
-                    "|" in d[i] and i + 1 < len(d) and _NGAN.match(d[i + 1])):
+            while (
+                i < len(d)
+                and d[i].strip()
+                and not _RAO.match(d[i])
+                and not _DE.match(d[i])
+                and not _KE.match(d[i])
+                and not d[i].lstrip().startswith(">")
+                and not ("|" in d[i] and i + 1 < len(d) and _NGAN.match(d[i + 1]))
+            ):
                 m = _MUC.match(d[i])
                 khoi.append(f"{'   ' * (len(m[1]) // 2)}{m[2] if m[2][0].isdigit() else '•'} {_tich(m[3])}" if m else d[i].strip())
                 i += 1
@@ -162,28 +197,58 @@ def lien_ket_tep(chu: str) -> list[str]:
     return list(dict.fromkeys(re.sub(r"^file:/+", "", d) for d in dich if not re.match(r"(?!file:)[a-z][a-z0-9+.-]+:", d, re.I)))
 
 
-_TEN_O = {"thay_doi": "Thay đổi", "url": "Địa chỉ", "urls": "Các địa chỉ", "command": "Lệnh", "description": "Mô tả", "file_path": "Tệp", "noi_dung": "Nội dung", "to": "Gửi cho", "subject": "Tiêu đề", "body": "Nội dung", "content": "Nội dung",
-          "message": "Nội dung", "text": "Nội dung", "cc": "Đồng gửi", "attachments": "Tệp kèm", "attachment": "Tệp kèm", "files": "Tệp kèm"}
+_TEN_O = {
+    "thay_doi": "Thay đổi",
+    "url": "Địa chỉ",
+    "urls": "Các địa chỉ",
+    "command": "Lệnh",
+    "description": "Mô tả",
+    "file_path": "Tệp",
+    "noi_dung": "Nội dung",
+    "to": "Gửi cho",
+    "subject": "Tiêu đề",
+    "body": "Nội dung",
+    "content": "Nội dung",
+    "message": "Nội dung",
+    "text": "Nội dung",
+    "cc": "Đồng gửi",
+    "attachments": "Tệp kèm",
+    "attachment": "Tệp kèm",
+    "files": "Tệp kèm",
+}
 
 
 def _gia_o(k: str, v) -> str:
     if isinstance(v, list) and v and all(isinstance(x, str) for x in v):
-        return "\n".join(v) if k == "urls" else ", ".join(x.replace("\\", "/").rsplit("/", 1)[-1] if _TEN_O.get(k) == "Tệp kèm" else x for x in v)
+        return (
+            "\n".join(v)
+            if k == "urls"
+            else ", ".join(x.replace("\\", "/").rsplit("/", 1)[-1] if _TEN_O.get(k) == "Tệp kèm" else x for x in v)
+        )
     return v if isinstance(v, str) else json.dumps(v, ensure_ascii=False, indent=2)
 
 
 def the(nhan: str, tham_so: dict, can_cu: str = "") -> list[str]:
     """Thẻ hỏi: đủ mọi chữ sẽ gửi, dài quá thì thành nhiều tin, nút nằm ở tin cuối. `can_cu`: điều lớp canh nói, dòng nào đáng lo thì đứng trên thư, như thẻ trên trang."""
     lo = [d.removeprefix("LƯU Ý: ") for d in can_cu.split("\n") if re.match(r"LƯU Ý|.*KHÔNG THẤY", d)]
-    o = [f"<b>{escape(_TEN_O.get(k, k.replace('_', ' ')), quote=False)}:</b>\n{escape(_gia_o(k, v), quote=False)}" for k, v in tham_so.items() if v not in ("", None, [])]
+    o = [
+        f"<b>{escape(_TEN_O.get(k, k.replace('_', ' ')), quote=False)}:</b>\n{escape(_gia_o(k, v), quote=False)}"
+        for k, v in tham_so.items()
+        if v not in ("", None, [])
+    ]
     biet = ["<b>Nên biết trước khi bấm:</b>\n" + "\n".join("• " + escape(d[:1].upper() + d[1:], quote=False) for d in lo)] if lo else []
     return cat("\n\n".join([f"<b>Zero hỏi trước khi làm</b>\n{escape(nhan, quote=False)}", *biet, *o]))
 
 
 def da_bam(trang_thai: str, ten: str, luc: str | None) -> str:
     gio = f" lúc {luc[11:16]}" if luc else ""
-    return "\n\n<b>" + {"dong_y": f"✅ {escape(ten)} đã đồng ý{gio}.", "khong": f"✖️ {escape(ten)} đã bấm Không{gio}. Việc này không làm."}.get(
-        trang_thai, "Đã hết hạn, việc này chưa làm. Cần thì nhắn Zero làm lại.") + "</b>"
+    return (
+        "\n\n<b>"
+        + {"dong_y": f"✅ {escape(ten)} đã đồng ý{gio}.", "khong": f"✖️ {escape(ten)} đã bấm Không{gio}. Việc này không làm."}.get(
+            trang_thai, "Đã hết hạn, việc này chưa làm. Cần thì nhắn Zero làm lại."
+        )
+        + "</b>"
+    )
 
 
 _DAU = {"dang": "▸", "xong": "✓", "loi": "✗", "tu_choi": "✗"}

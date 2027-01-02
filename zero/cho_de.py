@@ -2,6 +2,7 @@
 
 Nguồn duy nhất nói tài liệu nằm ở đâu là `du-phong/<nhà>/noi.json`; junction dựng lại từ đó bất cứ lúc nào. Không có tệp ấy là trợ lý còn ở bố trí cũ: `cong-viec` là thư mục thật. Tệp không vào bản sao lưu, vì sang máy khác hay lùi về hôm trước thì chỗ để là của máy đang chạy.
 Trong thư mục người dùng thấy có dấu `.zero` mang tên nhà. Đúng dấu mới là thư mục của trợ lý đó: ổ đĩa khác cắm vào trúng tên ổ cũ, hay thư mục trống tạo lại, thì không."""
+
 import hashlib
 import json
 import os
@@ -21,7 +22,11 @@ from .loi import Loi
 
 DAU, DOC_TRUOC = ".zero", "Đọc tôi trước.txt"
 RAC = "_thung-rac"  # trong thư mục Zero: tài liệu của trợ lý đã xoá hay đã cất nằm ở đây, để thư mục Zero chỉ còn trợ lý đang dùng
-AN = (DAU, ".claude", "_skill")  # thư mục, tệp của máy mà Explorer không bày ra. CLAUDE.md thì để hiện: Windows không cho ghi đè một tệp ẩn, mà bộ cài và lớp canh đều ghi nó
+AN = (
+    DAU,
+    ".claude",
+    "_skill",
+)  # thư mục, tệp của máy mà Explorer không bày ra. CLAUDE.md thì để hiện: Windows không cho ghi đè một tệp ẩn, mà bộ cài và lớp canh đều ghi nó
 CHUA_LAI = 500 * 2**20  # ổ nhận phải còn trống chừng này sau khi dời
 TIM_LAI = 5  # giây: thư mục đang mất thì chừng này mới đi tìm một lần
 KHUC = 2**20
@@ -136,7 +141,9 @@ def theo(nha: Path, goc: Path) -> list[str]:
     while nha.name in _dang_doi and time.monotonic() < han:  # đổi tên thì chưa tới một giây
         time.sleep(0.05)
     if nha.name in _dang_doi:
-        raise Loi("Zero đang chuyển thư mục tài liệu của trợ lý này.", "Đợi xong rồi làm tiếp. Xem tới đâu ở Cài đặt, mục Tài liệu của Zero.", 409)
+        raise Loi(
+            "Zero đang chuyển thư mục tài liệu của trợ lý này.", "Đợi xong rồi làm tiếp. Xem tới đâu ở Cài đặt, mục Tài liệu của Zero.", 409
+        )
     d, noi = _doc(nha), nha / "cong-viec"
     if con_do(nha) and (_so(nha).is_file() if d else os.path.lexists(noi)):
         return []
@@ -158,21 +165,33 @@ def theo(nha: Path, goc: Path) -> list[str]:
             raise loi
         cac = _co_dau(nha.name, _noi_tim(cho, goc))
         moi = next((p for p in cac if d.get("dau") and _so_hieu(p) == d["dau"]), None)
-        if not moi and len(gan := [p for p in cac if _con_la(p, nha, d)]) == 1:  # chép sang ổ khác rồi xoá bản cũ. Bản để dành từ hôm trước thì không nhận
+        if (
+            not moi and len(gan := [p for p in cac if _con_la(p, nha, d)]) == 1
+        ):  # chép sang ổ khác rồi xoá bản cũ. Bản để dành từ hôm trước thì không nhận
             moi = gan[0]
         if moi:
             _nhan(nha, moi, d)
             may_giu = may.dam_may(moi)
-            return [f"Thư mục {cho.name} nay ở {moi}, Zero đã theo sang đó" + (f". Chỗ này đang tự tải lên {may_giu}" if may_giu and not may.dam_may(cho) else "")]
+            return [
+                f"Thư mục {cho.name} nay ở {moi}, Zero đã theo sang đó"
+                + (f". Chỗ này đang tự tải lên {may_giu}" if may_giu and not may.dam_may(cho) else "")
+            ]
         _vua_tim[nha.name] = time.monotonic(), (loi := _loi_mat(cho))
         raise loi
 
 
 def _loi_mat(cho: Path) -> MatCho:
     if not cho.parent.is_dir():
-        return MatCho(f"Chưa tới được {cho}, nơi để tài liệu của trợ lý này. Zero chưa làm gì để khỏi làm trên thư mục trống.",
-                      f"Cắm lại {'ổ ' + cho.drive if cho.drive and not Path(cho.anchor).exists() else 'ổ đĩa'} rồi thử lại. Đã dời đi thì vào Cài đặt, mục Tài liệu của Zero, bấm Chỉ lại.", 409)
-    return MatCho(f"Không thấy thư mục {cho.name} ở {cho.parent}. Zero chưa làm gì để khỏi làm trên thư mục trống.", "Vào Cài đặt, mục Tài liệu của Zero: đã dời đi thì bấm Chỉ lại, đã xoá thì bấm Lấy lại.", 409)
+        return MatCho(
+            f"Chưa tới được {cho}, nơi để tài liệu của trợ lý này. Zero chưa làm gì để khỏi làm trên thư mục trống.",
+            f"Cắm lại {'ổ ' + cho.drive if cho.drive and not Path(cho.anchor).exists() else 'ổ đĩa'} rồi thử lại. Đã dời đi thì vào Cài đặt, mục Tài liệu của Zero, bấm Chỉ lại.",
+            409,
+        )
+    return MatCho(
+        f"Không thấy thư mục {cho.name} ở {cho.parent}. Zero chưa làm gì để khỏi làm trên thư mục trống.",
+        "Vào Cài đặt, mục Tài liệu của Zero: đã dời đi thì bấm Chỉ lại, đã xoá thì bấm Lấy lại.",
+        409,
+    )
 
 
 def _nhan(nha: Path, cho: Path, d: dict | None = None) -> None:
@@ -194,12 +213,15 @@ def _quen_cho_cu(nha: Path) -> None:
 def _con_la(p: Path, nha: Path, d: dict) -> bool:
     """Thư mục này đúng là tài liệu của nhà đó, dù dấu `.zero` đã mất: cùng số hiệu trên ổ, hay đủ mọi tệp của lần chụp cuối."""
     from . import giu_nha
+
     if not (p / "CLAUDE.md").is_file():
         return False
     if d.get("dau") and _so_hieu(p) == d["dau"]:
         return True
     with suppress(OSError, subprocess.SubprocessError):
-        return giu_nha._la_ban_moi_nhat(p, next((g for g in (nha / "canh-giu" / "kho.git", giu_nha.cho_giu(nha) / "kho.git") if g.is_dir()), nha))
+        return giu_nha._la_ban_moi_nhat(
+            p, next((g for g in (nha / "canh-giu" / "kho.git", giu_nha.cho_giu(nha) / "kho.git") if g.is_dir()), nha)
+        )
     return False
 
 
@@ -218,7 +240,13 @@ def _noi_tim(cho: Path, goc: Path) -> list[Path]:
     ra = [cho.parent, goc, *_con(cho.parent.parent)]
     if chinh():
         o = [Path(x) for x in os.listdrives()] if may.WIN else []
-        ra += [may.tai_lieu(), *_con(may.tai_lieu()), *(Path.home() / x for x in ("", "Desktop", "Downloads", "OneDrive")), *o, *(q for x in o for q in _con(x))]
+        ra += [
+            may.tai_lieu(),
+            *_con(may.tai_lieu()),
+            *(Path.home() / x for x in ("", "Desktop", "Downloads", "OneDrive")),
+            *o,
+            *(q for x in o for q in _con(x)),
+        ]
     return ra
 
 
@@ -362,9 +390,17 @@ def _chep(tu: Path, den: Path, tien: Callable[[int], None]) -> tuple[dict[str, t
                 dau[t] = _bam(Path(e.path), tien, den / t)
                 shutil.copystat(e.path, den / t)
             except PermissionError:
-                raise Loi(f"{Path(t).name} đang mở ở chương trình khác nên chưa dời được.", "Đóng tệp đó rồi bấm lại. Tài liệu vẫn ở nguyên chỗ cũ.", 409) from None
+                raise Loi(
+                    f"{Path(t).name} đang mở ở chương trình khác nên chưa dời được.",
+                    "Đóng tệp đó rồi bấm lại. Tài liệu vẫn ở nguyên chỗ cũ.",
+                    409,
+                ) from None
     ke = _ke_tep(tu)
-    if sai := [t for t in {*dau, *_ke_tep(den), *ke} if t not in dau or t not in ke or not (den / t).is_file() or os.stat(den / t).st_size != ke[t][0]] or [t for t, d in dau.items() if _bam(den / t, tien) != d]:
+    if sai := [
+        t
+        for t in {*dau, *_ke_tep(den), *ke}
+        if t not in dau or t not in ke or not (den / t).is_file() or os.stat(den / t).st_size != ke[t][0]
+    ] or [t for t, d in dau.items() if _bam(den / t, tien) != d]:
         raise Loi(f"Chép xong mà {Path(sai[0]).name} không khớp bản gốc.", "Bấm lại lần nữa. Tài liệu vẫn ở nguyên chỗ cũ.", 409)
     return ke, noi
 
@@ -386,13 +422,25 @@ def doi(nha: Path, goc: Path, ten: str, nguoi: str, bao: Callable[[int, int], No
             return {"cho": str(cu), "so_tep": 0, "noi": 0}
         so_tep, tong = co(nguon)
         if cho_trong(goc) < tong + CHUA_LAI:
-            raise Loi(f"Ổ {goc.drive or goc} không đủ chỗ: cần {gb(tong + CHUA_LAI)}, còn {gb(cho_trong(goc))}.", "Dọn bớt ổ đó hoặc chọn ổ khác. Tài liệu vẫn ở nguyên chỗ cũ.", 507)
+            raise Loi(
+                f"Ổ {goc.drive or goc} không đủ chỗ: cần {gb(tong + CHUA_LAI)}, còn {gb(cho_trong(goc))}.",
+                "Dọn bớt ổ đó hoặc chọn ổ khác. Tài liệu vẫn ở nguyên chỗ cũ.",
+                507,
+            )
         if d.get("cu"):
             don_cu(nha)
         dich, tam = ten_trong(goc, ten, nguoi), goc / f".dang-doi-{nha.name}"
         cat = cu.with_name(f"{cu.name} (bản cũ)") if cu else _so(nha).with_name("cong-viec-cu")
-        if may.WIN and (sau := max(_ke_tep(nguon), key=len, default="")) and max(len(str(dich)), len(str(tam))) + 1 + len(sau) > may.TRAN_DUONG:
-            raise Loi(f"Để ở đây thì có tệp dài quá {may.TRAN_DUONG} chữ, Windows không mở được: {Path(sau).name}.", "Chọn chỗ ngắn hơn, như D:\\. Tài liệu vẫn ở nguyên chỗ cũ.", 409)
+        if (
+            may.WIN
+            and (sau := max(_ke_tep(nguon), key=len, default=""))
+            and max(len(str(dich)), len(str(tam))) + 1 + len(sau) > may.TRAN_DUONG
+        ):
+            raise Loi(
+                f"Để ở đây thì có tệp dài quá {may.TRAN_DUONG} chữ, Windows không mở được: {Path(sau).name}.",
+                "Chọn chỗ ngắn hơn, như D:\\. Tài liệu vẫn ở nguyên chỗ cũ.",
+                409,
+            )
         goc.mkdir(parents=True, exist_ok=True)
         if os.path.lexists(cat):
             raise Loi(f"Còn thư mục {cat} của lần dời trước.", "Xem trong đó còn gì cần thì chép ra, xoá đi, rồi bấm lại.", 409)
@@ -402,6 +450,7 @@ def doi(nha: Path, goc: Path, ten: str, nguoi: str, bao: Callable[[int, int], No
             nonlocal xong
             xong += n
             bao(xong, tong * 2)
+
         _dang_doi.add(nha.name)
         try:
             _ghi(nha, {**d, "sang": {"dich": str(dich), "tam": str(tam), "cat": str(cat), "nguon": str(nguon)}})
@@ -423,7 +472,11 @@ def doi(nha: Path, goc: Path, ten: str, nguoi: str, bao: Callable[[int, int], No
         except BaseException as e:
             _bo_do(nha)
             if isinstance(e, PermissionError):
-                raise Loi("Có tệp trong thư mục trợ lý đang mở nên chưa dời được.", "Đóng Word, Excel và cửa sổ đang mở thư mục đó rồi bấm lại. Tài liệu vẫn ở nguyên chỗ cũ.", 409) from None
+                raise Loi(
+                    "Có tệp trong thư mục trợ lý đang mở nên chưa dời được.",
+                    "Đóng Word, Excel và cửa sổ đang mở thư mục đó rồi bấm lại. Tài liệu vẫn ở nguyên chỗ cũ.",
+                    409,
+                ) from None
             if isinstance(e, OSError):
                 nhat_ky.log.exception("Chưa dời được tài liệu")
                 raise Loi(f"Chưa dời được: {e.strerror or e}.", "Tài liệu vẫn ở nguyên chỗ cũ. Thử lại, hoặc chọn chỗ khác.", 409) from e
@@ -472,6 +525,7 @@ def xoa_cay(p: Path) -> None:
         with suppress(OSError):
             os.chmod(duong, 0o600)
             ham(duong)
+
     shutil.rmtree(p, onexc=go)
 
 
@@ -482,7 +536,9 @@ def don_cu(nha: Path) -> str:
         return ""
     cat = Path(d["cu"])
     if cat.is_dir():
-        if any(max(m.st_mtime, getattr(m, "st_birthtime", 0)) > d["luc"] for t, e, loai in _di(cat) if loai == "tep" and (m := os.stat(e.path))):
+        if any(
+            max(m.st_mtime, getattr(m, "st_birthtime", 0)) > d["luc"] for t, e, loai in _di(cat) if loai == "tep" and (m := os.stat(e.path))
+        ):
             return f"Trong {cat} có tệp được thêm hay sửa sau khi Zero đã dời đi. Chép tệp đó sang {d['cho']}, rồi xoá thư mục cũ."
         xoa_cay(cat)
     if not cat.exists():
@@ -495,7 +551,11 @@ def chi_lai(nha: Path, p: Path) -> None:
     """Người dùng chỉ thư mục đã dời đi đâu. Thư mục của trợ lý khác, hay chẳng phải của Zero, thì không nhận."""
     d = _doc(nha)
     if (ma := ma_o(p)) != nha.name and (ma or not _con_la(p, nha, d)):
-        raise Loi(f"{p} {'là thư mục của một trợ lý khác' if ma else 'không phải thư mục của trợ lý này'}.", "Chọn đúng thư mục có tệp Đọc tôi trước và các tài liệu cũ bên trong.", 409)
+        raise Loi(
+            f"{p} {'là thư mục của một trợ lý khác' if ma else 'không phải thư mục của trợ lý này'}.",
+            "Chọn đúng thư mục có tệp Đọc tôi trước và các tài liệu cũ bên trong.",
+            409,
+        )
     with _khoa[nha.name]:
         _nhan(nha, p, d)
 
@@ -510,4 +570,3 @@ def dung_lai(nha: Path, goc: Path, ten: str, nguoi: str) -> None:
         cho.mkdir()
         _danh_dau(cho, nha.name)
         _nhan(nha, cho, {})
-

@@ -2,6 +2,7 @@
 
 Mức do người dùng chọn, ở chính ứng dụng đó, ngay trên thẻ, dưới câu trả lời, hay bằng lời. Zero chỉ thêm tên để chọn, không bao giờ tự đặt hay tự nới.
 Mức là của riêng từng tài khoản."""
+
 import json
 import re
 
@@ -15,15 +16,20 @@ from ..loi import Loi
 from ..nguoi import la_quan_ly
 
 # ung: mã ứng dụng trong ket_noi, hay "khach/<mã kênh>". lan: số lần liền bấm gửi mà không sửa chữ nào
-BANG = ["""CREATE TABLE nq_nguoi(nguoi TEXT NOT NULL, ung TEXT NOT NULL, khoa TEXT NOT NULL, ten TEXT NOT NULL DEFAULT '', hien TEXT NOT NULL, muc TEXT NOT NULL DEFAULT '', lan INTEGER NOT NULL DEFAULT 0,
-    da_moi INTEGER NOT NULL DEFAULT 0, luc TEXT NOT NULL, PRIMARY KEY(nguoi, ung, khoa))""", "UPDATE nq_nguoi SET muc='' WHERE ung LIKE 'khach/%' AND muc='toan_quyen'"]
+BANG = [
+    """CREATE TABLE nq_nguoi(nguoi TEXT NOT NULL, ung TEXT NOT NULL, khoa TEXT NOT NULL, ten TEXT NOT NULL DEFAULT '', hien TEXT NOT NULL, muc TEXT NOT NULL DEFAULT '', lan INTEGER NOT NULL DEFAULT 0,
+    da_moi INTEGER NOT NULL DEFAULT 0, luc TEXT NOT NULL, PRIMARY KEY(nguoi, ung, khoa))""",
+    "UPDATE nq_nguoi SET muc='' WHERE ung LIKE 'khach/%' AND muc='toan_quyen'",
+]
 router = APIRouter(prefix="/api/nguoi-quen")
 
 
 # ---------- cho cổng ----------
 def muc_cua(bo_nao: str, nguoi: str, ung: str):
     """Hàm tra mức của một người trong ứng dụng này, None là chưa chọn."""
-    return {d["khoa"]: d["muc"] for d in kho.doc(bo_nao, "SELECT khoa, muc FROM nq_nguoi WHERE nguoi=? AND ung=? AND muc<>''", nguoi, ung)}.get
+    return {
+        d["khoa"]: d["muc"] for d in kho.doc(bo_nao, "SELECT khoa, muc FROM nq_nguoi WHERE nguoi=? AND ung=? AND muc<>''", nguoi, ung)
+    }.get
 
 
 def ung_khach(kenh: str) -> str:
@@ -40,7 +46,15 @@ def da_gui(bo_nao: str, nguoi: str, ung: str, nhan: dict[str, str], da_sua: bool
     for k, hien in nhan.items():
         if hien != "?":
             _co(bo_nao, nguoi, ung, k, hien, (ten or {}).get(k, ""))
-            kho.ghi(bo_nao, "UPDATE nq_nguoi SET lan=CASE WHEN ? THEN 0 ELSE lan+1 END, luc=? WHERE nguoi=? AND ung=? AND khoa=?", int(da_sua), kho.bay_gio(), nguoi, ung, k)
+            kho.ghi(
+                bo_nao,
+                "UPDATE nq_nguoi SET lan=CASE WHEN ? THEN 0 ELSE lan+1 END, luc=? WHERE nguoi=? AND ung=? AND khoa=?",
+                int(da_sua),
+                kho.bay_gio(),
+                nguoi,
+                ung,
+                k,
+            )
 
 
 def nhac(bo_nao: str, nguoi: str, ung: str, nhan: dict[str, str], ten: dict[str, str]) -> str:
@@ -75,6 +89,7 @@ def ten_tu_ket_qua(cac: list[str], nhan: dict[str, str]) -> dict[str, str]:
         elif isinstance(x, list):
             for v in x:
                 di(v)
+
     for c in reversed(cac):
         for hien, k in can.items():
             if "@" in hien and (m := re.search(rf"([^\s<>\"',;:\\][^<>\"',;:\n\\]{{1,60}}?)\\?\"?\s*<{re.escape(hien)}>", c, re.I)):
@@ -91,7 +106,7 @@ _XUNG = {"anh", "chi", "em", "co", "chu", "bac", "ong", "ba", "ms", "mr", "mrs"}
 
 
 def _ten_tron(ten: str) -> str:
-    """"Chị Hạnh" với "Hạnh" là một cách gọi."""
+    """ "Chị Hạnh" với "Hạnh" là một cách gọi."""
     tu = phep.khong_dau(ten).split()
     return " ".join(tu[1:] if len(tu) > 1 and tu[0] in _XUNG else tu)
 
@@ -100,13 +115,22 @@ def _co(bo_nao: str, nguoi: str, ung: str, khoa: str, hien: str, ten: str = "") 
     """Có tên trong danh sách của ứng dụng. Tên chỉ điền khi đang trống: người dùng đã đặt thì giữ."""
     if m := re.match(r"\s*\"?([^<\"]{2,60}?)\"?\s*<", hien):
         ten = ten or m[1].strip()
-    kho.ghi(bo_nao, "INSERT INTO nq_nguoi(nguoi, ung, khoa, ten, hien, luc) VALUES(?,?,?,?,?,?) ON CONFLICT DO UPDATE SET ten=CASE WHEN ten='' THEN excluded.ten ELSE ten END",
-            nguoi, ung, khoa, ten[:80], (phep.DIA_CHI.search(hien) or [hien])[0][:200], kho.bay_gio())
+    kho.ghi(
+        bo_nao,
+        "INSERT INTO nq_nguoi(nguoi, ung, khoa, ten, hien, luc) VALUES(?,?,?,?,?,?) ON CONFLICT DO UPDATE SET ten=CASE WHEN ten='' THEN excluded.ten ELSE ten END",
+        nguoi,
+        ung,
+        khoa,
+        ten[:80],
+        (phep.DIA_CHI.search(hien) or [hien])[0][:200],
+        kho.bay_gio(),
+    )
 
 
 def ten_ung(bo_nao: str, ung: str) -> str:
     if ung.startswith("khach/"):
         from .khach import cac_kenh
+
         k = kho.mot(bo_nao, "SELECT loai FROM kh_kenh WHERE ma=?", ung.removeprefix("khach/"))
         return cac_kenh()[k["loai"]].ten if k and k["loai"] in cac_kenh() else "hộp thư khách"
     h = kho.mot(bo_nao, "SELECT ten FROM ket_noi WHERE ma=?", ung)
@@ -114,12 +138,25 @@ def ten_ung(bo_nao: str, ung: str) -> str:
 
 
 def _ra(bo_nao: str, d: dict) -> dict:
-    return {"ung": d["ung"], "ten_ung": ten_ung(bo_nao, d["ung"]), "khoa": d["khoa"], "ten": d["ten"] or d["hien"], "hien": d["hien"] if d["ten"] else "", "muc": d["muc"], "lan": d["lan"]}
+    return {
+        "ung": d["ung"],
+        "ten_ung": ten_ung(bo_nao, d["ung"]),
+        "khoa": d["khoa"],
+        "ten": d["ten"] or d["hien"],
+        "hien": d["hien"] if d["ten"] else "",
+        "muc": d["muc"],
+        "lan": d["lan"],
+    }
 
 
 def danh_sach(bo_nao: str, nguoi: str, ung: str = "") -> list[dict]:
     """Ai đã được chọn mức đứng trước, rồi tới người hay gửi."""
-    return [_ra(bo_nao, d) for d in kho.doc(bo_nao, "SELECT * FROM nq_nguoi WHERE nguoi=? AND (?='' OR ung=?) ORDER BY muc='', lan DESC, luc DESC", nguoi, ung, ung)]
+    return [
+        _ra(bo_nao, d)
+        for d in kho.doc(
+            bo_nao, "SELECT * FROM nq_nguoi WHERE nguoi=? AND (?='' OR ung=?) ORDER BY muc='', lan DESC, luc DESC", nguoi, ung, ung
+        )
+    ]
 
 
 def mot(bo_nao: str, nguoi: str, ung: str, khoa: str, hien: str = "", ten: str = "") -> dict:
@@ -143,16 +180,38 @@ def dat(bo_nao: str, nguoi: dict, ung: str, khoa: str, moi: str, hien: str = "",
         _co(bo_nao, nguoi["ma"], ung, khoa, hien, ten)
     kho.ghi(bo_nao, "UPDATE nq_nguoi SET muc=? WHERE nguoi=? AND ung=? AND khoa=?", moi, nguoi["ma"], ung, khoa)
     ra = mot(bo_nao, nguoi["ma"], ung, khoa)
-    nhat_ky.ghi(bo_nao, f"Đổi mức gửi cho {ra['ten']}", f"{nguoi['ten']}: {ra['ten_ung']}, {chu_nha.TEN_MUC.get((cu or {}).get('muc'), 'chưa chọn')} thành {chu_nha.TEN_MUC.get(moi, 'chưa chọn')}")
+    nhat_ky.ghi(
+        bo_nao,
+        f"Đổi mức gửi cho {ra['ten']}",
+        f"{nguoi['ten']}: {ra['ten_ung']}, {chu_nha.TEN_MUC.get((cu or {}).get('muc'), 'chưa chọn')} thành {chu_nha.TEN_MUC.get(moi, 'chưa chọn')}",
+    )
     return ra
 
 
 # ---------- nói bằng lời ----------
-CONG_CU = [mt.Tool(name="muc_gui", description="Người dùng nói muốn Zero được gửi thẳng, phải hỏi, hay không được gửi cho một người (\"anh Tuấn thì cứ gửi luôn\", \"Zalo của chị Hạnh thì hỏi tôi trước\"). "
-                   "Mức nằm ở từng ứng dụng. Nới ra thì thẻ xác nhận tự hiện. Mức gửi chỉ nằm ở đây: đừng ghi thêm vào quy định. Bỏ trống muc để xem danh sách.", inputSchema={"type": "object", "properties": {
-                       "ten": {"type": "string", "description": "Tên hay địa chỉ, để tìm trong danh sách"}, "muc": {"type": "string", "enum": list(chu_nha.TEN_MUC)},
-                       "dia_chi": {"type": "string", "description": "Địa chỉ email, số điện thoại hay mã của người đó, lấy từ thư hay danh bạ vừa đọc. Có thì đặt được cho cả người chưa từng gửi"},
-                       "ung_dung": {"type": "string", "description": "Tên ứng dụng người dùng nói tới, như Gmail, Zalo. Trống là mọi ứng dụng đang có người đó"}}, "required": ["ten"]})]
+CONG_CU = [
+    mt.Tool(
+        name="muc_gui",
+        description='Người dùng nói muốn Zero được gửi thẳng, phải hỏi, hay không được gửi cho một người ("anh Tuấn thì cứ gửi luôn", "Zalo của chị Hạnh thì hỏi tôi trước"). '
+        "Mức nằm ở từng ứng dụng. Nới ra thì thẻ xác nhận tự hiện. Mức gửi chỉ nằm ở đây: đừng ghi thêm vào quy định. Bỏ trống muc để xem danh sách.",
+        inputSchema={
+            "type": "object",
+            "properties": {
+                "ten": {"type": "string", "description": "Tên hay địa chỉ, để tìm trong danh sách"},
+                "muc": {"type": "string", "enum": list(chu_nha.TEN_MUC)},
+                "dia_chi": {
+                    "type": "string",
+                    "description": "Địa chỉ email, số điện thoại hay mã của người đó, lấy từ thư hay danh bạ vừa đọc. Có thì đặt được cho cả người chưa từng gửi",
+                },
+                "ung_dung": {
+                    "type": "string",
+                    "description": "Tên ứng dụng người dùng nói tới, như Gmail, Zalo. Trống là mọi ứng dụng đang có người đó",
+                },
+            },
+            "required": ["ten"],
+        },
+    )
+]
 NHAN = {"muc_gui": ("Xem mức gửi", "ten")}
 
 
@@ -160,15 +219,31 @@ async def goi(l, ten: str, a: dict) -> str:
     tim, m, o = _ten_tron(str(a.get("ten") or "")).split(), a.get("muc"), phep.khong_dau(str(a.get("ung_dung") or ""))
     if m and m not in chu_nha.TEN_MUC:
         raise Loi("Chọn doc, de_xuat hoặc toan_quyen.")
-    khop = [d for d in danh_sach(l.bo_nao, l.nguoi["ma"]) if all(t in phep.khong_dau(f"{d['ten']} {d['hien']}") for t in tim) and o in phep.khong_dau(d["ten_ung"])]
+    khop = [
+        d
+        for d in danh_sach(l.bo_nao, l.nguoi["ma"])
+        if all(t in phep.khong_dau(f"{d['ten']} {d['hien']}") for t in tim) and o in phep.khong_dau(d["ten_ung"])
+    ]
     if not khop and (noi := str(a.get("dia_chi") or "").strip()):
         ung = [h for h in kho.doc(l.bo_nao, "SELECT * FROM ket_noi WHERE bat=1") if o in phep.khong_dau(h["ten"])]
         if len(ung) != 1:
             return f"Ở ứng dụng nào? Đang nối: {', '.join(h['ten'] for h in ung) or 'chưa có ứng dụng nào'}. Gọi lại với ung_dung."
-        khop = [mot(l.bo_nao, l.nguoi["ma"], ung[0]["ma"], phep.khoa_noi(noi, ket_noi.slug_cua(ung[0]["ten"])), noi, str(a.get("ten") or "")[:80])]
+        khop = [
+            mot(
+                l.bo_nao,
+                l.nguoi["ma"],
+                ung[0]["ma"],
+                phep.khoa_noi(noi, ket_noi.slug_cua(ung[0]["ten"])),
+                noi,
+                str(a.get("ten") or "")[:80],
+            )
+        ]
     if not khop:
         return "Chưa có ai khớp. Tìm địa chỉ của người đó trong thư hay danh bạ rồi gọi lại với dia_chi. Không tìm ra thì hỏi người dùng địa chỉ."
-    ke = lambda ds: "\n".join(f"- {d['ten']}{' ' + d['hien'] if d['hien'] else ''} ở {d['ten_ung']}: {chu_nha.TEN_MUC.get(d['muc'], 'chưa chọn, theo mức của ứng dụng')}" for d in ds)  # noqa: E731
+    ke = lambda ds: "\n".join(
+        f"- {d['ten']}{' ' + d['hien'] if d['hien'] else ''} ở {d['ten_ung']}: {chu_nha.TEN_MUC.get(d['muc'], 'chưa chọn, theo mức của ứng dụng')}"
+        for d in ds
+    )  # noqa: E731
     if not m:
         return ke(khop[:20])
     if len({_ten_tron(d["ten"]) for d in khop}) > 1:
@@ -178,12 +253,21 @@ async def goi(l, ten: str, a: dict) -> str:
         return f"Đang đúng mức đó rồi, không phải đổi.\n{ke(khop)}"
     if m == "toan_quyen" and any(d["ung"].startswith("khach/") for d in doi):
         return "Khách của tiệm thì không gửi luôn được: tin nào cũng có người đọc rồi bấm Gửi. Nói đúng như vậy."
-    if m == "toan_quyen" or any(d["muc"] == "doc" for d in doi):  # siết lại thì làm luôn: người dùng vừa nói, và nhầm thì cũng không gửi nhầm cho ai
+    if m == "toan_quyen" or any(
+        d["muc"] == "doc" for d in doi
+    ):  # siết lại thì làm luôn: người dùng vừa nói, và nhầm thì cũng không gửi nhầm cho ai
         noi = ", ".join(d["ten_ung"] + (f" (đang {chu_nha.TEN_MUC[d['muc']]})" if d["muc"] else "") for d in doi)
-        cho, ly = await luot.hien_the(l, f"Từ nay gửi cho {doi[0]['ten']}: {({'toan_quyen': 'gửi luôn, không hỏi', 'de_xuat': 'hỏi trước rồi mới gửi', 'doc': 'không gửi'})[m]}?", "mcp__zero__muc_gui", {"Người": " ".join(dict.fromkeys(x for x in (doi[0]["ten"], doi[0]["hien"]) if x)), "Ở": noi, "Mức mới": chu_nha.TEN_MUC[m]})
+        cho, ly = await luot.hien_the(
+            l,
+            f"Từ nay gửi cho {doi[0]['ten']}: {({'toan_quyen': 'gửi luôn, không hỏi', 'de_xuat': 'hỏi trước rồi mới gửi', 'doc': 'không gửi'})[m]}?",
+            "mcp__zero__muc_gui",
+            {"Người": " ".join(dict.fromkeys(x for x in (doi[0]["ten"], doi[0]["hien"]) if x)), "Ở": noi, "Mức mới": chu_nha.TEN_MUC[m]},
+        )
         if not cho:
             return ly
-    return "Đã đổi.\n" + ke([dat(l.bo_nao, l.nguoi, d["ung"], d["khoa"], m, d["hien"] or d["ten"], d["ten"] if d["hien"] else "") for d in doi])
+    return "Đã đổi.\n" + ke(
+        [dat(l.bo_nao, l.nguoi, d["ung"], d["khoa"], m, d["hien"] or d["ten"], d["ten"] if d["hien"] else "") for d in doi]
+    )
 
 
 # ---------- đường web ----------
@@ -193,5 +277,13 @@ def _ds(ung: str = "", n: dict = Depends(ai), b: str = Depends(bo)):
 
 
 @router.patch("")
-def _dat(ung: str = can(), khoa: str = can(), muc: str = can(), hien: str | None = tuy(), ten: str | None = tuy(), n: dict = Depends(ai), b: str = Depends(bo)):
+def _dat(
+    ung: str = can(),
+    khoa: str = can(),
+    muc: str = can(),
+    hien: str | None = tuy(),
+    ten: str | None = tuy(),
+    n: dict = Depends(ai),
+    b: str = Depends(bo),
+):
     return dat(b, n, ung, khoa, muc, hien or "", ten or "")

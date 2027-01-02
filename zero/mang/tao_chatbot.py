@@ -1,4 +1,5 @@
 """Tạo chatbot một mạch: chọn nơi trực, bot nói gì, thử, nối kênh, bật. Chỉ giữ chỗ đang làm dở và ghép ba thứ đã có: kênh (`khach.py`), tài liệu trong một việc của thư mục trợ lý (`viec_khach.py`), bot (`bot_khach.py`)."""
+
 import re
 from pathlib import Path
 
@@ -22,7 +23,13 @@ def _dang_tao(b: str) -> dict:
     x = t.get("bot") and kho.mot(b, "SELECT ma, ten FROM bk_bot WHERE ma=? AND xoa=0", t["bot"])
     t = {**t, "kenh": k["ma"] if k else "", "bot": x["ma"] if x else ""}
     buoc = 1 if not (t.get("loai") or k) else 2 if not x else 3 if not t.get("thu") else 4 if not k else 5
-    return {**t, "buoc": buoc, "ten_kenh": k["ten"] if k else "", "co_san": bool(x) and t.get("lap") != x["ma"], "dang_do": bool(t.get("loai") or k or x)}
+    return {
+        **t,
+        "buoc": buoc,
+        "ten_kenh": k["ten"] if k else "",
+        "co_san": bool(x) and t.get("lap") != x["ma"],
+        "dang_do": bool(t.get("loai") or k or x),
+    }
 
 
 @router.get("")
@@ -72,7 +79,11 @@ def _ten_tep(goc: Path, cho: str, shop: str) -> str:
 
 def _viet_tep(p: Path, shop: str, dien: dict[str, str]) -> None:
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(f"---\nghi chú: Bot đọc tệp này để trả lời khách. Đừng ghi chuyện trong nhà ở đây.\n---\n# {shop}\n" + "".join(f"\n## {ten}\n{_gach(dien[k])}\n" for k, ten in O_TIEM if dien[k]), "utf-8")
+    p.write_text(
+        f"---\nghi chú: Bot đọc tệp này để trả lời khách. Đừng ghi chuyện trong nhà ở đây.\n---\n# {shop}\n"
+        + "".join(f"\n## {ten}\n{_gach(dien[k])}\n" for k, ten in O_TIEM if dien[k]),
+        "utf-8",
+    )
 
 
 @router.post("/tep", dependencies=[Depends(quan)])
@@ -92,12 +103,14 @@ def _tao_mot_mach(t: dict = Body(), b: str = Depends(bo)):
     """Bước 2: từ mấy ô về tiệm thành một tệp thông tin và một bot đọc tệp đó. Quay lại sửa thì ghi đè đúng tệp và bot đó. Tệp chỉ có chữ người vừa viết cho khách đọc."""
     khach.chi_tro_ly_khach(b)
     dang, shop = khach.dat(b, "tao_bot") or {}, str(t.get("shop") or "").strip()[:80]
-    dien = {k: str(t.get(k) or "").strip()[:6000 if k == "ban" else 1000] for k, _ in O_TIEM}
+    dien = {k: str(t.get(k) or "").strip()[: 6000 if k == "ban" else 1000] for k, _ in O_TIEM}
     if not shop:
         raise Loi("Chưa ghi tên tiệm.", "Bot viết câu trả lời theo giọng của tiệm này.")
     if not any(dien.values()) and t.get("viec") in (None, "", "moi") and not t.get("co_tep"):
         raise Loi("Bot chưa có gì để nói.", "Viết ít nhất vài món kèm giá, hoặc thêm tệp bảng giá.")
-    x = dang.get("lap") and dang["lap"] == dang.get("bot") and kho.mot(b, "SELECT * FROM bk_bot WHERE ma=? AND xoa=0", dang["bot"])  # chỉ ghi đè bot do chính mạch này lập
+    x = (
+        dang.get("lap") and dang["lap"] == dang.get("bot") and kho.mot(b, "SELECT * FROM bk_bot WHERE ma=? AND xoa=0", dang["bot"])
+    )  # chỉ ghi đè bot do chính mạch này lập
     goc = kho.thu_muc_tep(b)
     viec = viec_khach.chon(b, str(t.get("viec") or "moi"))
     if any(dien.values()):
@@ -113,7 +126,9 @@ def _tao_mot_mach(t: dict = Body(), b: str = Depends(bo)):
         ma = kho.ma_moi()
         kho.them(b, "bk_bot", ma=ma, luc=kho.bay_gio(), **bot_khach._chuan(b, than, None))
         nhat_ky.ghi(b, "Thêm bot khách", than["ten"])
-    khach.ghi_dat(b, "tao_bot", dang | {"bot": ma, "lap": ma, "dien": {**dien, "shop": shop, "ten": than["ten"], "viec": viec}, "thu": False})
+    khach.ghi_dat(
+        b, "tao_bot", dang | {"bot": ma, "lap": ma, "dien": {**dien, "shop": shop, "ten": than["ten"], "viec": viec}, "thu": False}
+    )
     return _giao_kenh(b)
 
 
@@ -129,7 +144,10 @@ async def _xong_tao(b: str = Depends(bo)):
 
 
 def _ten_shop(b: str) -> str:
-    return (kho.mot(b, "SELECT dat ->> '$.shop' shop FROM bk_bot WHERE xoa=0 ORDER BY rowid LIMIT 1") or kho.mot("", "SELECT ten shop FROM bo_nao WHERE ma=?", b))["shop"]
+    return (
+        kho.mot(b, "SELECT dat ->> '$.shop' shop FROM bk_bot WHERE xoa=0 ORDER BY rowid LIMIT 1")
+        or kho.mot("", "SELECT ten shop FROM bo_nao WHERE ma=?", b)
+    )["shop"]
 
 
 def _chua_xep(b: str) -> list[str]:

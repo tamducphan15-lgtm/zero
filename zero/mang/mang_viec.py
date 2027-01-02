@@ -1,6 +1,7 @@
 """Các mảng việc trong thư mục trợ lý: mỗi thư mục trong `_du-an/` là một mảng, trong đó có quy định, chỗ lấy số (mục `## Nguồn`), nguồn riêng (`_du-lieu`), cách làm riêng (`_skill`), còn lại là thứ đã làm ra. Mảng nằm thẳng ở gốc là cách sắp trước 30/12/2026, vẫn nhận. Trang Tài liệu, trang Kỹ năng và mục Đã gửi đọc từ đây.
 
 Đọc thẳng thư mục và sổ của harness mỗi lần mở, không có bản nào trong sổ dữ liệu: người dùng sửa bằng Explorer thì lần mở sau trang đổi theo."""
+
 import asyncio
 import os
 import re
@@ -51,12 +52,32 @@ def _lay_so(goc: Path, duong: str) -> list[dict]:
     for i in thu_muc.tach_nguon(dong)[1]:
         tho = dong[i].strip().lstrip("-* ").replace("**", "")
         ds = re.findall(r"`([^`]*_du-lieu/[^`]*)`", tho)
-        cho = [next((x.relative_to(goc).as_posix() for c in [goc / duong, *(goc / duong).parents] if c.is_relative_to(goc) and (x := c / d).is_file()), "") for d in ds]
+        cho = [
+            next(
+                (
+                    x.relative_to(goc).as_posix()
+                    for c in [goc / duong, *(goc / duong).parents]
+                    if c.is_relative_to(goc) and (x := c / d).is_file()
+                ),
+                "",
+            )
+            for d in ds
+        ]
         for d in ds[1:]:
             tho = tho.replace(f"`{d}`", d.rsplit("/", 1)[-1])
         nhan, _, con = (tho.replace(f"`{ds[0]}`", "", 1) if ds else tho).replace("`", "").partition(":")
         nhan, con = nhan.strip(" ,"), " ".join(con.split()).strip(" ,")
-        ra.append({"nhan": nhan or con, "ten": ds[0].rsplit("/", 1)[-1] if ds else "", "duong": cho[0] if ds else "", "cac": [d for d in cho if d], "mat": "" in cho, "con": con if nhan else "", "khong": kho.bo_dau(nhan).startswith("khong dung")})
+        ra.append(
+            {
+                "nhan": nhan or con,
+                "ten": ds[0].rsplit("/", 1)[-1] if ds else "",
+                "duong": cho[0] if ds else "",
+                "cac": [d for d in cho if d],
+                "mat": "" in cho,
+                "con": con if nhan else "",
+                "khong": kho.bo_dau(nhan).startswith("khong dung"),
+            }
+        )
     return ra
 
 
@@ -72,13 +93,20 @@ def _xep(goc: Path, cho: Path) -> tuple[dict[str, dict[str, list]], list, list, 
         if "luu-tru" in phan[:-1]:
             cat[m.path[goc_:].replace(os.sep, "/").split("/luu-tru/")[0] + "/luu-tru"] += 1
             continue
-        if tep._AN.match(m.name) or (phan[0] in ("_skill", ".claude") or m.name[0] == "." or m.name == cho_de.DOC_TRUOC or m.name.lower().endswith(".md")) and kho.cua_nha(Path(m.path)) == "khoa":
+        if (
+            tep._AN.match(m.name)
+            or (phan[0] in ("_skill", ".claude") or m.name[0] == "." or m.name == cho_de.DOC_TRUOC or m.name.lower().endswith(".md"))
+            and kho.cua_nha(Path(m.path)) == "khoa"
+        ):
             continue
         s = m.stat()
         x = {"duong": m.path[goc_:].replace(os.sep, "/"), "co": s.st_size, "luc": s.st_mtime}
         mang = thu_muc.goc_viec("/".join(phan)) if cho == goc else phan[0] if len(phan) > 1 else ""
         mang = mang if mang and ten_mang.la_mang(mang.rsplit("/", 1)[-1]) else ""
-        loai = next((PHAN[t] for t in phan[mang.count("/") + 1 if mang else 0:-1] if t in PHAN), "da_lam" if x["duong"].startswith("_du-an/") else "khac")
+        loai = next(
+            (PHAN[t] for t in phan[mang.count("/") + 1 if mang else 0 : -1] if t in PHAN),
+            "da_lam" if x["duong"].startswith("_du-an/") else "khac",
+        )
         if kho.trong_chat(x["duong"]):
             trong_chat.append(x)
         elif cho == goc and (phan[0] == CHUA_XEP or loai == "khac" and not mang):
@@ -108,8 +136,18 @@ def _gom_thu_muc(chua: list[dict]) -> list[dict]:
 
 def _gon(goc: Path, duong: str, ten: str, d: dict[str, list]) -> dict:
     p = goc / duong
-    return {"duong": duong, "ten": ten, "khi_nao": _khi_cua(p, ten), "quy_dinh": _quy_dinh(p), "lay_so": sum(not x["khong"] for x in _lay_so(goc, duong)), "nguon": len(d.get("nguon", [])), "da_lam": len(d.get("da_lam", [])), "cach_lam": len(_moi_goi_mot(d.get("cach_lam", []))), "khac": len(d.get("khac", [])),
-            "luc": max((ds[0]["luc"] for ds in d.values() if ds), default=0)}
+    return {
+        "duong": duong,
+        "ten": ten,
+        "khi_nao": _khi_cua(p, ten),
+        "quy_dinh": _quy_dinh(p),
+        "lay_so": sum(not x["khong"] for x in _lay_so(goc, duong)),
+        "nguon": len(d.get("nguon", [])),
+        "da_lam": len(d.get("da_lam", [])),
+        "cach_lam": len(_moi_goi_mot(d.get("cach_lam", []))),
+        "khac": len(d.get("khac", [])),
+        "luc": max((ds[0]["luc"] for ds in d.values() if ds), default=0),
+    }
 
 
 def _la_goi(duong: str) -> bool:
@@ -121,7 +159,13 @@ def _la_goi(duong: str) -> bool:
 def _moi_goi_mot(ds: list[dict]) -> list[dict]:
     """Một gói nhiều tệp thì chỉ kể tệp SKILL.md của nó."""
     goi = {x["duong"].rsplit("/", 1)[0] for x in ds if _la_goi(x["duong"])}
-    return [x for x in ds if _la_goi(x["duong"]) or not any(x["duong"].startswith(g + "/") for g in goi) and not x["duong"].rsplit("/", 1)[1].startswith(("ban-sua-", "gop-y"))]
+    return [
+        x
+        for x in ds
+        if _la_goi(x["duong"])
+        or not any(x["duong"].startswith(g + "/") for g in goi)
+        and not x["duong"].rsplit("/", 1)[1].startswith(("ban-sua-", "gop-y"))
+    ]
 
 
 def _cach_lam(goc: Path, ds: list[dict]) -> list[dict]:
@@ -129,8 +173,16 @@ def _cach_lam(goc: Path, ds: list[dict]) -> list[dict]:
     for x in _moi_goi_mot(ds):
         (cha, ten), goi = x["duong"].rsplit("/", 1), _la_goi(x["duong"])
         dau = next((d.strip("# ") for d in thu_muc.doc(goc / x["duong"]).splitlines() if d.startswith("# ")), "")
-        ra.append({**x, "ten": dau or (cha.rsplit("/", 1)[-1] if goi else ten[:-3]).replace("-", " ").capitalize(), "khi_nao": _khi_nao(goc / x["duong"]), "xoa": cha if goi else x["duong"],
-                   "kiem": "/_skill/kiem/" in "/" + x["duong"], "tat": TAT in x["duong"]})
+        ra.append(
+            {
+                **x,
+                "ten": dau or (cha.rsplit("/", 1)[-1] if goi else ten[:-3]).replace("-", " ").capitalize(),
+                "khi_nao": _khi_nao(goc / x["duong"]),
+                "xoa": cha if goi else x["duong"],
+                "kiem": "/_skill/kiem/" in "/" + x["duong"],
+                "tat": TAT in x["duong"],
+            }
+        )
     return ra
 
 
@@ -142,9 +194,18 @@ def xem(duong: str = "", nha: Path = Depends(_nha)):
     if not duong:
         cac, chua, trong_chat, _ = _xep(goc, goc)
         chung = cac.pop("")
-        return {"ten": ten, "mang": sorted((_gon(goc, d, t, cac.get(d, {})) for d, t in ten.items() if thu_muc.goc_viec(d + "/x") == d), key=lambda x: (-x["luc"], x["ten"])),
-                "so_chung": len(chung.get("nguon", [])) + len(chung.get("da_lam", [])), "chua_xep": _gom_thu_muc(chua)[:TRAN], "so_chua_xep": len(chua),
-                "trong_chat": trong_chat[:TRAN], "so_trong_chat": len(trong_chat)}
+        return {
+            "ten": ten,
+            "mang": sorted(
+                (_gon(goc, d, t, cac.get(d, {})) for d, t in ten.items() if thu_muc.goc_viec(d + "/x") == d),
+                key=lambda x: (-x["luc"], x["ten"]),
+            ),
+            "so_chung": len(chung.get("nguon", [])) + len(chung.get("da_lam", [])),
+            "chua_xep": _gom_thu_muc(chua)[:TRAN],
+            "so_chua_xep": len(chua),
+            "trong_chat": trong_chat[:TRAN],
+            "so_trong_chat": len(trong_chat),
+        }
     if duong not in ten:
         return None
     cac, _, _, cat = _xep(goc, goc / duong)
@@ -159,8 +220,18 @@ def xem(duong: str = "", nha: Path = Depends(_nha)):
         if k not in da_ke:
             loai = "da_lam" if duong.startswith("_du-an/") else "khac"
             cua[loai] = sorted([*cua.get(loai, []), *(x for ds in d.values() for x in ds)], key=lambda x: -x["luc"])
-    return {"ten": ten, "duong": duong, "ten_mang": ten[duong], "khi_nao": _khi_cua(goc / duong, ten[duong]), "con": con, "cat": cat, "lay_so": so, "cach_lam": _cach_lam(goc, cua.get("cach_lam", [])),
-            **{k: cua.get(k, [])[:TRAN] for k in ("nguon", "da_lam", "khac")}, "so": {k: len(cua.get(k, [])) for k in ("nguon", "da_lam", "khac")}}
+    return {
+        "ten": ten,
+        "duong": duong,
+        "ten_mang": ten[duong],
+        "khi_nao": _khi_cua(goc / duong, ten[duong]),
+        "con": con,
+        "cat": cat,
+        "lay_so": so,
+        "cach_lam": _cach_lam(goc, cua.get("cach_lam", [])),
+        **{k: cua.get(k, [])[:TRAN] for k in ("nguon", "da_lam", "khac")},
+        "so": {k: len(cua.get(k, [])) for k in ("nguon", "da_lam", "khac")},
+    }
 
 
 # ---------- tạo, đổi tên ----------
@@ -183,7 +254,9 @@ def tao(ten: str = can(), khi_nao: str = Body("", embed=True), nha: Path = Depen
         chu_nha.cua(nha).chup("tạo mảng việc trên trang")
         p = hop_nha.that(nha, f"_du-an/{ma}", ghi=True)
         p.mkdir(parents=True)
-        (p / "QUY-DINH.md").write_text(f"# {ten}\nKhi nào: {' '.join(khi_nao.split())[:200] or ten.lower()}\n\n## Nguồn\n", "utf-8", newline="\n")
+        (p / "QUY-DINH.md").write_text(
+            f"# {ten}\nKhi nào: {' '.join(khi_nao.split())[:200] or ten.lower()}\n\n## Nguồn\n", "utf-8", newline="\n"
+        )
     return {"duong": f"_du-an/{ma}"}
 
 
@@ -216,25 +289,51 @@ def cach_lam(nha: Path = Depends(_nha)):
     """Mọi cách làm riêng, theo mảng, và mọi tờ có sẵn của harness: quy trình, kỹ năng, nguyên lý, luật chung."""
     goc = kho.that(nha / "cong-viec")
     ten = ten_mang.ten_cho(goc)
-    ds = [{"duong": Path(m.path).relative_to(goc).as_posix(), "co": m.stat().st_size, "luc": m.stat().st_mtime} for m in kho.cac_tep(goc)
-          if m.name.lower().endswith(".md") and not tep._AN.match(m.name) and (f"{os.sep}_skill{os.sep}" in m.path and "luu-tru" not in m.path or f"{os.sep}{TAT}{os.sep}".replace("/", os.sep) in m.path) and kho.cua_nha(Path(m.path)) != "khoa"]
-    ra = [{**x, "mang": next((ten[m] for m in sorted(ten, key=len, reverse=True) if x["duong"].startswith(m + "/")), "")} for x in _cach_lam(goc, ds)]
+    ds = [
+        {"duong": Path(m.path).relative_to(goc).as_posix(), "co": m.stat().st_size, "luc": m.stat().st_mtime}
+        for m in kho.cac_tep(goc)
+        if m.name.lower().endswith(".md")
+        and not tep._AN.match(m.name)
+        and (f"{os.sep}_skill{os.sep}" in m.path and "luu-tru" not in m.path or f"{os.sep}{TAT}{os.sep}".replace("/", os.sep) in m.path)
+        and kho.cua_nha(Path(m.path)) != "khoa"
+    ]
+    ra = [
+        {**x, "mang": next((ten[m] for m in sorted(ten, key=len, reverse=True) if x["duong"].startswith(m + "/")), "")}
+        for x in _cach_lam(goc, ds)
+    ]
     return {"ds": sorted(ra, key=lambda x: (x["mang"], x["ten"])), "san": _co_san(goc, ra)}
 
 
 def _co_san(goc: Path, rieng: list[dict]) -> list[dict]:
     """`rieng`: các cách làm của người dùng. Bản thay cho một tờ có sẵn là tệp cùng tên, hay tệp có dòng `Thay cho:`, nằm ở phần dùng cho mọi việc."""
     thay = {}
-    for x in sorted((x for x in rieng if x["duong"].startswith(("_skill/rieng/", TAT + "/rieng/"))), key=lambda x: not x["tat"]):  # bản đang bật đè bản đang tắt
+    for x in sorted(
+        (x for x in rieng if x["duong"].startswith(("_skill/rieng/", TAT + "/rieng/"))), key=lambda x: not x["tat"]
+    ):  # bản đang bật đè bản đang tắt
         ban = {"duong": x["duong"], "tat": x["tat"]}
         thay |= {Path(x["duong"]).stem: ban} | ({m[1]: ban} if (m := _THAY_CHO.search(thu_muc.doc(goc / x["duong"])[:4000])) else {})
     tren_dia = co_san.tren_dia(goc)
-    ra = [{"ma": ma, "ten": ten, "khi_nao": khi, "mau": mau, "trang": n.trang, "nhom": n.ten, "goi": n.goi} for n in co_san.CAC_NHOM for ma, (ten, khi, mau) in n.to.items() if ma in tren_dia]
+    ra = [
+        {"ma": ma, "ten": ten, "khi_nao": khi, "mau": mau, "trang": n.trang, "nhom": n.ten, "goi": n.goi}
+        for n in co_san.CAC_NHOM
+        for ma, (ten, khi, mau) in n.to.items()
+        if ma in tren_dia
+    ]
     da_ke = {x["ma"] for x in ra}
     for ma in tren_dia:
         if ma not in da_ke:
             dong = [d for d in thu_muc.doc(goc / co_san.duong(ma)).splitlines() if d.strip()] or [ma]
-            ra.append({"ma": ma, "ten": dong[0].strip("# "), "khi_nao": dong[1].strip("*") if len(dong) > 1 else "", "mau": "", "trang": "bai-hoc" if ma.startswith("nguyen-ly/") else "ky-nang", "nhom": "Mới thêm", "goi": False})
+            ra.append(
+                {
+                    "ma": ma,
+                    "ten": dong[0].strip("# "),
+                    "khi_nao": dong[1].strip("*") if len(dong) > 1 else "",
+                    "mau": "",
+                    "trang": "bai-hoc" if ma.startswith("nguyen-ly/") else "ky-nang",
+                    "nhom": "Mới thêm",
+                    "goi": False,
+                }
+            )
     return [{**x, "duong": co_san.duong(x["ma"]), "rieng": thay.get(x["ma"].rsplit("/", 1)[-1])} for x in ra]
 
 
@@ -266,7 +365,12 @@ def lam_ban_rieng(ma: str = can(), chu: str = can(), nha: Path = Depends(_nha), 
         ten = ma.rsplit("/", 1)[-1]
         p = hop_nha.that(nha, f"_skill/rieng/{ten}.md", ghi=True)
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(f"# {x['ten']}\nKhi nào: {x['khi_nao']}\nThay cho: {ten}\n\nĐọc hết `{x['duong']}` rồi làm theo, chỉ khác ở những điều sau:\n\n" + "".join(f"- {d}\n" for d in dong), "utf-8", newline="\n")
+        p.write_text(
+            f"# {x['ten']}\nKhi nào: {x['khi_nao']}\nThay cho: {ten}\n\nĐọc hết `{x['duong']}` rồi làm theo, chỉ khác ở những điều sau:\n\n"
+            + "".join(f"- {d}\n" for d in dong),
+            "utf-8",
+            newline="\n",
+        )
     return {"duong": f"_skill/rieng/{ten}.md"}
 
 
@@ -308,7 +412,9 @@ def _ghi_goi(nha: Path, b: str, ds: list[dict]) -> None:
             cho = tep._khong_trung(hop_nha.that(nha, f"_skill/rieng/{k['ma']}", ghi=True))
             ten = k["ten"] if " " in k["ten"] else k["ten"].replace("-", " ").capitalize()
             dau = f"# {ten}\n\nKhi nào: {k['khi_nao']}\n\n"
-            cac = {d: tho for d, tho in {"SKILL.md": (dau + k["chu"]).encode(), **k["tep"]}.items() if not CUA_MAY & set(d.lower().split("/"))}
+            cac = {
+                d: tho for d, tho in {"SKILL.md": (dau + k["chu"]).encode(), **k["tep"]}.items() if not CUA_MAY & set(d.lower().split("/"))
+            }
             if dai := next((d for d in cac if len(str(cho / d)) > 240), None):
                 raise Loi(f"{ten}: tên tệp trong gói dài quá ({Path(dai).name[:60]}...).", "Rút ngắn tên rồi nén lại.")
             tam = kho.goc / "tam" / f"goi-{kho.ma_moi()}"  # đủ hết rồi mới dời vào: hỏng giữa chừng thì không để lại cách làm dở
@@ -330,6 +436,7 @@ def da_gui(nha: Path = Depends(_nha), b: str = Depends(bo)):
     if not nha:
         return None
     from . import khach  # nó nạp cả lượt chat, còn bot khách trong lượt chat thì cần tệp này
+
     cac = chu_nha.cua(nha).viec_ra_ngoai()
     for v in cac:
         if v["cong_cu"] == chu_nha.KHACH:
@@ -338,5 +445,16 @@ def da_gui(nha: Path = Depends(_nha), b: str = Depends(bo)):
     for v in cac:  # sổ chỉ thấy lệnh chưa có hồi âm, còn bảng thẻ biết chắc là chưa ai bấm
         if v["tinh_trang"] == "khong_ro":
             v["tinh_trang"] = {"cho": "cho", "cho_muon": "cho", "khong": "khong", "het_han": "khong"}.get(the.get(v.get("ma")), "khong_ro")
-    return {"ds": [{**{k: v[k] for k in ("luc", "tinh_trang", "tra", "nho", "ai", "nhan")}, "ten": quyen.ten_viec(v["cong_cu"].split("__")[-1]), "gui": bool(re.search(r"send|reply|forward|gui", v["cong_cu"].split("__")[-1], re.I)), "khach": v["cong_cu"] == chu_nha.KHACH, "ung_dung": v["cong_cu"].split("__")[1] if "__" in v["cong_cu"] else "",
-                    "vao": {k: x for k, x in v["vao"].items() if x not in ("", None, [], {})}} for v in cac]}
+    return {
+        "ds": [
+            {
+                **{k: v[k] for k in ("luc", "tinh_trang", "tra", "nho", "ai", "nhan")},
+                "ten": quyen.ten_viec(v["cong_cu"].split("__")[-1]),
+                "gui": bool(re.search(r"send|reply|forward|gui", v["cong_cu"].split("__")[-1], re.I)),
+                "khach": v["cong_cu"] == chu_nha.KHACH,
+                "ung_dung": v["cong_cu"].split("__")[1] if "__" in v["cong_cu"] else "",
+                "vao": {k: x for k, x in v["vao"].items() if x not in ("", None, [], {})},
+            }
+            for v in cac
+        ]
+    }

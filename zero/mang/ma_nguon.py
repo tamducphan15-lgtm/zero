@@ -1,6 +1,7 @@
 """Trang Code: mỗi phiên là một hội thoại làm trong một thư mục mã, có mốc trước mỗi lượt đổi tệp, cây làm việc riêng, ba mức quyền, cửa sổ dòng lệnh, và GitHub.
 
 Phiên dùng lại trọn khung trò chuyện: hội thoại `loai='code'`, `dung_luot` đổi thư mục làm và mức quyền của lượt. Git ở `zero/kho_git.py`, cửa sổ lệnh ở `zero/cua_so_lenh.py`."""
+
 import asyncio
 import os
 import shutil
@@ -20,14 +21,22 @@ from . import tep
 
 # thu_muc: nơi làm thật. goc: thư mục người chọn, khác thu_muc khi có cây làm việc riêng. nhanh: nhánh của cây riêng. mang_sang: chuyện của phiên Claude Code vừa nhận, kể ở câu đầu rồi xoá.
 # nhac: điều vừa xảy ra ngoài cuộc trò chuyện mà Zero cần biết ở câu tới. pr, ci, ci_ma, lan_sua, tu_sua: đề xuất gộp trên GitHub, kiểm tra tự động, đã tự sửa mấy lần, câu đang tự sửa.
-BANG = ["""
+BANG = [
+    """
     CREATE TABLE ma_phien(hoi_thoai TEXT PRIMARY KEY, goc TEXT NOT NULL, thu_muc TEXT NOT NULL, nhanh TEXT NOT NULL DEFAULT '', muc TEXT NOT NULL DEFAULT 'toan_quyen',
         mang_sang TEXT NOT NULL DEFAULT '', nhac TEXT NOT NULL DEFAULT '', pr INTEGER, pr_url TEXT NOT NULL DEFAULT '', ci TEXT NOT NULL DEFAULT '', ci_ma TEXT NOT NULL DEFAULT '',
         lan_sua INTEGER NOT NULL DEFAULT 0, tu_sua TEXT NOT NULL DEFAULT '');
     CREATE TABLE ma_moc(so INTEGER PRIMARY KEY AUTOINCREMENT, hoi_thoai TEXT NOT NULL, tin TEXT NOT NULL DEFAULT '', vi TEXT NOT NULL, cay TEXT NOT NULL, luc TEXT NOT NULL);
     CREATE INDEX ma_moc_theo_phien ON ma_moc(hoi_thoai, so);
-    """, "ALTER TABLE ma_moc ADD COLUMN ve_so INTEGER", "ALTER TABLE ma_moc ADD COLUMN ten TEXT NOT NULL DEFAULT ''"]  # ve_so: mốc cất ngay trước khi trả về, và đã trả về mốc nào
-MUC = {"doc": "chỉ xem và lập kế hoạch, không đổi tệp nào, không chạy lệnh", "de_xuat": "làm trong thư mục này, gửi hay đẩy gì ra ngoài thì hỏi trước", "toan_quyen": "tự làm hết trong thư mục này"}
+    """,
+    "ALTER TABLE ma_moc ADD COLUMN ve_so INTEGER",
+    "ALTER TABLE ma_moc ADD COLUMN ten TEXT NOT NULL DEFAULT ''",
+]  # ve_so: mốc cất ngay trước khi trả về, và đã trả về mốc nào
+MUC = {
+    "doc": "chỉ xem và lập kế hoạch, không đổi tệp nào, không chạy lệnh",
+    "de_xuat": "làm trong thư mục này, gửi hay đẩy gì ra ngoài thì hỏi trước",
+    "toan_quyen": "tự làm hết trong thư mục này",
+}
 SUA_NHIEU_NHAT, NHIP = 3, 60
 GIU_MOC = 30 * 86400  # giây: phiên đã xoá mà cây riêng còn tệp chưa lưu thì mốc của nó nằm lại chừng này
 router = APIRouter(prefix="/api/ma-nguon")
@@ -36,7 +45,12 @@ _khoa: dict[str, threading.RLock] = defaultdict(threading.RLock)  # mỗi phiên
 
 # ---------- sổ ----------
 def lay(bo_nao: str, nguoi: str, ma: str) -> dict:
-    p = kho.mot(bo_nao, "SELECT p.*, h.ten FROM ma_phien p JOIN hoi_thoai h ON h.ma=p.hoi_thoai WHERE p.hoi_thoai=? AND h.nguoi=? AND h.an=0", ma, nguoi)
+    p = kho.mot(
+        bo_nao,
+        "SELECT p.*, h.ten FROM ma_phien p JOIN hoi_thoai h ON h.ma=p.hoi_thoai WHERE p.hoi_thoai=? AND h.nguoi=? AND h.an=0",
+        ma,
+        nguoi,
+    )
     if not p:
         raise Loi("Không có phiên code này.", ma=404)
     if not Path(p["thu_muc"]).is_dir():
@@ -65,9 +79,24 @@ def kiem_thu_muc(thu_muc: str) -> Path:
     if not thu_muc.strip() or not goc.is_absolute() or not goc.is_dir():
         raise Loi(f"Không thấy thư mục {thu_muc or 'nào được chọn'}.", "Chọn lại thư mục.", 404)
     goc = kho.that(goc)
-    if goc.parent == goc or goc == Path.home() or Path(os.environ.get("SYSTEMROOT", "/usr")) in (goc, *goc.parents) or kho.cua_zero(goc) or any(v.is_relative_to(goc) for v in kho.viec_that()):  # ở trong hay ôm cả thư mục trợ lý đều không được: lệnh máy viết đường dẫn tương đối là đọc sang
-        vi_sao = "là chỗ Zero giữ dữ liệu và tài liệu của các trợ lý" if kho.cua_zero(goc) else "là của hệ máy" if Path(os.environ.get("SYSTEMROOT", "/usr")) in (goc, *goc.parents) else "rộng quá, có nhiều thứ không phải mã"
-        raise Loi(f"Thư mục này {vi_sao} nên Zero không viết code ở đây.", "Chọn thư mục của riêng một dự án, ví dụ một thư mục con trong Documents, Desktop hoặc ổ D.")
+    if (
+        goc.parent == goc
+        or goc == Path.home()
+        or Path(os.environ.get("SYSTEMROOT", "/usr")) in (goc, *goc.parents)
+        or kho.cua_zero(goc)
+        or any(v.is_relative_to(goc) for v in kho.viec_that())
+    ):  # ở trong hay ôm cả thư mục trợ lý đều không được: lệnh máy viết đường dẫn tương đối là đọc sang
+        vi_sao = (
+            "là chỗ Zero giữ dữ liệu và tài liệu của các trợ lý"
+            if kho.cua_zero(goc)
+            else "là của hệ máy"
+            if Path(os.environ.get("SYSTEMROOT", "/usr")) in (goc, *goc.parents)
+            else "rộng quá, có nhiều thứ không phải mã"
+        )
+        raise Loi(
+            f"Thư mục này {vi_sao} nên Zero không viết code ở đây.",
+            "Chọn thư mục của riêng một dự án, ví dụ một thư mục con trong Documents, Desktop hoặc ổ D.",
+        )
     return goc
 
 
@@ -80,7 +109,11 @@ def tao(bo_nao: str, nguoi: str, thu_muc: str, ten: str = "", cay: bool = False,
     try:
         if cay:
             if not kho_git.la_kho(goc):
-                raise Loi("Thư mục này chưa có bản git nào nên chưa làm trên bản nháp riêng được.", "Bỏ chọn bản nháp riêng, vẫn có mốc để quay lại.", 409)
+                raise Loi(
+                    "Thư mục này chưa có bản git nào nên chưa làm trên bản nháp riêng được.",
+                    "Bỏ chọn bản nháp riêng, vẫn có mốc để quay lại.",
+                    409,
+                )
             tren = Path(kho_git.goc_kho(goc))
             nhanh, dich = kho_git.ten_nhanh(ten or goc.name, ma), kho.goc / "cay_code" / ma
             kho_git.mo_cay(tren, dich, nhanh)
@@ -95,7 +128,9 @@ def tao(bo_nao: str, nguoi: str, thu_muc: str, ten: str = "", cay: bool = False,
 
 def xoa(bo_nao: str, nguoi: str, ma: str) -> str:
     """Bỏ phiên. Trả về lời báo khi còn thứ chưa lưu trong cây riêng nên phải để lại."""
-    p = kho.mot(bo_nao, "SELECT p.* FROM ma_phien p JOIN hoi_thoai h ON h.ma=p.hoi_thoai WHERE p.hoi_thoai=? AND h.nguoi=? AND h.an=0", ma, nguoi)
+    p = kho.mot(
+        bo_nao, "SELECT p.* FROM ma_phien p JOIN hoi_thoai h ON h.ma=p.hoi_thoai WHERE p.hoi_thoai=? AND h.nguoi=? AND h.an=0", ma, nguoi
+    )
     if not p:
         raise Loi("Không có phiên code này.", ma=404)
     if _dang_chay(ma):
@@ -121,7 +156,11 @@ def dung_luot(l) -> None:
         return
     if not l.hoi_thoai or not (p := kho.mot(l.bo_nao, "SELECT * FROM ma_phien WHERE hoi_thoai=?", l.hoi_thoai)):
         return
-    l.ma_nguon, l.cwd, l.quyen = p, kho.that(Path(p["thu_muc"])), p["muc"] if nguoi.co_may(l.nguoi) else "doc"  # vào từ xa thì chỉ đọc mã và lập kế hoạch
+    l.ma_nguon, l.cwd, l.quyen = (
+        p,
+        kho.that(Path(p["thu_muc"])),
+        p["muc"] if nguoi.co_may(l.nguoi) else "doc",
+    )  # vào từ xa thì chỉ đọc mã và lập kế hoạch
     bien = kho_git.bien_sach()
     l.bien = {"PATH": next(v for k, v in bien.items() if k.upper() == "PATH")}
 
@@ -130,20 +169,34 @@ def kem_cau(l) -> str:
     if not (p := getattr(l, "ma_nguon", None)):
         return ""
     muc = l.quyen if l.quyen in MUC else p["muc"]
-    nhac = [f"Đang ở trang Code. Thư mục làm việc: {p['thu_muc']}. Mức: {MUC[muc]}." + ("" if nguoi.co_may(l.nguoi) else f" {l.nguoi['ten']} đang vào từ xa nên lượt này chỉ đọc mã và lập kế hoạch; sửa thì làm khi ngồi ở máy chạy Zero.")]
+    nhac = [
+        f"Đang ở trang Code. Thư mục làm việc: {p['thu_muc']}. Mức: {MUC[muc]}."
+        + (
+            ""
+            if nguoi.co_may(l.nguoi)
+            else f" {l.nguoi['ten']} đang vào từ xa nên lượt này chỉ đọc mã và lập kế hoạch; sửa thì làm khi ngồi ở máy chạy Zero."
+        )
+    ]
     if p["nhanh"]:
         nhac.append(f"Đây là cây làm việc riêng, nhánh {p['nhanh']}, tách từ {p['goc']}. Đừng sửa thư mục gốc.")
     if dan := [t for t in ("CLAUDE.md", "AGENTS.md") if (Path(p["thu_muc"]) / t).is_file()]:
         nhac.append(f"Kho có {', '.join(dan)}: chưa đọc thì đọc trước khi sửa và làm theo.")
-    nhac.append("Mốc trước mỗi lượt đã có Zero giữ, không cần tự chép dự phòng. Sửa lỗi thì tìm nguyên nhân, chạy bài kiểm rồi mới nói xong." if p["muc"] != "doc"
-                else "Đọc mã rồi đưa kế hoạch: đổi tệp nào, vì sao, kiểm bằng cách nào. Bấm sang mức khác thì mới làm.")
+    nhac.append(
+        "Mốc trước mỗi lượt đã có Zero giữ, không cần tự chép dự phòng. Sửa lỗi thì tìm nguyên nhân, chạy bài kiểm rồi mới nói xong."
+        if p["muc"] != "doc"
+        else "Đọc mã rồi đưa kế hoạch: đổi tệp nào, vì sao, kiểm bằng cách nào. Bấm sang mức khác thì mới làm."
+    )
     nhac.append("Nhắc tới tệp thì ghi đường dẫn trong dấu `, đừng làm thành liên kết.")
     if l.hoi and l.hoi["tep"] != "[]":
         nhac.append(f"Đường của tệp gửi kèm tính từ {kho.thu_muc_tep(l.bo_nao)}.")
     if p["nhac"]:
         nhac.append(p["nhac"])
     kho.ghi(l.bo_nao, "UPDATE ma_phien SET nhac='', mang_sang='' WHERE hoi_thoai=?", p["hoi_thoai"])
-    sang = f"[Phiên Claude Code vừa được đưa sang, làm tiếp từ đây. Đây là ghi chép, tệp trên đĩa mới là thật nên xem lại trước khi sửa.\n{p['mang_sang']}]\n\n" if p["mang_sang"] else ""
+    sang = (
+        f"[Phiên Claude Code vừa được đưa sang, làm tiếp từ đây. Đây là ghi chép, tệp trên đĩa mới là thật nên xem lại trước khi sửa.\n{p['mang_sang']}]\n\n"
+        if p["mang_sang"]
+        else ""
+    )
     return f"[{' '.join(nhac)}]\n{sang}"
 
 
@@ -169,7 +222,12 @@ def _ke_doi(l) -> None:
 
 
 def sau_luot(l, trang_thai: str) -> None:
-    if getattr(l, "ma_nguon", None) and l.hoi and trang_thai == "xong" and kho.ghi(l.bo_nao, "UPDATE ma_phien SET tu_sua='' WHERE hoi_thoai=? AND tu_sua=?", l.hoi_thoai, l.hoi["ma"]):
+    if (
+        getattr(l, "ma_nguon", None)
+        and l.hoi
+        and trang_thai == "xong"
+        and kho.ghi(l.bo_nao, "UPDATE ma_phien SET tu_sua='' WHERE hoi_thoai=? AND tu_sua=?", l.hoi_thoai, l.hoi["ma"])
+    ):
         viec_nen.chay_nen(_day_sau_khi_sua(l.bo_nao, l.nguoi, l.hoi_thoai))
 
 
@@ -198,7 +256,12 @@ def ve(bo_nao: str, p: dict, so: int) -> dict:
         m, truoc = _moc(bo_nao, p["hoi_thoai"], so), chup(bo_nao, p, "truoc_khi_ve")
         kho_git.ve(_bong(bo_nao, p["hoi_thoai"]), Path(p["thu_muc"]), truoc["cay"], m["cay"])
         kho.ghi(bo_nao, "UPDATE ma_moc SET ve_so=? WHERE so=?", m["so"], truoc["so"])
-    kho.ghi(bo_nao, "UPDATE ma_phien SET nhac=? WHERE hoi_thoai=?", f"Người dùng vừa trả các tệp về như lúc {m['luc'][:16].replace('T', ' ')}: đọc lại tệp trước khi sửa tiếp.", p["hoi_thoai"])
+    kho.ghi(
+        bo_nao,
+        "UPDATE ma_phien SET nhac=? WHERE hoi_thoai=?",
+        f"Người dùng vừa trả các tệp về như lúc {m['luc'][:16].replace('T', ' ')}: đọc lại tệp trước khi sửa tiếp.",
+        p["hoi_thoai"],
+    )
     return {"truoc": truoc["so"]}
 
 
@@ -225,12 +288,22 @@ def day(bo_nao: str, p: dict, loi: str) -> dict:
             kho_git.git(noi, "switch", "-c", t["nhanh"])
         kho_git.luu_ban(noi, loi)
         if not t["xa"]:
-            raise Loi("Đã lưu thành một bản trên máy, nhưng kho này chưa nối tới nơi nào để đẩy lên.", "Tạo kho trên GitHub rồi nhờ Zero nối vào.", 409)
+            raise Loi(
+                "Đã lưu thành một bản trên máy, nhưng kho này chưa nối tới nơi nào để đẩy lên.",
+                "Tạo kho trên GitHub rồi nhờ Zero nối vào.",
+                409,
+            )
         kho_git.git(noi, "push", "-q", "-u", "origin", t["nhanh"], cho=1800)
         if not kho_git.lenh_gh():
-            return {"nhanh": t["nhanh"], "pr": None, "ghi_chu": "Đã đẩy nhánh lên. Máy chưa có chương trình gh nên Zero chưa mở được đề xuất gộp và chưa theo dõi được kiểm tra tự động."}
+            return {
+                "nhanh": t["nhanh"],
+                "pr": None,
+                "ghi_chu": "Đã đẩy nhánh lên. Máy chưa có chương trình gh nên Zero chưa mở được đề xuất gộp và chưa theo dõi được kiểm tra tự động.",
+            }
         if not p["pr"]:
-            url = kho_git.gh(noi, "pr", "create", "--head", t["nhanh"], "--base", t["chinh"], "--title", loi.splitlines()[0][:120], "--body", loi).splitlines()[-1]
+            url = kho_git.gh(
+                noi, "pr", "create", "--head", t["nhanh"], "--base", t["chinh"], "--title", loi.splitlines()[0][:120], "--body", loi
+            ).splitlines()[-1]
             p |= {"pr": int(url.rstrip("/").rsplit("/", 1)[-1]), "pr_url": url}
         kho.ghi(bo_nao, "UPDATE ma_phien SET pr=?, pr_url=?, ci='dang' WHERE hoi_thoai=?", p["pr"], p["pr_url"], p["hoi_thoai"])
         return {"nhanh": t["nhanh"], "pr": p["pr"], "ghi_chu": f"Đã đẩy nhánh {t['nhanh']} lên. Zero đang theo dõi kiểm tra tự động."}
@@ -252,12 +325,20 @@ def gop(bo_nao: str, p: dict) -> str:
         if t["sua"]:
             kho_git.luu_ban(noi, p["ten"])
         if tren["nhanh"] != tren["chinh"] or tren["sua"]:
-            raise Loi(f"Thư mục gốc đang ở nhánh {tren['nhanh'] or 'không tên'}, còn {tren['sua']} tệp chưa lưu.", f"Lưu xong và về nhánh {tren['chinh']} ở {goc} rồi gộp lại.", 409)
+            raise Loi(
+                f"Thư mục gốc đang ở nhánh {tren['nhanh'] or 'không tên'}, còn {tren['sua']} tệp chưa lưu.",
+                f"Lưu xong và về nhánh {tren['chinh']} ở {goc} rồi gộp lại.",
+                409,
+            )
         try:
             kho_git.git(goc, "merge", "--no-ff", "-m", f"Gộp {p['nhanh']}: {p['ten']}", p["nhanh"], cho=1800)
         except Loi as e:
             kho_git.git(goc, "merge", "--abort", bo_loi=True)
-            raise Loi(f"Chưa gộp được, thư mục gốc giữ nguyên. {e.loi}", "Nhờ Zero đưa bản chính mới nhất vào nhánh này, sửa chỗ trùng rồi gộp lại.", 409) from None
+            raise Loi(
+                f"Chưa gộp được, thư mục gốc giữ nguyên. {e.loi}",
+                "Nhờ Zero đưa bản chính mới nhất vào nhánh này, sửa chỗ trùng rồi gộp lại.",
+                409,
+            ) from None
         return f"Đã gộp vào nhánh {tren['chinh']} ở {goc}."
 
 
@@ -265,7 +346,10 @@ async def chay_nen() -> None:
     while True:
         await asyncio.sleep(NHIP)
         for b in kho.moi_bo_nao():
-            for p in kho.doc(b, "SELECT p.*, h.ten, h.nguoi FROM ma_phien p JOIN hoi_thoai h ON h.ma=p.hoi_thoai WHERE p.pr IS NOT NULL AND h.an=0 AND p.ci NOT IN ('gop', 'bo')"):
+            for p in kho.doc(
+                b,
+                "SELECT p.*, h.ten, h.nguoi FROM ma_phien p JOIN hoi_thoai h ON h.ma=p.hoi_thoai WHERE p.pr IS NOT NULL AND h.an=0 AND p.ci NOT IN ('gop', 'bo')",
+            ):
                 try:
                     await xem_kiem_tra(b, p)
                 except Loi as e:
@@ -277,25 +361,53 @@ async def chay_nen() -> None:
 async def xem_kiem_tra(bo_nao: str, p: dict) -> None:
     """Một lần xem. Đỏ thì mở lượt sửa kèm nhật ký, sửa xong tự đẩy lên; ba lần vẫn đỏ thì gọi người."""
     from .. import nguoi
+
     noi, ma = Path(p["thu_muc"]), p["hoi_thoai"]
     k = await asyncio.to_thread(kho_git.kiem_tra, noi, p["pr"])
     moi = {"MERGED": "gop", "CLOSED": "bo"}.get(k["pr"], k["trang_thai"])
     if (moi, k["ma"]) == (p["ci"], p["ci_ma"]):
         return
-    if moi == "do" and (_dang_chay(ma) or k["ma"] != await asyncio.to_thread(kho_git.git, noi, "rev-parse", "HEAD")):  # đợi lượt đang chạy xong; hay GitHub còn báo cho bản trước bản vừa đẩy
+    if moi == "do" and (
+        _dang_chay(ma) or k["ma"] != await asyncio.to_thread(kho_git.git, noi, "rev-parse", "HEAD")
+    ):  # đợi lượt đang chạy xong; hay GitHub còn báo cho bản trước bản vừa đẩy
         return
     kho.ghi(bo_nao, "UPDATE ma_phien SET ci=?, ci_ma=? WHERE hoi_thoai=?", moi, k["ma"], ma)
     if moi == "xanh":
         kho.ghi(bo_nao, "UPDATE ma_phien SET lan_sua=0 WHERE hoi_thoai=?", ma)
-        bao.gui(bo_nao, p["nguoi"], "ket_qua", f"Kiểm tra xanh: {p['ten']}", f"Đề xuất gộp số {p['pr']} đã qua hết kiểm tra tự động. Muốn gộp thì mở phiên và bấm Gộp.", viec=f"code/{ma}")
+        bao.gui(
+            bo_nao,
+            p["nguoi"],
+            "ket_qua",
+            f"Kiểm tra xanh: {p['ten']}",
+            f"Đề xuất gộp số {p['pr']} đã qua hết kiểm tra tự động. Muốn gộp thì mở phiên và bấm Gộp.",
+            viec=f"code/{ma}",
+        )
     elif moi == "do":
         ten = ", ".join(t["ten"] for t in k["truot"])
         if p["lan_sua"] >= SUA_NHIEU_NHAT or p["muc"] == "doc":
-            bao.gui(bo_nao, p["nguoi"], "can_quyet", f"Kiểm tra vẫn đỏ: {p['ten']}", f"Trượt ở {ten}. " + ("Phiên đang ở mức Lập kế hoạch nên Zero chưa sửa." if p["muc"] == "doc" else f"Zero đã sửa {p['lan_sua']} lần chưa được."), viec=f"code/{ma}")
+            bao.gui(
+                bo_nao,
+                p["nguoi"],
+                "can_quyet",
+                f"Kiểm tra vẫn đỏ: {p['ten']}",
+                f"Trượt ở {ten}. "
+                + (
+                    "Phiên đang ở mức Lập kế hoạch nên Zero chưa sửa."
+                    if p["muc"] == "doc"
+                    else f"Zero đã sửa {p['lan_sua']} lần chưa được."
+                ),
+                viec=f"code/{ma}",
+            )
             return
         log = await asyncio.to_thread(kho_git.nhat_ky_do, noi, k["truot"])
-        t = await luot.gui(bo_nao, nguoi.theo_ma(p["nguoi"]), ma, f"Kiểm tra tự động trên GitHub đang đỏ ở: {ten}. Tìm nguyên nhân từ nhật ký dưới đây, sửa, chạy bài kiểm liên quan ở máy cho qua. "
-                           f"Đừng tự đẩy lên, sửa xong Zero đẩy. Lỗi do máy của GitHub chứ không do mã thì nói rõ và đừng sửa gì.\n\nNhật ký:\n```\n{log or 'không lấy được nhật ký'}\n```", [])
+        t = await luot.gui(
+            bo_nao,
+            nguoi.theo_ma(p["nguoi"]),
+            ma,
+            f"Kiểm tra tự động trên GitHub đang đỏ ở: {ten}. Tìm nguyên nhân từ nhật ký dưới đây, sửa, chạy bài kiểm liên quan ở máy cho qua. "
+            f"Đừng tự đẩy lên, sửa xong Zero đẩy. Lỗi do máy của GitHub chứ không do mã thì nói rõ và đừng sửa gì.\n\nNhật ký:\n```\n{log or 'không lấy được nhật ký'}\n```",
+            [],
+        )
         kho.ghi(bo_nao, "UPDATE ma_phien SET lan_sua=lan_sua+1, tu_sua=? WHERE hoi_thoai=?", t["tin_nguoi"]["ma"], ma)
 
 
@@ -305,7 +417,14 @@ async def _day_sau_khi_sua(bo_nao: str, n: dict, ma: str) -> None:
         if (await asyncio.to_thread(kho_git.tinh_trang, Path(p["thu_muc"])))["sua"]:
             await asyncio.to_thread(day, bo_nao, p, "Sửa cho kiểm tra tự động qua")
         else:
-            bao.gui(bo_nao, n["ma"], "can_quyet", f"Kiểm tra vẫn đỏ: {p['ten']}", "Zero đã xem nhưng không đổi tệp nào. Mở phiên để đọc lý do.", viec=f"code/{ma}")
+            bao.gui(
+                bo_nao,
+                n["ma"],
+                "can_quyet",
+                f"Kiểm tra vẫn đỏ: {p['ten']}",
+                "Zero đã xem nhưng không đổi tệp nào. Mở phiên để đọc lý do.",
+                viec=f"code/{ma}",
+            )
     except Loi as e:
         bao.gui(bo_nao, n["ma"], "hong", f"Sửa xong mà chưa đẩy lên được: {p['ten']}", e.loi, viec=f"code/{ma}")
 
@@ -313,11 +432,18 @@ async def _day_sau_khi_sua(bo_nao: str, n: dict, ma: str) -> None:
 # ---------- đưa phiên Claude Code sang (câu 78) ----------
 def _cua_noi_khac(bo_nao: str):
     """Phiên Claude Code nào không được kể ở trợ lý này: các lượt của chính Zero (mọi trợ lý đứng chung một chỗ để chạy), và kho mã mà trợ lý khác đang làm."""
-    khac = {kho.that(Path(t)) for p in kho.goc.glob("bo_nao/*/so.db") if p.parent.name != bo_nao for h in kho.doc(p.parent.name, "SELECT goc, thu_muc FROM ma_phien") for t in h.values()} | {kho.that(kho.goc), *kho.viec_that()}
+    khac = {
+        kho.that(Path(t))
+        for p in kho.goc.glob("bo_nao/*/so.db")
+        if p.parent.name != bo_nao
+        for h in kho.doc(p.parent.name, "SELECT goc, thu_muc FROM ma_phien")
+        for t in h.values()
+    } | {kho.that(kho.goc), *kho.viec_that()}
 
     def bo(thu_muc: str) -> bool:
         p = kho.that(Path(thu_muc))
         return any(p.is_relative_to(x) for x in khac)
+
     return bo
 
 
@@ -325,18 +451,31 @@ def nhan_phien(bo_nao: str, nguoi: str, ma: str) -> dict:
     d = phien_claude.doc(ma)
     if _cua_noi_khac(bo_nao)(d["thu_muc"]):
         raise Loi("Không thấy phiên Claude Code này trên máy.", ma=404)
-    return {"ma": tao(bo_nao, nguoi, d["thu_muc"], d["ten"], mang_sang=phien_claude.ke(d)), **{k: d[k] for k in ("ten", "thu_muc", "ke_hoach", "muc", "tep", "cuoi")}, "nho": d["nho"][:1] + d["nho"][1:][-3:]}
+    return {
+        "ma": tao(bo_nao, nguoi, d["thu_muc"], d["ten"], mang_sang=phien_claude.ke(d)),
+        **{k: d[k] for k in ("ten", "thu_muc", "ke_hoach", "muc", "tep", "cuoi")},
+        "nho": d["nho"][:1] + d["nho"][1:][-3:],
+    }
 
 
-CONG_CU = [mt.Tool(name="nhan_phien_claude_code", description="Đưa một phiên Claude Code đang có trên máy sang Zero để làm tiếp: nhận lời đã nhờ, kế hoạch, đang tới đâu. Bỏ trống `ma` để xem danh sách phiên gần đây. "
-                   "Chỉ dùng khi người dùng bảo đưa phiên sang.", inputSchema={"type": "object", "properties": {"ma": {"type": "string", "description": "Mã phiên lấy từ danh sách."}}})]
+CONG_CU = [
+    mt.Tool(
+        name="nhan_phien_claude_code",
+        description="Đưa một phiên Claude Code đang có trên máy sang Zero để làm tiếp: nhận lời đã nhờ, kế hoạch, đang tới đâu. Bỏ trống `ma` để xem danh sách phiên gần đây. "
+        "Chỉ dùng khi người dùng bảo đưa phiên sang.",
+        inputSchema={"type": "object", "properties": {"ma": {"type": "string", "description": "Mã phiên lấy từ danh sách."}}},
+    )
+]
 CHI_CHU = {"nhan_phien_claude_code"}
 NHAN = {"nhan_phien_claude_code": ("Đưa phiên Claude Code sang", "")}
 
 
 def goi(l, ten: str, a: dict) -> str:
     if not a.get("ma"):
-        return "\n".join(f"- [{x['ma']}] {x['ten']} · {x['thu_muc']}" for x in phien_claude.danh_sach(_cua_noi_khac(l.bo_nao), 15)) or "Máy này chưa có phiên Claude Code nào."
+        return (
+            "\n".join(f"- [{x['ma']}] {x['ten']} · {x['thu_muc']}" for x in phien_claude.danh_sach(_cua_noi_khac(l.bo_nao), 15))
+            or "Máy này chưa có phiên Claude Code nào."
+        )
     d = nhan_phien(l.bo_nao, l.nguoi["ma"], a["ma"])
     return f"Đã đưa sang thành một phiên ở trang Code: [mở phiên](#/code/{d['ma']}). Kể ngắn cho người dùng phiên đó đang tới đâu, rồi bảo họ mở phiên để làm tiếp.\n\n{phien_claude.ke(phien_claude.doc(a['ma']))[:12_000]}"
 
@@ -345,7 +484,11 @@ def goi(l, ten: str, a: dict) -> str:
 def _o_may(n: dict = Depends(chi_chu)) -> None:
     """Sửa mã, đẩy, gộp chỉ khi ngồi ở máy chạy Zero (câu 83). Từ xa thì xem và nhờ lập kế hoạch."""
     if not nguoi.co_may(n):
-        raise Loi("Việc này chỉ làm được khi ngồi ở máy chạy Zero.", f"Từ xa {anh(n)} vẫn xem mã, xem thay đổi và nhờ Zero lập kế hoạch được.", 403)
+        raise Loi(
+            "Việc này chỉ làm được khi ngồi ở máy chạy Zero.",
+            f"Từ xa {anh(n)} vẫn xem mã, xem thay đổi và nhờ Zero lập kế hoạch được.",
+            403,
+        )
 
 
 def _p(ma: str, n: dict = Depends(chi_chu), b: str = Depends(bo)) -> dict:
@@ -354,8 +497,16 @@ def _p(ma: str, n: dict = Depends(chi_chu), b: str = Depends(bo)) -> dict:
 
 @router.get("")
 def xem(n: dict = Depends(chi_chu), b: str = Depends(bo)):
-    ds = kho.doc(b, "SELECT p.hoi_thoai ma, h.ten, h.luc, p.goc, p.nhanh, p.muc, p.pr, p.ci FROM ma_phien p JOIN hoi_thoai h ON h.ma=p.hoi_thoai WHERE h.nguoi=? AND h.an=0 ORDER BY h.luc DESC, h.rowid DESC", n["ma"])
-    return {"phien": [{**p, "dang_chay": _dang_chay(p["ma"])} for p in ds], "goc": list(dict.fromkeys(p["goc"] for p in ds))[:8], "gh": bool(kho_git.lenh_gh())}
+    ds = kho.doc(
+        b,
+        "SELECT p.hoi_thoai ma, h.ten, h.luc, p.goc, p.nhanh, p.muc, p.pr, p.ci FROM ma_phien p JOIN hoi_thoai h ON h.ma=p.hoi_thoai WHERE h.nguoi=? AND h.an=0 ORDER BY h.luc DESC, h.rowid DESC",
+        n["ma"],
+    )
+    return {
+        "phien": [{**p, "dang_chay": _dang_chay(p["ma"])} for p in ds],
+        "goc": list(dict.fromkeys(p["goc"] for p in ds))[:8],
+        "gh": bool(kho_git.lenh_gh()),
+    }
 
 
 @router.get("/thu-muc-git")
@@ -367,7 +518,14 @@ def xem_git(duong: str, n: dict = Depends(chi_chu)):
 
 
 @router.post("", dependencies=[Depends(_o_may)])
-def tao_phien(thu_muc: str = can(), ten: str | None = tuy(), cay: bool | None = tuy(), muc: str | None = tuy(), n: dict = Depends(chi_chu), b: str = Depends(bo)):
+def tao_phien(
+    thu_muc: str = can(),
+    ten: str | None = tuy(),
+    cay: bool | None = tuy(),
+    muc: str | None = tuy(),
+    n: dict = Depends(chi_chu),
+    b: str = Depends(bo),
+):
     return {"ma": tao(b, n["ma"], thu_muc, ten or "", bool(cay), muc or "toan_quyen")}
 
 
@@ -383,9 +541,21 @@ def nhan_claude(phien: str = can(), n: dict = Depends(chi_chu), b: str = Depends
 
 @router.get("/{ma}")
 def mo_phien(p: dict = Depends(_p), b: str = Depends(bo)):
-    moc = kho.doc(b, "SELECT m.so, m.vi, m.ten, m.luc, m.tin, ifnull(n.chu, '') cau FROM ma_moc m LEFT JOIN tin t ON t.ma=m.tin LEFT JOIN tin n ON n.ma=t.tra_loi_cho WHERE m.hoi_thoai=? ORDER BY m.so DESC LIMIT 100", p["hoi_thoai"])
-    return {**{k: p[k] for k in ("goc", "thu_muc", "muc", "ten", "pr", "pr_url", "ci", "lan_sua")}, "ma": p["hoi_thoai"], "cay": bool(p["nhanh"]), "cho_nhan": bool(p["mang_sang"]),
-            **kho_git.tinh_trang(Path(p["thu_muc"])), "gh": bool(kho_git.lenh_gh()), "moc": [{**m, "cau": m["cau"][:120]} for m in moc], "da_ve": da_ve(b, p["hoi_thoai"])}
+    moc = kho.doc(
+        b,
+        "SELECT m.so, m.vi, m.ten, m.luc, m.tin, ifnull(n.chu, '') cau FROM ma_moc m LEFT JOIN tin t ON t.ma=m.tin LEFT JOIN tin n ON n.ma=t.tra_loi_cho WHERE m.hoi_thoai=? ORDER BY m.so DESC LIMIT 100",
+        p["hoi_thoai"],
+    )
+    return {
+        **{k: p[k] for k in ("goc", "thu_muc", "muc", "ten", "pr", "pr_url", "ci", "lan_sua")},
+        "ma": p["hoi_thoai"],
+        "cay": bool(p["nhanh"]),
+        "cho_nhan": bool(p["mang_sang"]),
+        **kho_git.tinh_trang(Path(p["thu_muc"])),
+        "gh": bool(kho_git.lenh_gh()),
+        "moc": [{**m, "cau": m["cau"][:120]} for m in moc],
+        "da_ve": da_ve(b, p["hoi_thoai"]),
+    }
 
 
 @router.patch("/{ma}", dependencies=[Depends(_o_may)])
@@ -460,7 +630,9 @@ def mo_tep(duong: str = "", p: dict = Depends(_p)):
     t = _tep(p, duong)
     if t.is_dir():
         with os.scandir(t) as ds:
-            con = sorted(((e.is_dir(follow_symlinks=False), e.name) for e in ds if e.name not in kho.BO_QUA), key=lambda x: (not x[0], x[1].lower()))
+            con = sorted(
+                ((e.is_dir(follow_symlinks=False), e.name) for e in ds if e.name not in kho.BO_QUA), key=lambda x: (not x[0], x[1].lower())
+            )
         return {"con": [{"ten": ten, "thu_muc": tm} for tm, ten in con]}
     if not t.is_file():
         raise Loi(f"Không thấy tệp {duong}.", ma=404)
@@ -494,7 +666,9 @@ async def _lenh(o: WebSocket, ma: str):
     """Chỉ Chủ, và chỉ khi mở Zero từ chính máy này (câu 83)."""
     try:
         goc = o.headers.get("origin")
-        if not tu_may_nay(o) or goc and urlparse(goc).netloc != o.headers.get("host"):  # trang web lạ mở trong cùng trình duyệt cũng không vào được
+        if (
+            not tu_may_nay(o) or goc and urlparse(goc).netloc != o.headers.get("host")
+        ):  # trang web lạ mở trong cùng trình duyệt cũng không vào được
             raise Loi("Cửa sổ lệnh chỉ mở được trên chính máy này.", ma=403)
         n = chi_chu(ai(o))
         p = lay(bo(o, n), n["ma"], ma)

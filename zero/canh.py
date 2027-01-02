@@ -3,6 +3,7 @@
 Chỉ dùng thư viện có sẵn của Python và chạy bằng Python gốc của máy, không bằng `.venv`: cập nhật thay mã và thư viện ngay trong lúc người canh đang chạy. Đổi bản thì người canh cũng nghỉ và nhờ `Zero.cmd` trên đĩa mở người canh mới, nên chính tệp này đổi cũng không sao.
 
 `lan_chay.json` ở thư mục dữ liệu kể lần chạy này: {mo, pid, cong, luc, vi_sao, co_y, chot, chua_bao}. Zero ghi `luc`, `vi_sao`, `co_y` lúc biết mình sắp tắt. Người canh chốt khi Zero đã tắt hẳn. `chua_bao` là các lần tắt ngoài ý muốn chưa báo cho Chủ."""
+
 import argparse
 import http.client
 import json
@@ -127,8 +128,16 @@ def _chay_mot_lan(v, goc: Path, tham: list[str], tu_mo: bool, mo_trang: bool, da
     if not dang_chay:
         mo_so(goc)
         with open(goc / "man-hinh.log", "wb") as ra:
-            p = subprocess.Popen(["uv", "run", "--locked", "python", "-m", "zero", *tham, "--khong-mo"], cwd=GOC_MA, stdin=subprocess.DEVNULL, stdout=ra, stderr=subprocess.STDOUT, creationflags=he_may.AN, **he_may.NHOM,
-                                 env=os.environ | {"ZERO_CMD": "1", "ZERO_TU_MO": "1" if tu_mo else "", "PYTHONUTF8": "1"})
+            p = subprocess.Popen(
+                ["uv", "run", "--locked", "python", "-m", "zero", *tham, "--khong-mo"],
+                cwd=GOC_MA,
+                stdin=subprocess.DEVNULL,
+                stdout=ra,
+                stderr=subprocess.STDOUT,
+                creationflags=he_may.AN,
+                **he_may.NHOM,
+                env=os.environ | {"ZERO_CMD": "1", "ZERO_TU_MO": "1" if tu_mo else "", "PYTHONUTF8": "1"},
+            )
     while True:
         z = z or he_may.TienTrinh.nam(doc(goc).get("pid", 0))
         if z:
@@ -181,10 +190,16 @@ def _canh(v, goc: Path, tham: list[str], khoa, dang_chay: bool) -> None:
             _log(goc, f"{ke} Mở lại lần {len(tat)} sau {cho} giây.", loi=True)
             time.sleep(cho)
             continue
-        dau = "Zero không mở được." if viec == "khong_mo_duoc" else f"Zero tự tắt {len(tat)} lần trong {KHOANG // 60} phút nên đã dừng, không tự mở lại nữa."
+        dau = (
+            "Zero không mở được."
+            if viec == "khong_mo_duoc"
+            else f"Zero tự tắt {len(tat)} lần trong {KHOANG // 60} phút nên đã dừng, không tự mở lại nữa."
+        )
         _log(goc, f"{ke} {dau}", loi=True)
         nha()
-        return he_may.bao_loi(f"{dau}\n\nLần cuối tắt vì {lan['vi_sao']}\n\nDữ liệu vẫn còn nguyên. Mở lại bằng biểu tượng Zero. Vẫn lỗi thì gửi hai tệp này cho người viết code:\n{goc / 'zero.log'}\n{goc / 'man-hinh.log'}")
+        return he_may.bao_loi(
+            f"{dau}\n\nLần cuối tắt vì {lan['vi_sao']}\n\nDữ liệu vẫn còn nguyên. Mở lại bằng biểu tượng Zero. Vẫn lỗi thì gửi hai tệp này cho người viết code:\n{goc / 'zero.log'}\n{goc / 'man-hinh.log'}"
+        )
 
 
 def _da_doi_sang(goc: Path) -> Path | None:
@@ -201,7 +216,9 @@ def chay(tham: list[str]) -> None:
     goc = Path(v.goc).absolute()
     if den := _da_doi_sang(goc):
         if not (den / he_may.TEP_MO).is_file():
-            return he_may.bao_loi(f"Zero đã dời sang {den.parent.parent}, mà chưa thấy thư mục đó.\n\nỔ đĩa đang rút ra thì cắm lại rồi mở. Thư mục đó mất thật thì xoá tệp {goc / 'doi-nha.json'} để dùng lại bản cũ ở đây.")
+            return he_may.bao_loi(
+                f"Zero đã dời sang {den.parent.parent}, mà chưa thấy thư mục đó.\n\nỔ đĩa đang rút ra thì cắm lại rồi mở. Thư mục đó mất thật thì xoá tệp {goc / 'doi-nha.json'} để dùng lại bản cũ ở đây."
+            )
         return he_may.mo_lai_tu_dia(["--cong", str(v.cong), *(["--khong-mo"] if v.khong_mo else [])], den)
     khoa = None
     try:
@@ -209,17 +226,27 @@ def chay(tham: list[str]) -> None:
         khoa = he_may.khoa_mot(goc)
         san = dang_mo(v.cong)
         cu = doc(goc)
-        nhan = san and not cu.get("chot") and cu.get("cong") == v.cong and he_may.TienTrinh.nam(cu["pid"])  # người canh trước bị giết, Zero của nó còn chạy: nhận về canh tiếp
+        nhan = (
+            san and not cu.get("chot") and cu.get("cong") == v.cong and he_may.TienTrinh.nam(cu["pid"])
+        )  # người canh trước bị giết, Zero của nó còn chạy: nhận về canh tiếp
         if not khoa or san and not nhan:
             han = time.monotonic() + 90
             while not (co := dang_mo(v.cong)) and time.monotonic() < han:
                 time.sleep(0.5)
             if v.khong_mo:
                 return
-            return he_may.mo_trinh_duyet(v.cong) if co else he_may.bao_loi(f"Zero đang mở nhưng chưa trả lời ở cổng {v.cong}. Đợi vài phút rồi bấm lại. Nhật ký: {goc / 'zero.log'}")
+            return (
+                he_may.mo_trinh_duyet(v.cong)
+                if co
+                else he_may.bao_loi(
+                    f"Zero đang mở nhưng chưa trả lời ở cổng {v.cong}. Đợi vài phút rồi bấm lại. Nhật ký: {goc / 'zero.log'}"
+                )
+            )
         if not san and (ai := _ai_giu(v.cong)):
             _log(goc, f"Không mở được Zero: cổng {v.cong} đang bị {ai} dùng.", loi=True)
-            return he_may.bao_loi(f"Zero không mở được vì một chương trình khác đang chiếm cổng {v.cong}: {ai}.\n\nTắt chương trình đó hoặc khởi động lại máy, rồi mở lại Zero.")
+            return he_may.bao_loi(
+                f"Zero không mở được vì một chương trình khác đang chiếm cổng {v.cong}: {ai}.\n\nTắt chương trình đó hoặc khởi động lại máy, rồi mở lại Zero."
+            )
         _canh(v, goc, tham, khoa, bool(nhan))
     except Exception as e:
         if khoa:
@@ -235,7 +262,15 @@ def tha(tham: list[str]) -> int:
     """Thả người canh ra chạy ẩn. Nó chết ngay thì trả mã lỗi để `Zero.cmd` nói với người dùng."""
     py = Path(sys._base_executable)
     khong_cua_so = py.with_name("pythonw.exe")
-    p = subprocess.Popen([str(khong_cua_so if khong_cua_so.exists() else py), "-m", "zero.canh", "chay", *tham], cwd=GOC_MA, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=he_may.AN, **he_may.NHOM)
+    p = subprocess.Popen(
+        [str(khong_cua_so if khong_cua_so.exists() else py), "-m", "zero.canh", "chay", *tham],
+        cwd=GOC_MA,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        creationflags=he_may.AN,
+        **he_may.NHOM,
+    )
     try:
         return p.wait(1)
     except subprocess.TimeoutExpired:

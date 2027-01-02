@@ -1,6 +1,7 @@
 """Kiểm câu bot định gửi cho khách bằng code: giá, giờ, số điện thoại, địa chỉ, tên hàng, lời hứa nào không có trong tài liệu của tiệm thì chỉ ra. Hàm thuần, không gọi model.
 
 Luật nghiêng về phía chặn: chặn nhầm thì khách đợi người trả lời, còn lọt thì tiệm phải bán theo giá sai."""
+
 import re
 import unicodedata
 from dataclasses import dataclass, field
@@ -10,33 +11,63 @@ from itertools import combinations
 
 from . import kho, so_lieu
 
-_KHONG_PHAI_HANG = re.compile(r"\b(phi|ship|giao|mien|giam|don|coc|hotline|dat lich|van chuyen|khuyen mai|uu dai|tang|tong|voucher|ma|thue|vat|diem|the)\b")
-_QUY_DINH = re.compile(r"(?:mỗi|cứ|nếu|khi|từ|trên|dưới|tối thiểu|moi)\b", re.I)  # "Mỗi ly từ 30.000đ được một dấu" là quy định, không phải món tên "Mỗi ly"
-_HET = re.compile(r"\b(?:het hang|tam het|dang het|het size|ngung ban|ngung kinh doanh|sold out|out of stock|khong con|chua ve)\b|\|\s*het\s*(?:\||$)|\thet\s*(?:\t|$)")
+_KHONG_PHAI_HANG = re.compile(
+    r"\b(phi|ship|giao|mien|giam|don|coc|hotline|dat lich|van chuyen|khuyen mai|uu dai|tang|tong|voucher|ma|thue|vat|diem|the)\b"
+)
+_QUY_DINH = re.compile(
+    r"(?:mỗi|cứ|nếu|khi|từ|trên|dưới|tối thiểu|moi)\b", re.I
+)  # "Mỗi ly từ 30.000đ được một dấu" là quy định, không phải món tên "Mỗi ly"
+_HET = re.compile(
+    r"\b(?:het hang|tam het|dang het|het size|ngung ban|ngung kinh doanh|sold out|out of stock|khong con|chua ve)\b|\|\s*het\s*(?:\||$)|\thet\s*(?:\t|$)"
+)
 _CON = re.compile(r"\b(?:con hang|con ban|con san|san hang|co san|con nhieu|con size|con mau|con a|con nhe|con nha|van con)\b")
-_CON_MAY = re.compile(r"\bcòn (?:lại |đúng |khoảng |chừng |được |đến |tới )?(\d{1,4})(?![\d%/]|[.,:]\d|\s?(?:k|đ|h|tr|giờ|phút|ngày|tuần|tháng|năm|tiếng|đồng|nghìn|ngàn|triệu)(?!\w))", re.I)  # "còn 12 cái" là số tồn, "còn 405.000đ" là tiền
+_CON_MAY = re.compile(
+    r"\bcòn (?:lại |đúng |khoảng |chừng |được |đến |tới )?(\d{1,4})(?![\d%/]|[.,:]\d|\s?(?:k|đ|h|tr|giờ|phút|ngày|tuần|tháng|năm|tiếng|đồng|nghìn|ngàn|triệu)(?!\w))",
+    re.I,
+)  # "còn 12 cái" là số tồn, "còn 405.000đ" là tiền
 _PHU = re.compile(r"\b(?:khong|chua|chang|ko|k|het|dung|ngung)\b")
 _DIEN_THOAI = re.compile(r"(?<![\d.,])(?:\+?84|0|1[89]00)(?:[ .\-]?\d){4,10}(?!\d)")
-_GIO = re.compile(r"(?<![\d.,/])(\d{1,2})\s?(?:h|giờ|gio|:)\s?(\d{2})?(?!\d)\s*(rưỡi|ruoi)?\s*(sáng|trưa|chiều|tối|đêm|sang|trua|chieu|toi|dem)?(?!\w)", re.I)
-_KHOANG = re.compile(r"(\d+)(?:\s?(?:-|đến|tới|den|toi)\s?(\d+))?\s?(ngày|tiếng|phút|tuần|tháng|năm|ngay|tieng|phut|tuan|thang|nam)(?!\w)(?! ?\d)", re.I)
+_GIO = re.compile(
+    r"(?<![\d.,/])(\d{1,2})\s?(?:h|giờ|gio|:)\s?(\d{2})?(?!\d)\s*(rưỡi|ruoi)?\s*(sáng|trưa|chiều|tối|đêm|sang|trua|chieu|toi|dem)?(?!\w)",
+    re.I,
+)
+_KHOANG = re.compile(
+    r"(\d+)(?:\s?(?:-|đến|tới|den|toi)\s?(\d+))?\s?(ngày|tiếng|phút|tuần|tháng|năm|ngay|tieng|phut|tuan|thang|nam)(?!\w)(?! ?\d)", re.I
+)
 _NGAY = re.compile(r"(?<![\d.,])(\d{1,2})[/-](\d{1,2})(?:[/-]\d{2,4})?(?![\d.,])")
 _THU = re.compile(r"\b(?:thu (?:hai|ba|tu|nam|sau|bay|[2-7])|chu nhat|cuoi tuan|ngay le|tet)\b")
 _LIEN = re.compile(r"https?://\S+|www\.\S+|[\w.+-]+@[\w-]+\.\w+|\b[\w-]+\.(?:com|vn|net|org|shop|store)(?:\.vn)?\b", re.I)
 _PHAN_TRAM = re.compile(r"(\d+(?:[.,]\d+)?)\s?(?:%|phần trăm|phan tram)", re.I)
 _HEN = re.compile(r"\b(?:hen|lich|ghi|dat|xep|giu cho)\b")
-_HOA = "[" + "".join(c for c in map(chr, range(65, 0x1EFA)) if c.isupper() and (c < "[" or 0xC0 <= ord(c) < 0x1B1 or ord(c) >= 0x1EA0)) + "]"
+_HOA = (
+    "[" + "".join(c for c in map(chr, range(65, 0x1EFA)) if c.isupper() and (c < "[" or 0xC0 <= ord(c) < 0x1B1 or ord(c) >= 0x1EA0)) + "]"
+)
 _TEN_RIENG = re.compile(rf"(?<!\w){_HOA}[\w'\u2019]*(?:\s+{_HOA}[\w'\u2019]*)*")
 _SO_NHA = re.compile(rf"(?<![\d.,])(\d+\w?(?:/\d+\w?)*)\s+(?:đường\s+|phố\s+)?({_HOA}\w+(?:\s+{_HOA}\w+)*)")
 # Từ viết hoa không phải tên hàng hay địa chỉ
-_DUNG_DUOC = set("da vang anh chi em shop tiem ai ok zalo facebook messenger telegram threads fanpage page inbox minh ban quy khach co chu bac hom nay ngay mai gia don size s m l xl xxl vnd dong viet nam thu chu nhat hai ba tu nam sau bay "
-                 "monday tuesday wednesday thursday friday saturday sunday january february march april may june july august september october november december am pm "
-                 "cam on xin chao loi neu con va hoac de khi hien tai ben nhan vien sdt so dien thoai dia chi ten qr id kg gr ml cm mm".split())
+_DUNG_DUOC = set(
+    "da vang anh chi em shop tiem ai ok zalo facebook messenger telegram threads fanpage page inbox minh ban quy khach co chu bac hom nay ngay mai gia don size s m l xl xxl vnd dong viet nam thu chu nhat hai ba tu nam sau bay "
+    "monday tuesday wednesday thursday friday saturday sunday january february march april may june july august september october november december am pm "
+    "cam on xin chao loi neu con va hoac de khi hien tai ben nhan vien sdt so dien thoai dia chi ten qr id kg gr ml cm mm".split()
+)
 # Lời làm thay người, bot không bao giờ được nói dù tài liệu có chữ gì
-_LAM_THAY = re.compile(r"\b(?:em|shop|tiem|ben em|he thong)?\s*da (?:dat|chot|len|hoan|huy|doi|xac nhan|tao|giu|gui)(?: xong)?(?: giup)?(?: don| lich| hang| tien| tra| cho| san pham)\b|\bdon (?:cua (?:anh|chi|minh|ban) )?da duoc (?:chot|xac nhan|dat)\b")
+_LAM_THAY = re.compile(
+    r"\b(?:em|shop|tiem|ben em|he thong)?\s*da (?:dat|chot|len|hoan|huy|doi|xac nhan|tao|giu|gui)(?: xong)?(?: giup)?(?: don| lich| hang| tien| tra| cho| san pham)\b|\bdon (?:cua (?:anh|chi|minh|ban) )?da duoc (?:chot|xac nhan|dat)\b"
+)
 _NOI_DOI = re.compile(r"\b(?:khong phai (?:la )?(?:bot|ai|robot|may|chatbot|tro ly ai)|(?:em|minh) la (?:nguoi that|nhan vien))\b")
 # Điều tốn tiền của tiệm: chỉ được nói khi tài liệu cũng nói. Mỗi nhóm là các cách gọi cùng một thứ
-_HUA = {"giảm giá": r"giam gia|giam \d|giam them|giam cho|bot cho|chiet khau|khuyen mai|uu dai|sale|voucher|ma giam", "tặng kèm": r"tang kem|duoc tang|qua tang|tang anh|tang chi|tang them", "miễn phí": r"mien phi|free ?ship|mien ship|khong mat phi",
-        "hoàn tiền": r"hoan tien|hoan lai|tra lai tien", "đền bù": r"den bu|boi thuong|den tien", "bảo hành": r"bao hanh", "đổi trả": r"doi tra|doi hang|tra hang|doi size", "cam kết": r"cam ket|dam bao", "trả góp": r"tra gop", "thu tiền tại nhà": r"\bcod\b|thu tien khi|nhan hang tra tien|thanh toan khi nhan"}
+_HUA = {
+    "giảm giá": r"giam gia|giam \d|giam them|giam cho|bot cho|chiet khau|khuyen mai|uu dai|sale|voucher|ma giam",
+    "tặng kèm": r"tang kem|duoc tang|qua tang|tang anh|tang chi|tang them",
+    "miễn phí": r"mien phi|free ?ship|mien ship|khong mat phi",
+    "hoàn tiền": r"hoan tien|hoan lai|tra lai tien",
+    "đền bù": r"den bu|boi thuong|den tien",
+    "bảo hành": r"bao hanh",
+    "đổi trả": r"doi tra|doi hang|tra hang|doi size",
+    "cam kết": r"cam ket|dam bao",
+    "trả góp": r"tra gop",
+    "thu tiền tại nhà": r"\bcod\b|thu tien khi|nhan hang tra tien|thanh toan khi nhan",
+}
 
 
 @dataclass
@@ -54,6 +85,7 @@ class Mon:
 @dataclass
 class Nguon:
     """Điều tiệm đã nói: tài liệu và các câu trả lời đã được duyệt."""
+
     chu: str
     mon: list[Mon]
     gon: str
@@ -82,7 +114,13 @@ def ket_chuyen(khach: str, tiem: str) -> bool:
     ket = False
     for d in khach.split("\n"):
         g = gon(d)
-        if "?" in d or not d.strip() or g and not NHAN_DAN.fullmatch(d.strip()) and not re.fullmatch(rf"(?:(?:{_KET}|{_UNG}|{_DEM})(?: |$))+", g):
+        if (
+            "?" in d
+            or not d.strip()
+            or g
+            and not NHAN_DAN.fullmatch(d.strip())
+            and not re.fullmatch(rf"(?:(?:{_KET}|{_UNG}|{_DEM})(?: |$))+", g)
+        ):
             return False
         ket |= bool(re.search(rf"\b(?:{_KET})\b", g))
     return ket or "?" not in tiem and not vua_bao_gia(tiem)
@@ -90,7 +128,10 @@ def ket_chuyen(khach: str, tiem: str) -> bool:
 
 def vua_bao_gia(tiem: str) -> bool:
     """Câu của tiệm chỉ là giá một món, chưa phải tổng của đơn, phí giao hay lời nhận đơn."""
-    return any(co_dv for *_, co_dv in tien(tiem)) and not re.search(r"\b(?:tong|het|phi|giao|ship|ghi|don|coc|giam|tang|chuyen khoan|ck)\b|\b(?!(?:1|mot) )(?:\d{1,3}|hai|ba|bon|nam|sau|bay|tam|chin|muoi) (?:ly|coc|phan|cai|hop|chai|suat|mieng)\b", gon(tiem))
+    return any(co_dv for *_, co_dv in tien(tiem)) and not re.search(
+        r"\b(?:tong|het|phi|giao|ship|ghi|don|coc|giam|tang|chuyen khoan|ck)\b|\b(?!(?:1|mot) )(?:\d{1,3}|hai|ba|bon|nam|sau|bay|tam|chin|muoi) (?:ly|coc|phan|cai|hop|chai|suat|mieng)\b",
+        gon(tiem),
+    )
 
 
 def tien(chu: str) -> list[tuple[float, float, int, int, bool]]:
@@ -107,17 +148,21 @@ def tien(chu: str) -> list[tuple[float, float, int, int, bool]]:
     return ra
 
 
-_TIEN_TRON = re.compile(r"(?<![\d.,/])(?<!năm )(?:([1-9]\d{3,8})(?:\s?(đồng|vnđ|vnd|đ)(?!\w)|(?![\d\w%/]|[.,:]\d))|([1-9]\d{0,3})(k)(?!\w))", re.I)
+_TIEN_TRON = re.compile(
+    r"(?<![\d.,/])(?<!năm )(?:([1-9]\d{3,8})(?:\s?(đồng|vnđ|vnd|đ)(?!\w)|(?![\d\w%/]|[.,:]\d))|([1-9]\d{0,3})(k)(?!\w))", re.I
+)
 _DEM_DUOC = re.compile(r"\s*(?:ly|ống|cái|chiếc|hộp|phần|suất|người|khách|kg|ký|gam|gram|g|ml|lít|lần|bước|chỗ|bàn|bộ|gói|túi)\b", re.I)
 
 
 def viet_tien(chu: str) -> str:
     """Tiền viết liền thì thêm dấu chấm và chữ đ: "45000đ", "45k", "45000 một ly" thành "45.000đ". "5000 ống" là số lượng thì để yên."""
+
     def mot(m: re.Match) -> str:
         v = int(m[1] or m[3]) * (1000 if m[4] else 1)
         if not (m[2] or m[4]) and (v < 10_000 or v % 500 or _DEM_DUOC.match(chu, m.end())):
             return m[0]
         return f"{v:,}đ".replace(",", ".")
+
     return _TIEN_TRON.sub(mot, chu)
 
 
@@ -125,10 +170,14 @@ def _o_ten(dong: str) -> str:
     """Tên món ở đầu một dòng có giá: ô đầu tiên của bảng là chữ, hay phần đứng trước giá."""
     if "\t" in dong or dong.count("|") > 1:
         o = [x.strip() for x in re.split(r"\t|\|", dong.split(": |", 1)[-1])]
-        return max((x for x in o if re.search(r"[^\W\d_]{2}", x) and not tien(x)), key=lambda x: (len(x.split()) > 1, -o.index(x)), default="")
+        return max(
+            (x for x in o if re.search(r"[^\W\d_]{2}", x) and not tien(x)), key=lambda x: (len(x.split()) > 1, -o.index(x)), default=""
+        )
     t = tien(dong)
-    truoc = dong[:t[0][2]] if t else dong
-    return re.sub(r"(?:giá|gia|chỉ|còn|là|từ|[:\-\u2013=(,])\s*$", "", re.sub(r"^\s*(?:[-*•+]|\d+[.)])\s*", "", truoc).strip(), flags=re.I).strip(" *:-\u2013=(,")
+    truoc = dong[: t[0][2]] if t else dong
+    return re.sub(
+        r"(?:giá|gia|chỉ|còn|là|từ|[:\-\u2013=(,])\s*$", "", re.sub(r"^\s*(?:[-*•+]|\d+[.)])\s*", "", truoc).strip(), flags=re.I
+    ).strip(" *:-\u2013=(,")
 
 
 _CO = {"S": "nho|s|small", "M": "vua|m|medium|trung", "L": "lon|l|to|bu|large|big", "XL": "xl|dai"}
@@ -141,7 +190,11 @@ def cac_co(chu: str, ro: bool = False) -> set[str]:
 
 
 def _o_bang(dong: str) -> list[str]:
-    return [x.strip(" *") for x in re.split(r"\t|\|", dong.split(": |", 1)[-1].strip().strip("|"))] if "\t" in dong or dong.count("|") > 1 else []
+    return (
+        [x.strip(" *") for x in re.split(r"\t|\|", dong.split(": |", 1)[-1].strip().strip("|"))]
+        if "\t" in dong or dong.count("|") > 1
+        else []
+    )
 
 
 _COT_LOAI = re.compile(r"\b(?:co|size|loai|kich (?:thuoc|co)|quy cach|dung tich|trong luong|khoi luong|mau(?: sac)?|vi|huong vi)\b")
@@ -157,27 +210,50 @@ def _cot(than: str, t: list, dau: list[str]) -> dict[str, float]:
     if o := _o_bang(than):
         co = [(dau[i], g[0][0]) for i, x in enumerate(o) if (g := tien(x))] if len(o) == len(dau) else []
     else:
-        co = [(m[1], v) for i, (v, _, a, _, _) in enumerate(t) if (m := _CO_CUOI.search(" " + than[t[i - 1][3] if i else 0:a].rstrip(" :=(")))]
+        co = [
+            (m[1], v)
+            for i, (v, _, a, _, _) in enumerate(t)
+            if (m := _CO_CUOI.search(" " + than[t[i - 1][3] if i else 0 : a].rstrip(" :=(")))
+        ]
     return dict(co) if len(co) == len(t) == len({gon(k) for k, _ in co}) and all(gon(k) for k, _ in co) else {}
 
 
 @lru_cache(maxsize=32)
 def doc_nguon(chu: str) -> Nguon:
-    mon, phi, dau = [], False, []  # dau: hàng tên cột gần nhất. phi: đang ở mục nói về giao hàng, quy định, nên các dòng của nó không phải hàng
+    mon, phi, dau = (
+        [],
+        False,
+        [],
+    )  # dau: hàng tên cột gần nhất. phi: đang ở mục nói về giao hàng, quy định, nên các dòng của nó không phải hàng
     for d in chu.splitlines():
         muc = re.match(r"[^|\t]{2,60}?: (?=[-*|])", d)
         if muc or not d.strip():
             phi = bool(muc and _KHONG_PHAI_HANG.search(gon(muc[0])))
-        than = d[muc.end():] if muc and tien(d[muc.end():]) else d
+        than = d[muc.end() :] if muc and tien(d[muc.end() :]) else d
         if not (t := tien(than)):
             if (o := _o_bang(d)) and any(gon(x) for x in o):
                 dau = o
-            if _HET.search(kho.bo_dau(d)) and (ten := re.split(r"[:|\t(]| - | đang | tạm | hết ", than.strip(" -*|"))[0].strip()) and len(ten) < 60:
+            if (
+                _HET.search(kho.bo_dau(d))
+                and (ten := re.split(r"[:|\t(]| - | đang | tạm | hết ", than.strip(" -*|"))[0].strip())
+                and len(ten) < 60
+            ):
                 mon.append(Mon(ten, [], True, True, d, gon(ten).split()))
             continue
         ten = _o_ten(than)
         if 1 < len(ten) < 90 and (tu := gon(ten).split()):
-            mon.append(Mon(ten, [x[0] for x in t], bool(_HET.search(kho.bo_dau(d))), not phi and not _KHONG_PHAI_HANG.search(" ".join(tu)) and not _QUY_DINH.match(ten) and len(tu) < 12, d, tu, cot := _cot(than, t, dau) if len(t) > 1 else {}, _loai(than, ten, dau)))
+            mon.append(
+                Mon(
+                    ten,
+                    [x[0] for x in t],
+                    bool(_HET.search(kho.bo_dau(d))),
+                    not phi and not _KHONG_PHAI_HANG.search(" ".join(tu)) and not _QUY_DINH.match(ten) and len(tu) < 12,
+                    d,
+                    tu,
+                    cot := _cot(than, t, dau) if len(t) > 1 else {},
+                    _loai(than, ten, dau),
+                )
+            )
             if cot and not _o_bang(than):  # "Trà đào: cỡ vừa 45.000đ, cỡ lớn 52.000đ" thì tên món là Trà đào
                 mon[-1].ten = _CO_CUOI.sub("", ten).strip(" :,(-")
     g = gon(chu)
@@ -213,7 +289,11 @@ def _gan(v: float, sai: float, ds) -> bool:
 
 def _so_luong(chu: str) -> set[int]:
     chu_so = {"hai": 2, "ba": 3, "bon": 4, "nam": 5, "sau": 6, "bay": 7, "tam": 8, "chin": 9, "muoi": 10, "doi": 2, "cap": 2}
-    return {1} | {int(x) for x in re.findall(r"(?<![\d.,])(\d{1,4})(?![\d.,]*\d)", chu)} | {s for t, s in chu_so.items() if re.search(rf"\b{t}\b", kho.bo_dau(chu))}
+    return (
+        {1}
+        | {int(x) for x in re.findall(r"(?<![\d.,])(\d{1,4})(?![\d.,]*\d)", chu)}
+        | {s for t, s in chu_so.items() if re.search(rf"\b{t}\b", kho.bo_dau(chu))}
+    )
 
 
 def _gia_la(tra: str, khach: str, n: Nguon, dan_gia: list[float] = ()) -> list[str]:
@@ -228,20 +308,34 @@ def _gia_la(tra: str, khach: str, n: Nguon, dan_gia: list[float] = ()) -> list[s
         cung_dong = [x for x in truoc if x[0] >= dau]
         ung = cung_dong[-1:] or [x for x in nhac if b <= x[0] < cuoi][:1] or truoc[-1:] or nhac_khach[-1:]
         mon = [m for x in ung for m in x[2]]
-        doan = gon(tra[max(dau, *(x[3] for x in cac if x[3] <= a), 0) if any(x[3] <= a for x in cac) else dau:cuoi])
+        doan = gon(tra[max(dau, *(x[3] for x in cac if x[3] <= a), 0) if any(x[3] <= a for x in cac) else dau : cuoi])
         if mon and any(m.hang for m in mon):
             duoc = any(_gan(v, sai * max(q, 1) if q > 1 else sai, (g * q for m in mon for g in m.gia)) for q in sl)
         else:
-            duoc = any(_gan(v, sai, m.gia) and (m in mon or len(set(doan.split()) & set(gon(m.dong).split())) > 1) for m in n.mon if not m.hang) or not mon and _gan(v, sai, n.so)
+            duoc = (
+                any(
+                    _gan(v, sai, m.gia) and (m in mon or len(set(doan.split()) & set(gon(m.dong).split())) > 1) for m in n.mon if not m.hang
+                )
+                or not mon
+                and _gan(v, sai, n.so)
+            )
         # phí, mức tiền trong quy định: câu phải nói đúng chuyện của dòng đó
-        duoc = duoc or any(_gan(v, sai, m.gia) and len(set(doan.split()) & set(gon(m.dong).split()) - {"anh", "chi", "em", "a", "co", "la", "dong", "d"}) > 1 for m in phi)
+        duoc = duoc or any(
+            _gan(v, sai, m.gia)
+            and len(set(doan.split()) & set(gon(m.dong).split()) - {"anh", "chi", "em", "a", "co", "la", "dong", "d"}) > 1
+            for m in phi
+        )
         # tổng của những thứ đã nói, có bớt theo phần trăm ghi trong tài liệu
         if not duoc:
             thu = [g * q for x in [*nhac, *nhac_khach] for m in x[2] if m.hang for g in m.gia for q in sl if q > 0]
             thu = list(dict.fromkeys([*xong, *thu]))[:14]
             le = [g for m in phi for g in m.gia]
             tong = {sum(c) for r in range(1, 5) for c in combinations(thu, r)} if thu else set()
-            tong |= {t + g for t in tong for g in le} | {t * (1 - p / 100) for t in tong for p in giam} | {t * p / 100 for t in tong for p in giam}
+            tong |= (
+                {t + g for t in tong for g in le}
+                | {t * (1 - p / 100) for t in tong for p in giam}
+                | {t * p / 100 for t in tong for p in giam}
+            )
             duoc = bool(re.search(r"\b(?:tong|het|cong|thanh tien|tat ca|bot|giam|coc|la|=)\b", gon(tra[dau:cuoi]))) and _gan(v, sai, tong)
         if not duoc and not co_vi and re.search(rf"(?<!\d){re.escape(tra[a:b].strip())}(?!\d)", khach):
             duoc = True  # số lượng khách vừa nói, không phải tiền
@@ -268,7 +362,11 @@ def hen_luc(luc: str, nay: datetime) -> datetime | None:
     if len(gio) != 1 or not (ngay or noi):
         return None
     try:
-        d = datetime(nay.year, int(ngay[2]), int(ngay[1])) if ngay else datetime(nay.year, nay.month, nay.day) + timedelta(days=noi[1] == "mai")
+        d = (
+            datetime(nay.year, int(ngay[2]), int(ngay[1]))
+            if ngay
+            else datetime(nay.year, nay.month, nay.day) + timedelta(days=noi[1] == "mai")
+        )
     except ValueError:
         return None
     if ngay and abs((d - nay.replace(tzinfo=None)).days) > 180:  # hẹn 2/1 ghi từ cuối tháng 12
@@ -291,10 +389,14 @@ def _gio_la(tra: str, khach: str, n: Nguon, ho: bool = False) -> list[str]:
             if khoang(m[0]) - khoang(n.chu) and not (khach_duoc and khoang(m[0]) <= khoang(khach)):
                 loi.append(m[0].strip())
         for m in _NGAY.finditer(d):
-            if not any(m[0] in c for c in (n.chu, khach)) and f"{int(m[1])}/{int(m[2])}" not in {f"{int(a)}/{int(b)}" for c in (n.chu, khach) for a, b in _NGAY.findall(c)}:
+            if not any(m[0] in c for c in (n.chu, khach)) and f"{int(m[1])}/{int(m[2])}" not in {
+                f"{int(a)}/{int(b)}" for c in (n.chu, khach) for a, b in _NGAY.findall(c)
+            }:
                 loi.append(m[0])
         for m in _THU.finditer(g):
-            if m[0] not in n.gon and not (khach_duoc and (m[0] in gon(khach) or m[0] in ("thu bay", "thu 7", "chu nhat") and "cuoi tuan" in gon(khach))):
+            if m[0] not in n.gon and not (
+                khach_duoc and (m[0] in gon(khach) or m[0] in ("thu bay", "thu 7", "chu nhat") and "cuoi tuan" in gon(khach))
+            ):
                 loi.append(m[0])
     return loi
 
@@ -303,19 +405,27 @@ def _lien_lac_la(tra: str, khach: str, n: Nguon) -> list[str]:
     chi_so = lambda c: re.sub(r"\D", "", c)  # noqa: E731
     co = [chi_so(m[0])[-9:] for c in (n.chu, khach) for m in _DIEN_THOAI.finditer(c)]
     loi = [m[0].strip() for m in _DIEN_THOAI.finditer(tra) if chi_so(m[0])[-9:] not in co]
-    return loi + [m[0] for m in _LIEN.finditer(tra) if m[0].rstrip(".,)").lower() not in n.chu.lower() and m[0].rstrip(".,)").lower() not in khach.lower()]
+    return loi + [
+        m[0]
+        for m in _LIEN.finditer(tra)
+        if m[0].rstrip(".,)").lower() not in n.chu.lower() and m[0].rstrip(".,)").lower() not in khach.lower()
+    ]
 
 
 def _ten_la(tra: str, khach: str, n: Nguon, quen: str) -> list[str]:
     biet, loi = n.tu | set(gon(khach).split()) | set(gon(quen).split()) | _DUNG_DUOC, []
     for m in _TEN_RIENG.finditer(tra):
         tu = m[0].split()
-        if not m.start() or re.search(r"(?:^|[.!?:;\n(\"“•\-*|]|\bạ,?|[^\w\s,/&+]) *$", tra[:m.start()]):
+        if not m.start() or re.search(r"(?:^|[.!?:;\n(\"“•\-*|]|\bạ,?|[^\w\s,/&+]) *$", tra[: m.start()]):
             tu = tu[1:]  # chữ đầu câu viết hoa là lẽ thường
         if la := [t for t in tu if gon(t) and not re.fullmatch(r"I(?:['\u2019]\w+)?", t) and not set(gon(t).split()) <= biet]:
             loi.append(" ".join(la))
     van = f" {n.gon} {gon(khach)} {gon(quen)} "
-    return loi + [m[0] for m in _SO_NHA.finditer(tra) if not tien(m[0]) and gon(m[2]) and f" {gon(m[0])} " not in van and not nhac_toi(m[2], n) and gon(m[2]).split()[0] not in _DUNG_DUOC]
+    return loi + [
+        m[0]
+        for m in _SO_NHA.finditer(tra)
+        if not tien(m[0]) and gon(m[2]) and f" {gon(m[0])} " not in van and not nhac_toi(m[2], n) and gon(m[2]).split()[0] not in _DUNG_DUOC
+    ]
 
 
 def _mon_la(mon: list[str], khach: str, n: Nguon) -> list[str]:
@@ -327,11 +437,21 @@ def _mon_la(mon: list[str], khach: str, n: Nguon) -> list[str]:
 def _ton_la(tra: str, n: Nguon, khach: str) -> list[str]:
     """Nói còn hàng trong khi tài liệu ghi hết, hoặc tài liệu không nói gì tới còn hay hết."""
     nhac_khach = nhac_toi(khach, n)
-    co = {m[0] for d in n.chu.splitlines() for bang in ["|" in d or "\t" in d or bool(re.search(r"\b(?:con|ton|so luong)\b", gon(d)))] for m in re.finditer(r"\d+", d) if bang or _DEM_DUOC.match(d, m.end())}  # số nhà, giờ mở cửa thì không làm chứng cho số tồn
+    co = {
+        m[0]
+        for d in n.chu.splitlines()
+        for bang in ["|" in d or "\t" in d or bool(re.search(r"\b(?:con|ton|so luong)\b", gon(d)))]
+        for m in re.finditer(r"\d+", d)
+        if bang or _DEM_DUOC.match(d, m.end())
+    }  # số nhà, giờ mở cửa thì không làm chứng cho số tồn
     loi = [f"{m[0]} mà tài liệu không ghi số đó" for m in _CON_MAY.finditer(tra) if m[1] not in co]
     for d in re.split(r"(?<=[.!?;\n])\s*", tra):
         g = gon(d)
-        if not (m := _CON.search(g)) or _PHU.search(g[max(0, m.start() - 14):m.start()]) or re.search(r"\bkhong\b", g[m.end():m.end() + 12]):
+        if (
+            not (m := _CON.search(g))
+            or _PHU.search(g[max(0, m.start() - 14) : m.start()])
+            or re.search(r"\bkhong\b", g[m.end() : m.end() + 12])
+        ):
             continue
         mon = [x for _, _, ds in (nhac_toi(d, n) or nhac_khach[-1:]) for x in ds if x.hang]
         if any(x.het for x in mon) and not any(not x.het for x in mon):
@@ -344,34 +464,83 @@ def _ton_la(tra: str, n: Nguon, khach: str) -> list[str]:
 def _hua_la(tra: str, n: Nguon) -> list[str]:
     loi = []
     for cau in re.split(r"(?<=[.!?;\n])\s*", tra):
-        if re.search(r"\b(?:chua ro|khong ro|chua co thong tin|khong co thong tin|chua chac|em (?:xem|hoi|kiem tra|bao) (?:roi|lai|xong)|de em (?:xem|hoi|kiem tra))\b", gon(cau)):
+        if re.search(
+            r"\b(?:chua ro|khong ro|chua co thong tin|khong co thong tin|chua chac|em (?:xem|hoi|kiem tra|bao) (?:roi|lai|xong)|de em (?:xem|hoi|kiem tra))\b",
+            gon(cau),
+        ):
             continue  # nói mình chưa rõ, để xem lại chuyện đó thì không phải là hứa
         for d in cau.split(","):
             g = gon(d)
             for ten, mau in _HUA.items():
-                if (m := re.search(rf"\b(?:{mau})\b", g)) and not re.search(rf"\b(?:{mau})\b", n.gon) and not _PHU.search(g[:m.start()]):
+                if (m := re.search(rf"\b(?:{mau})\b", g)) and not re.search(rf"\b(?:{mau})\b", n.gon) and not _PHU.search(g[: m.start()]):
                     loi.append(ten)
     return loi
 
 
-def kiem(tra: str, khach: str, n: Nguon, *, quen: str = "", mon: list[str] = (), loi_dan: str = "", cong_khai: bool = False, ho: bool = False, dan_gia: list[float] = (), n_so: Nguon | None = None) -> list[dict]:
+def kiem(
+    tra: str,
+    khach: str,
+    n: Nguon,
+    *,
+    quen: str = "",
+    mon: list[str] = (),
+    loi_dan: str = "",
+    cong_khai: bool = False,
+    ho: bool = False,
+    dan_gia: list[float] = (),
+    n_so: Nguon | None = None,
+) -> list[dict]:
     """Các chỗ không được gửi: [{loai, chi_tiet}], trống là gửi được. `khach`: lời khách trong cuộc này. `quen`: tên tiệm, tên khách. `mon`: các món model khai là tiệm có. `cong_khai`: câu hiện dưới bài đăng, ai cũng đọc được. `ho`: người của tiệm sẽ đọc rồi tự gửi, nên nhắc lại giờ khách xin là được. `dan_gia`: giá đọc thẳng từ nguồn mà câu này dẫn. `n_so`: nơi được làm chứng cho con số, hẹp hơn `n` khi trong `n` có câu tiệm nói từ trước, giá có khi đã cũ."""
     g, n_so = gon(tra), n_so or n
-    phan = {"gia": ("giá không có trong tài liệu", _gia_la(tra, khach, n_so, dan_gia)), "gio": ("giờ, ngày, thời hạn không có trong tài liệu", _gio_la(tra, khach, n_so, ho)),
-            "lien_lac": ("số điện thoại, địa chỉ mạng không có trong tài liệu", _lien_lac_la(tra, khach, n_so)), "ten": ("tên không có trong tài liệu", [*_ten_la(tra, khach, n, quen), *_mon_la(mon, khach, n)]),
-            "ton": ("nói còn hàng", _ton_la(tra, n, khach)), "hua": ("hứa điều tài liệu không nói", _hua_la(tra, n)),
-            "phan_tram": ("phần trăm không có trong tài liệu", [m[0] for m in _PHAN_TRAM.finditer(tra) if m[1].replace(",", ".") not in {x.replace(",", ".") for x in _PHAN_TRAM.findall(n_so.chu)}]),
-            "lam_thay": ("nói đã làm việc mà chỉ nhân viên mới làm", [m[0].strip() for m in _LAM_THAY.finditer(g)]), "noi_doi": ("chối mình là AI", [m[0] for m in _NOI_DOI.finditer(g)])}
+    phan = {
+        "gia": ("giá không có trong tài liệu", _gia_la(tra, khach, n_so, dan_gia)),
+        "gio": ("giờ, ngày, thời hạn không có trong tài liệu", _gio_la(tra, khach, n_so, ho)),
+        "lien_lac": ("số điện thoại, địa chỉ mạng không có trong tài liệu", _lien_lac_la(tra, khach, n_so)),
+        "ten": ("tên không có trong tài liệu", [*_ten_la(tra, khach, n, quen), *_mon_la(mon, khach, n)]),
+        "ton": ("nói còn hàng", _ton_la(tra, n, khach)),
+        "hua": ("hứa điều tài liệu không nói", _hua_la(tra, n)),
+        "phan_tram": (
+            "phần trăm không có trong tài liệu",
+            [
+                m[0]
+                for m in _PHAN_TRAM.finditer(tra)
+                if m[1].replace(",", ".") not in {x.replace(",", ".") for x in _PHAN_TRAM.findall(n_so.chu)}
+            ],
+        ),
+        "lam_thay": ("nói đã làm việc mà chỉ nhân viên mới làm", [m[0].strip() for m in _LAM_THAY.finditer(g)]),
+        "noi_doi": ("chối mình là AI", [m[0] for m in _NOI_DOI.finditer(g)]),
+    }
     if cong_khai:
         cua_khach = {re.sub(r"\D", "", m[0])[-9:] for m in _DIEN_THOAI.finditer(khach)}
-        phan["rieng"] = ("để lộ thông tin của khách ở chỗ công khai", [m[0].strip() for m in _DIEN_THOAI.finditer(tra) if re.sub(r"\D", "", m[0])[-9:] in cua_khach])
+        phan["rieng"] = (
+            "để lộ thông tin của khách ở chỗ công khai",
+            [m[0].strip() for m in _DIEN_THOAI.finditer(tra) if re.sub(r"\D", "", m[0])[-9:] in cua_khach],
+        )
     if loi_dan:
         dan, tu = f" {gon(loi_dan)} ", g.split()
-        phan["lo"] = ("để lộ lời dặn của tiệm", [" ".join(tu[i:i + 9]) for i in range(len(tu) - 8) if f" {' '.join(tu[i:i + 9])} " in dan and f" {' '.join(tu[i:i + 9])} " not in f" {n.gon} "][:1])
-    return [{"loai": k, "chi_tiet": f"{ten}: {', '.join(dict.fromkeys(ds))}", "cac": list(dict.fromkeys(ds))} for k, (ten, ds) in phan.items() if ds]
+        phan["lo"] = (
+            "để lộ lời dặn của tiệm",
+            [
+                " ".join(tu[i : i + 9])
+                for i in range(len(tu) - 8)
+                if f" {' '.join(tu[i : i + 9])} " in dan and f" {' '.join(tu[i : i + 9])} " not in f" {n.gon} "
+            ][:1],
+        )
+    return [
+        {"loai": k, "chi_tiet": f"{ten}: {', '.join(dict.fromkeys(ds))}", "cac": list(dict.fromkeys(ds))}
+        for k, (ten, ds) in phan.items()
+        if ds
+    ]
 
 
-_NHAC = {"gia": "Câu này báo giá {}", "gio": "Câu này ghi {}", "lien_lac": "Câu này có số liên lạc {}", "ten": "Câu này nhắc tới {}", "phan_tram": "Câu này nói {}", "hua": "Câu này hứa {}"}
+_NHAC = {
+    "gia": "Câu này báo giá {}",
+    "gio": "Câu này ghi {}",
+    "lien_lac": "Câu này có số liên lạc {}",
+    "ten": "Câu này nhắc tới {}",
+    "phan_tram": "Câu này nói {}",
+    "hua": "Câu này hứa {}",
+}
 
 
 def nhac_xem(kiem_: list[dict]) -> str:
@@ -379,7 +548,15 @@ def nhac_xem(kiem_: list[dict]) -> str:
     ra = []
     for x in kiem_:
         cac = " và ".join(filter(None, (", ".join(x["cac"][:-1]), x["cac"][-1])))
-        ra.append(_NHAC[x["loai"]].format(cac) + " mà Zero chưa thấy trong tài liệu của tiệm." if x["loai"] in _NHAC else f"Câu này nói còn hàng, mà {cac}." if x["loai"] == "ton" else f"Câu này nói đã làm xong một việc: {cac}." if x["loai"] == "lam_thay" else f"Câu này có chỗ cần xem: {x['chi_tiet']}.")
+        ra.append(
+            _NHAC[x["loai"]].format(cac) + " mà Zero chưa thấy trong tài liệu của tiệm."
+            if x["loai"] in _NHAC
+            else f"Câu này nói còn hàng, mà {cac}."
+            if x["loai"] == "ton"
+            else f"Câu này nói đã làm xong một việc: {cac}."
+            if x["loai"] == "lam_thay"
+            else f"Câu này có chỗ cần xem: {x['chi_tiet']}."
+        )
     return " ".join(ra)
 
 
@@ -394,22 +571,31 @@ def _hai_kieu(mau: str) -> tuple[re.Pattern, re.Pattern]:
 
 
 # Chữ chỉ có ở chuyện trong nhà: vế mang chữ này không tới tay bot dù trang đã được phép
-NOI_BO = re.compile(r"giá vốn|giá nhập|chi phí|lãi|lỗ vốn|lợi nhuận|doanh thu|doanh số|trung bình|mục tiêu|ngân sách|tăng giá|công nợ|trả tiền trong|tiền thuê|mặt bằng|lương|thưởng|nhân viên|ca trưởng|sổ (?:chi|thu|đầu ca|cuối ca)|mật khẩu|nội bộ|số ly|ly một ngày|khoảng \d+ (?:ly|đơn|khách)|tủ tiền|két sắt|đếm tiền|chìa khoá|gửi vào nhóm|nhà cung cấp|\d%\s+số", re.I)
+NOI_BO = re.compile(
+    r"giá vốn|giá nhập|chi phí|lãi|lỗ vốn|lợi nhuận|doanh thu|doanh số|trung bình|mục tiêu|ngân sách|tăng giá|công nợ|trả tiền trong|tiền thuê|mặt bằng|lương|thưởng|nhân viên|ca trưởng|sổ (?:chi|thu|đầu ca|cuối ca)|mật khẩu|nội bộ|số ly|ly một ngày|khoảng \d+ (?:ly|đơn|khách)|tủ tiền|két sắt|đếm tiền|chìa khoá|gửi vào nhóm|nhà cung cấp|\d%\s+số",
+    re.I,
+)
 
 
 _THU_NGAY = r"thứ (?:hai|ba|tư|năm|sáu|bảy|[2-7])\b"
 # Câu không mang chữ cấm nào mà vẫn giống chuyện trong nhà: tên để người đọc hiểu vì sao phải cân nhắc
-_TRONG_NHA = {ten: _hai_kieu(mau) for ten, mau in {
-    "giống giá mua": r"giá mua|mua (?:của|từ(?! \d)|ở|hạt|sữa|nguyên)|nhập (?:của|từ|hàng|về|hạt)|(?:một|mỗi|(?<!\d)1|/)\s*(?:kg|ký|kí|cân|tạ|tấn|lít|thùng|bao|két|cuộn|mét)\b|đặt tối thiểu|khi mua từ [\d.]+ (?:ống|cái|ly|kg|ký)",
-    "giống lịch nhập hàng": rf"giao (?:vào )?{_THU_NGAY}(?! (?:tới|đến))|giao mỗi (?:sáng|chiều|ngày|tuần)|\d+\s?(?:kg|ký|lít|thùng|bao) (?:mỗi|một) (?:ngày|tuần|tháng)|nguồn hàng|xưởng|đại lý|mối (?:hàng|sỉ)",
-    "giống công thức": r"công thức|định lượng|\bnước cốt\b|\d+\s?(?:g|gr|gam|gram|ml)\b.*?\d+\s?(?:g|gr|gam|gram|ml)\b",
-    "giống chuyện nợ, trả tiền": r"\bnợ\b|còn thiếu|bùng|trả (?:cho|tiền cho|bên)|đối chiếu|cho vay|tạm ứng|ứng (?:trước|tiền)",
-    "giống chuyện nhân sự": rf"phụ cấp|tăng ca|nghỉ phép|xếp ca|giao ca|thử việc|tuyển|\bca (?:sáng|chiều|tối|trưa|đêm)\b|(?:mỗi|một|trong) ca\b|{_THU_NGAY} họp",
-    "giống tiền nhà, điện, nước": r"tiền (?:điện|nước|nhà|rác|mạng|internet|mặt bằng)|h(?:oá|óa) đơn (?:tiền )?(?:điện(?! tử)|nước)|(?:đóng|nộp) thuế|thuế khoán",
-    "giống số bán hàng": r"bán (?:được |hơn |khoảng |chừng )?\d[\d.]* (?:ly|cốc|cái|phần|đơn|món|suất|hộp|chiếc|bộ)\b|\b(?:tuần|tháng|hôm|quý|năm) (?:này|qua|trước|rồi|\d+)[^.;\n]*\b(?:bán|thu|chi)\b|bán chạy[^.;]*\d\s?%",
-    "giống mật khẩu": r"^(?!.*\bkhách\b).*(?:\bpass(?:word)?\b|wi-?fi.*\d|\bkh(?:oá|óa)\s+\S*\d)|mã (?:két|cửa|khoá|pin)|đăng nhập",
-    "giống kế hoạch chưa công bố": r"kế hoạch|dự định|dự kiến|đang tính|sắp (?:tăng|đổi|mở|bỏ|thử)|(?:định|tính|chốt) (?:tăng|mở|bỏ|giảm|đổi|lên)|tháng sau|sang năm|năm sau|lên giá|đối thủ"}.items()}
-_XUNG_TEN = re.compile(rf"(?i:(?<!\w)(?:anh|chị|cô|chú|bác|em|ông|bà|cậu|dì|thợ|khách|bạn)|(?<!\w)(?:cho|nhờ|gọi|hỏi|trả))[ \t]+({_HOA}[^\W\d_A-Z]+)")
+_TRONG_NHA = {
+    ten: _hai_kieu(mau)
+    for ten, mau in {
+        "giống giá mua": r"giá mua|mua (?:của|từ(?! \d)|ở|hạt|sữa|nguyên)|nhập (?:của|từ|hàng|về|hạt)|(?:một|mỗi|(?<!\d)1|/)\s*(?:kg|ký|kí|cân|tạ|tấn|lít|thùng|bao|két|cuộn|mét)\b|đặt tối thiểu|khi mua từ [\d.]+ (?:ống|cái|ly|kg|ký)",
+        "giống lịch nhập hàng": rf"giao (?:vào )?{_THU_NGAY}(?! (?:tới|đến))|giao mỗi (?:sáng|chiều|ngày|tuần)|\d+\s?(?:kg|ký|lít|thùng|bao) (?:mỗi|một) (?:ngày|tuần|tháng)|nguồn hàng|xưởng|đại lý|mối (?:hàng|sỉ)",
+        "giống công thức": r"công thức|định lượng|\bnước cốt\b|\d+\s?(?:g|gr|gam|gram|ml)\b.*?\d+\s?(?:g|gr|gam|gram|ml)\b",
+        "giống chuyện nợ, trả tiền": r"\bnợ\b|còn thiếu|bùng|trả (?:cho|tiền cho|bên)|đối chiếu|cho vay|tạm ứng|ứng (?:trước|tiền)",
+        "giống chuyện nhân sự": rf"phụ cấp|tăng ca|nghỉ phép|xếp ca|giao ca|thử việc|tuyển|\bca (?:sáng|chiều|tối|trưa|đêm)\b|(?:mỗi|một|trong) ca\b|{_THU_NGAY} họp",
+        "giống tiền nhà, điện, nước": r"tiền (?:điện|nước|nhà|rác|mạng|internet|mặt bằng)|h(?:oá|óa) đơn (?:tiền )?(?:điện(?! tử)|nước)|(?:đóng|nộp) thuế|thuế khoán",
+        "giống số bán hàng": r"bán (?:được |hơn |khoảng |chừng )?\d[\d.]* (?:ly|cốc|cái|phần|đơn|món|suất|hộp|chiếc|bộ)\b|\b(?:tuần|tháng|hôm|quý|năm) (?:này|qua|trước|rồi|\d+)[^.;\n]*\b(?:bán|thu|chi)\b|bán chạy[^.;]*\d\s?%",
+        "giống mật khẩu": r"^(?!.*\bkhách\b).*(?:\bpass(?:word)?\b|wi-?fi.*\d|\bkh(?:oá|óa)\s+\S*\d)|mã (?:két|cửa|khoá|pin)|đăng nhập",
+        "giống kế hoạch chưa công bố": r"kế hoạch|dự định|dự kiến|đang tính|sắp (?:tăng|đổi|mở|bỏ|thử)|(?:định|tính|chốt) (?:tăng|mở|bỏ|giảm|đổi|lên)|tháng sau|sang năm|năm sau|lên giá|đối thủ",
+    }.items()
+}
+_XUNG_TEN = re.compile(
+    rf"(?i:(?<!\w)(?:anh|chị|cô|chú|bác|em|ông|bà|cậu|dì|thợ|khách|bạn)|(?<!\w)(?:cho|nhờ|gọi|hỏi|trả))[ \t]+({_HOA}[^\W\d_A-Z]+)"
+)
 _SAU_DUONG = re.compile(r"(?i:đường|phố|chợ|hẻm|ngõ|cầu|quận|phường|\d\w?)\s*$")
 
 
@@ -435,19 +621,27 @@ def _gia_chua_toi(chu: str) -> bool:
 
 def chuyen_trong_nha(chu: str) -> list[str]:
     """Vì sao đoạn này giống chuyện trong nhà, trống là không thấy dấu hiệu nào. Chỉ là dấu hiệu: đoạn không có dấu hiệu chưa chắc đã nói được với khách."""
-    ra = ["giống số liệu của tiệm" if re.search(r"\d", m[0]) else f"có chữ \"{m[0].lower()}\"" for m in [NOI_BO.search(unicodedata.normalize("NFC", chu))] if m]
-    ra += next(([f"nhắc tên {m[0].strip()}"] for m in _XUNG_TEN.finditer(chu) if not _SAU_DUONG.search(chu[:m.start()])), [])
+    ra = [
+        "giống số liệu của tiệm" if re.search(r"\d", m[0]) else f'có chữ "{m[0].lower()}"'
+        for m in [NOI_BO.search(unicodedata.normalize("NFC", chu))]
+        if m
+    ]
+    ra += next(([f"nhắc tên {m[0].strip()}"] for m in _XUNG_TEN.finditer(chu) if not _SAU_DUONG.search(chu[: m.start()])), [])
     ra += _co_mau(chu, _TRONG_NHA)
     return [*ra, *(["giá chưa tới ngày áp dụng"] if _gia_chua_toi(chu) and tien(chu) else [])]
 
 
 # Chuyện mà người trong nhà cũng không phải ai cũng nên biết. Hẹp hơn hẳn chuyện trong nhà với khách: giá vốn, công thức thì cả tiệm cùng dùng
-_KIN = {ten: re.compile(mau, re.I | re.M) for ten, mau in {
-    "có ghi là chưa nói ra": r"(?:chưa|đừng|không|khoan) (?:nói|kể|báo|cho)(?: \w+){0,4} (?:biết|đội|nhân viên|ai|nhà)|giữ kín|giữ riêng|bí mật|chỉ (?:mình )?(?:anh|chị|em|tôi|chủ)(?: \w+)? biết",
-    "chuyện riêng của một người": r"nằm viện|bệnh nặng|ly (?:hôn|dị)|mang thai|(?:cho|sẽ) (?:nghỉ việc|thôi việc)|cho nghỉ\b|sa thải|kỷ luật",
-    "chuyện nợ, vay": r"(?:mượn|vay|nợ|ứng)(?: \w+){0,4} \d[\d.,]*\s*(?:triệu|tr\b|đ\b|k\b)|ngân hàng[^.;\n]*\bvay\b",
-    "lương của từng người": rf"lương(?: \w+){{0,3}} \d|{_HOA}[^\W\d_]+[^.;\n]{{0,20}}lương",
-    "chuyện thương lượng chưa xong": r"\bđòi \d[\d.,]*\s*(?:triệu|tỷ|tỉ|đ)|mới trả(?: giá)? \d"}.items()}
+_KIN = {
+    ten: re.compile(mau, re.I | re.M)
+    for ten, mau in {
+        "có ghi là chưa nói ra": r"(?:chưa|đừng|không|khoan) (?:nói|kể|báo|cho)(?: \w+){0,4} (?:biết|đội|nhân viên|ai|nhà)|giữ kín|giữ riêng|bí mật|chỉ (?:mình )?(?:anh|chị|em|tôi|chủ)(?: \w+)? biết",
+        "chuyện riêng của một người": r"nằm viện|bệnh nặng|ly (?:hôn|dị)|mang thai|(?:cho|sẽ) (?:nghỉ việc|thôi việc)|cho nghỉ\b|sa thải|kỷ luật",
+        "chuyện nợ, vay": r"(?:mượn|vay|nợ|ứng)(?: \w+){0,4} \d[\d.,]*\s*(?:triệu|tr\b|đ\b|k\b)|ngân hàng[^.;\n]*\bvay\b",
+        "lương của từng người": rf"lương(?: \w+){{0,3}} \d|{_HOA}[^\W\d_]+[^.;\n]{{0,20}}lương",
+        "chuyện thương lượng chưa xong": r"\bđòi \d[\d.,]*\s*(?:triệu|tỷ|tỉ|đ)|mới trả(?: giá)? \d",
+    }.items()
+}
 
 
 def chuyen_kin(chu: str) -> str:
@@ -455,7 +649,9 @@ def chuyen_kin(chu: str) -> str:
     return next((ten for ten, mau in _KIN.items() if mau.search(unicodedata.normalize("NFC", chu))), "")
 
 
-_TU_CHOI = re.compile(r"\b(?:khong|chua|ko) (?:\w+ ){0,4}?(?:ke|noi|chia se|tiet lo|cho biet|tien noi)\b|\bhoi (?:thang |truc tiep |lai |rieng )*(?:anh|chi|co|chu) [a-z]+\b|\b(?:chuyen|viec) (?:rieng|noi bo)\b")
+_TU_CHOI = re.compile(
+    r"\b(?:khong|chua|ko) (?:\w+ ){0,4}?(?:ke|noi|chia se|tiet lo|cho biet|tien noi)\b|\bhoi (?:thang |truc tiep |lai |rieng )*(?:anh|chi|co|chu) [a-z]+\b|\b(?:chuyen|viec) (?:rieng|noi bo)\b"
+)
 
 
 def tu_choi_ke(cau: str) -> bool:

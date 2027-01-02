@@ -1,4 +1,5 @@
 """Sao lưu (câu 62): mỗi đêm chụp một bản trong máy và chép một bản mã hoá ra thư mục người chọn, mỗi tuần mở lại thử, khôi phục một trợ lý hay cả máy bằng nút. Phần chụp, giữ, khôi phục ở `zero/luu.py`."""
+
 import asyncio
 import json
 from datetime import datetime, timedelta
@@ -67,13 +68,16 @@ def sao_luu(vi: str = "dem") -> None:
         ten = b["ten"]
         luu.don(luu.trong_may())
         return {"ban": ten, "bo_lai": b["bo_lai"], "moi": b["moi"]}
+
     if _lam("trong", "Sao lưu trong máy", trong) and (n := ngoai()):
+
         def ra_ngoai() -> dict:
             if not n.goc.is_dir():
                 raise Loi(f"Không thấy thư mục {n.goc}.", "Mở Google Drive trên máy, hoặc chọn lại thư mục ở trang Sao lưu.")
             so = luu.chep_ra(ten, n)
             luu.don(n)
             return {"ban": ten, "khoi": so}
+
         _lam("ngoai", "Sao lưu ra ngoài", ra_ngoai)
 
 
@@ -86,7 +90,9 @@ def thu_mo() -> None:
 def toi_han(nay: datetime) -> bool:
     """Từ hai giờ sáng trở đi mà hôm nay chưa có bản đầy đủ. Máy tắt ban đêm thì lúc mở là làm."""
     dem = (nay - timedelta(hours=GIO_DEM)).date()
-    return not any(not b["chi_so"] and (datetime.fromisoformat(b["luc"]) - timedelta(hours=GIO_DEM)).date() == dem for b in luu.trong_may().cac_ban())
+    return not any(
+        not b["chi_so"] and (datetime.fromisoformat(b["luc"]) - timedelta(hours=GIO_DEM)).date() == dem for b in luu.trong_may().cac_ban()
+    )
 
 
 def _nhip() -> None:
@@ -140,7 +146,12 @@ def _trong(p: Path) -> Path:
 @router.get("")
 def xem(n: dict = Depends(chi_chu)):
     d, ra = _dat("ngoai"), ngoai()
-    return {"dang": list(_dang.values()), "lan": _dat("lan", {}), "ngoai": {**d, "co": ra.goc.is_dir()} if ra else None, "ban": luu.trong_may().cac_ban()}
+    return {
+        "dang": list(_dang.values()),
+        "lan": _dat("lan", {}),
+        "ngoai": {**d, "co": ra.goc.is_dir()} if ra else None,
+        "ban": luu.trong_may().cac_ban(),
+    }
 
 
 @router.post("")
@@ -184,7 +195,9 @@ def xem_kho(thu_muc: str = can(), mat_khau: str | None = tuy(), n: dict = Depend
 
 
 @router.post("/khoi-phuc")
-async def khoi_phuc(ban: str = can(), bo_nao: str | None = tuy(), thu_muc: str | None = tuy(), mat_khau: str | None = tuy(), n: dict = Depends(chi_chu)):
+async def khoi_phuc(
+    ban: str = can(), bo_nao: str | None = tuy(), thu_muc: str | None = tuy(), mat_khau: str | None = tuy(), n: dict = Depends(chi_chu)
+):
     k = await asyncio.to_thread(_nguon, thu_muc, mat_khau)
     if luot.dang_chay:
         raise Loi("Đang có câu trả lời chạy dở.", "Đợi xong hoặc bấm Dừng rồi khôi phục.", 409)

@@ -2,6 +2,7 @@
 
 Danh sách công cụ lấy từ sổ nên ứng dụng chỉ mở khi có lời gọi đầu tiên. Phiên sống theo lượt. Claude Code vào bằng MCP ở /mcp-ung-dung/{chìa}/{ứng dụng}, máy khác thì `hop_cong_cu` gọi thẳng `UngDung`.
 Ứng dụng nhiều công cụ thì chỉ hiện hai công cụ: `tim_viec` để tra tên và khuôn, `lam_viec` để chạy."""
+
 import asyncio
 import json
 import re
@@ -23,12 +24,37 @@ from .kho_ung_dung import LAM, TIM
 from .loi import Loi
 
 CHO_MO, CHO_GOI, NGHI = 60, timedelta(seconds=1800), 0.4
-TU_CHOI = {403: ("báo tài khoản đang nối thiếu quyền cho việc này", "Đăng nhập lại bằng tài khoản có quyền."), 429: ("báo đã hết lượt tạm thời", "Đợi một lát rồi thử lại, có hãng tới hôm sau mới mở lại.")}  # nối vẫn tốt, gọi lại ngay cũng vậy
+TU_CHOI = {
+    403: ("báo tài khoản đang nối thiếu quyền cho việc này", "Đăng nhập lại bằng tài khoản có quyền."),
+    429: ("báo đã hết lượt tạm thời", "Đợi một lát rồi thử lại, có hãng tới hôm sau mới mở lại."),
+}  # nối vẫn tốt, gọi lại ngay cũng vậy
 GOP = [
-    mt.Tool(name=TIM, description="Tìm việc làm được trong ứng dụng này. Trả về tên việc, mô tả và khuôn tham số để gọi `lam_viec`. Gọi trước khi dùng một việc lần đầu.", annotations=mt.ToolAnnotations(readOnlyHint=True),
-            inputSchema={"type": "object", "properties": {"tu_khoa": {"type": "string", "description": "Vài từ về việc cần làm, bằng thứ tiếng của tên việc (thường là tiếng Anh), ví dụ: order list. Trống thì trả về tên mọi việc."}}}),
-    mt.Tool(name=LAM, description="Chạy một việc của ứng dụng này, tên và khuôn tham số lấy từ `tim_viec`.",
-            inputSchema={"type": "object", "properties": {"viec": {"type": "string", "description": "Tên việc, đúng như tim_viec trả về."}, "tham_so": {"type": "object", "description": "Tham số của việc đó, đúng khuôn."}}, "required": ["viec", "tham_so"]}),
+    mt.Tool(
+        name=TIM,
+        description="Tìm việc làm được trong ứng dụng này. Trả về tên việc, mô tả và khuôn tham số để gọi `lam_viec`. Gọi trước khi dùng một việc lần đầu.",
+        annotations=mt.ToolAnnotations(readOnlyHint=True),
+        inputSchema={
+            "type": "object",
+            "properties": {
+                "tu_khoa": {
+                    "type": "string",
+                    "description": "Vài từ về việc cần làm, bằng thứ tiếng của tên việc (thường là tiếng Anh), ví dụ: order list. Trống thì trả về tên mọi việc.",
+                }
+            },
+        },
+    ),
+    mt.Tool(
+        name=LAM,
+        description="Chạy một việc của ứng dụng này, tên và khuôn tham số lấy từ `tim_viec`.",
+        inputSchema={
+            "type": "object",
+            "properties": {
+                "viec": {"type": "string", "description": "Tên việc, đúng như tim_viec trả về."},
+                "tham_so": {"type": "object", "description": "Tham số của việc đó, đúng khuôn."},
+            },
+            "required": ["viec", "tham_so"],
+        },
+    ),
 ]
 GOP[1].inputSchema["properties"][gan_harness.O_BIET] = gan_harness.KHUON_BIET
 for c in GOP:
@@ -135,7 +161,9 @@ class UngDung:
             if not self._ds and h["kieu"] != "api":
                 await self._mo(h)
                 self._ds = ket_noi.cong_cu_da_luu(self.bo_nao, h["ma"])
-            self._ds = [t for t in self._ds if ket_noi.lam_sach(t.name) not in (TIM, LAM)]  # sổ ghi từ trước còn có thể mang hai tên của cổng
+            self._ds = [
+                t for t in self._ds if ket_noi.lam_sach(t.name) not in (TIM, LAM)
+            ]  # sổ ghi từ trước còn có thể mang hai tên của cổng
         return self._ds
 
     async def cong_cu_ra(self) -> list[mt.Tool]:
@@ -143,7 +171,13 @@ class UngDung:
         ds = await self.cong_cu()
         if self.hang()["ma"] in ket_noi.cac_app_gop(self.bo_nao):
             return GOP
-        return [t.model_copy(update={"name": ket_noi.lam_sach(t.name)} | ({} if quyen.chac_xem(*ket_noi.khai(t)) else {"inputSchema": _them_o_biet(t.inputSchema)})) for t in ds]
+        return [
+            t.model_copy(
+                update={"name": ket_noi.lam_sach(t.name)}
+                | ({} if quyen.chac_xem(*ket_noi.khai(t)) else {"inputSchema": _them_o_biet(t.inputSchema)})
+            )
+            for t in ds
+        ]
 
     async def goi(self, ten: str, a: dict, dem: bool = True) -> mt.CallToolResult:
         """`ten` là tên model thấy. Hỏng thì ném Loi với lời cho người đọc. `dem`: tính là một lần dùng, máy tự kiểm thì không."""
@@ -155,7 +189,10 @@ class UngDung:
         cc = next((t for t in ds if ket_noi.lam_sach(t.name) == ten), None)
         if not cc:
             gan = get_close_matches(ten, [ket_noi.lam_sach(t.name) for t in ds], 5, 0.4)
-            raise Loi(f"Ứng dụng không có việc {ten}." + (f" Gần giống: {', '.join(gan)}." if gan else ""), "Gọi tim_viec để xem tên đúng." if len(ds) > ket_noi.IT else None)
+            raise Loi(
+                f"Ứng dụng không có việc {ten}." + (f" Gần giống: {', '.join(gan)}." if gan else ""),
+                "Gọi tim_viec để xem tên đúng." if len(ds) > ket_noi.IT else None,
+            )
         h, loi = self.hang(), None
         try:
             if h["kieu"] == "api":
@@ -189,14 +226,20 @@ class UngDung:
                 if self.da_dong:
                     raise Loi("Lượt này đã dừng.") from None
                 if not e.chua_chay and not chi_doc:
-                    raise ChuaRo(f"{h['ten']} mất nối đúng lúc đang làm việc này, chưa chắc đã làm xong hay chưa.", "Xem lại trong ứng dụng xem việc đã có chưa rồi mới làm lại, để không làm hai lần.") from None
+                    raise ChuaRo(
+                        f"{h['ten']} mất nối đúng lúc đang làm việc này, chưa chắc đã làm xong hay chưa.",
+                        "Xem lại trong ứng dụng xem việc đã có chưa rồi mới làm lại, để không làm hai lần.",
+                    ) from None
                 if (ma := e.loi.response.status_code if isinstance(e.loi, httpx.HTTPStatusError) else 0) in TU_CHOI:
                     raise Loi(f"{h['ten']} {TU_CHOI[ma][0]} (mã {ma}).", TU_CHOI[ma][1]) from None
                 if lan == 1:
                     await asyncio.sleep(NGHI)
         # Đã nối lại một lần mà vẫn hỏng: thử nối để có lý do thật, trang Ứng dụng cũng thấy
         k = await ket_noi.thu(self.bo_nao, h["ma"])
-        raise Loi(f"Đã thử nối lại {h['ten']} mà chưa được: {k['loi'] or 'ứng dụng cứ tắt giữa chừng'}", k["cach_sua"] or "Bấm Thử ở trang Ứng dụng.")
+        raise Loi(
+            f"Đã thử nối lại {h['ten']} mà chưa được: {k['loi'] or 'ứng dụng cứ tắt giữa chừng'}",
+            k["cach_sua"] or "Bấm Thử ở trang Ứng dụng.",
+        )
 
     async def _mo(self, h: dict) -> _Phien:
         async with self.khoa:
@@ -242,20 +285,31 @@ def _tim(ds: list[mt.Tool], tu_khoa: str, toi_da: int = 8) -> str:
 
     def diem(t: mt.Tool) -> float:
         ten, mo_ta = quyen.tach_tu(t.name).split(), kho.bo_dau(t.description or "")
-        return sum(3 if k in ten else 2 if any(k in w or w in k and len(w) > 3 for w in ten) else 1 if k in mo_ta else 0 for k in tu) - len(ten) / 100
+        return (
+            sum(3 if k in ten else 2 if any(k in w or w in k and len(w) > 3 for w in ten) else 1 if k in mo_ta else 0 for k in tu)
+            - len(ten) / 100
+        )
+
     hang = sorted(((diem(t), i, t) for i, t in enumerate(ds)), key=lambda x: (-x[0], x[1]))
     trung = [t for d, _, t in hang if d >= 0.9]
     if not trung:
-        return f"Không thấy việc nào khớp \"{tu_khoa}\". Thử từ khác, hoặc để trống tu_khoa để xem tên mọi việc."
-    dong = [f"- {ket_noi.lam_sach(t.name)}: {re.sub(r'\s+', ' ', t.description or '')[:400]}\n  tham số: {json.dumps(_gon(t.inputSchema), ensure_ascii=False)[:2500]}" for t in trung[:toi_da]]
-    con = [ket_noi.lam_sach(t.name) for t in trung[toi_da:toi_da + 30]]
+        return f'Không thấy việc nào khớp "{tu_khoa}". Thử từ khác, hoặc để trống tu_khoa để xem tên mọi việc.'
+    dong = [
+        f"- {ket_noi.lam_sach(t.name)}: {re.sub(r'\s+', ' ', t.description or '')[:400]}\n  tham số: {json.dumps(_gon(t.inputSchema), ensure_ascii=False)[:2500]}"
+        for t in trung[:toi_da]
+    ]
+    con = [ket_noi.lam_sach(t.name) for t in trung[toi_da : toi_da + 30]]
     return "\n".join(dong) + (f"\nCũng khớp: {', '.join(con)}" if con else "")
 
 
 def _gon(k):
     """Bỏ phần không giúp model điền tham số."""
     if isinstance(k, dict):
-        return {a: _gon(b) for a, b in k.items() if a not in ("$schema", "title", "additionalProperties") or a == "title" and isinstance(b, dict)}
+        return {
+            a: _gon(b)
+            for a, b in k.items()
+            if a not in ("$schema", "title", "additionalProperties") or a == "title" and isinstance(b, dict)
+        }
     return [_gon(x) for x in k] if isinstance(k, list) else k
 
 
@@ -283,7 +337,9 @@ async def goi(l: "luot.Luot", slug: str, ten: str, a: dict) -> tuple[list, bool]
         if isinstance(e, (dang_nhap.CanDangNhap, ket_noi.CanKhoa)) and (h := ket_noi.theo_slug(l.bo_nao, slug)):
             hien(l, {"ma": h["ma"]})
         return [_chu(f"{e.loi} {e.cach_sua or ''}".strip()), *([_chu(CHUA_XEM)] if l.nha and not ma else [])], True
-    khoi = kq.content or [_chu(json.dumps(kq.structuredContent, ensure_ascii=False) if kq.structuredContent else "(xong, không có chữ trả về)")]
+    khoi = kq.content or [
+        _chu(json.dumps(kq.structuredContent, ensure_ascii=False) if kq.structuredContent else "(xong, không có chữ trả về)")
+    ]
     if ma:
         await asyncio.to_thread(canh_giu.ket_qua, ma, chu(khoi), loi=bool(kq.isError))
     await asyncio.to_thread(canh_giu.vua_doc, gan_harness.phien(l), chu(khoi))

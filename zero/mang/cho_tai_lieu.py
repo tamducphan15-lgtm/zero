@@ -1,4 +1,5 @@
 """Cài đặt, mục Tài liệu của Zero: tài liệu của các trợ lý nằm ở đâu, mở, dời cả bộ sang chỗ khác, chỉ lại thư mục Zero không tìm ra. Việc với từng thư mục ở `cho_de`. Tờ DOC-TRUOC.txt trong thư mục dữ liệu cũng viết ở đây."""
+
 import asyncio
 import os
 import threading
@@ -42,7 +43,9 @@ Tờ này Zero tự viết lại khi chỗ để tài liệu đổi.
 
 
 def _dang_dung() -> list[dict]:
-    return kho.doc("", "SELECT b.ma, b.ten, n.cho FROM bo_nao b JOIN tl_nha n ON n.bo_nao=b.ma WHERE b.xoa_luc='' AND n.bat>0 ORDER BY b.luc, b.rowid")
+    return kho.doc(
+        "", "SELECT b.ma, b.ten, n.cho FROM bo_nao b JOIN tl_nha n ON n.bo_nao=b.ma WHERE b.xoa_luc='' AND n.bat>0 ORDER BY b.luc, b.rowid"
+    )
 
 
 def ghi_doc_truoc() -> None:
@@ -53,7 +56,11 @@ def ghi_doc_truoc() -> None:
     for b in _dang_dung():
         nha = kho.goc / "tro-ly" / b["cho"]
         that = cho_de.thu_muc_that(nha)
-        dong.append(f"  {b['ten']}: {that}" if that else f"  {b['ten']}: {nha / 'cong-viec'}, còn nằm trong thư mục này. Muốn đưa ra chỗ dễ thấy thì mở Zero, vào Cài đặt, mục Tài liệu của Zero.")
+        dong.append(
+            f"  {b['ten']}: {that}"
+            if that
+            else f"  {b['ten']}: {nha / 'cong-viec'}, còn nằm trong thư mục này. Muốn đưa ra chỗ dễ thấy thì mở Zero, vào Cài đặt, mục Tài liệu của Zero."
+        )
     chu, p = LOI_DOC.format(tai_lieu="\n".join(dong) or "  chưa có trợ lý nào.", ma=may.MA), kho.goc / DOC_TRUOC
     if not p.is_file() or p.read_text("utf-8-sig", errors="replace") != chu:
         p.write_text(chu, "utf-8-sig", newline="\r\n")
@@ -75,7 +82,15 @@ def _cac() -> list[dict]:
     for b in _dang_dung():
         nha = kho.goc / "tro-ly" / b["cho"]
         that = cho_de.thu_muc_that(nha)
-        ra.append({"ma": b["ma"], "ten": b["ten"], "nha": nha, "duong": that, "o": "cu" if not that else "tot" if cho_de.con_do(nha) or _viec["dang"] else "mat"})
+        ra.append(
+            {
+                "ma": b["ma"],
+                "ten": b["ten"],
+                "nha": nha,
+                "duong": that,
+                "o": "cu" if not that else "tot" if cho_de.con_do(nha) or _viec["dang"] else "mat",
+            }
+        )
     return ra
 
 
@@ -96,7 +111,9 @@ def _cho_moi(chu: str) -> Path:
         (thu := p / f".thu-{kho.ma_moi()}").write_text("")
         thu.unlink()
     except OSError:
-        raise Loi(f"Windows không cho Zero ghi vào {p}.", "Chọn chỗ khác. Hay gặp khi Windows đang bật chặn chương trình lạ sửa Documents.", 409) from None
+        raise Loi(
+            f"Windows không cho Zero ghi vào {p}.", "Chọn chỗ khác. Hay gặp khi Windows đang bật chặn chương trình lạ sửa Documents.", 409
+        ) from None
     return p
 
 
@@ -109,7 +126,11 @@ def _bat_dau(cac: list[dict], goc: Path) -> None:
             raise Loi("Đang có câu trả lời chạy dở.", "Đợi xong hoặc bấm Dừng rồi dời.", 409)
         tong = sum(cho_de.co(b["duong"] or b["nha"] / "cong-viec")[1] for b in cac)
         if (con := cho_de.cho_trong(goc)) < tong + cho_de.CHUA_LAI:
-            raise Loi(f"Ổ {goc.drive or goc} không đủ chỗ: cần {cho_de.gb(tong + cho_de.CHUA_LAI)}, còn {cho_de.gb(con)}.", "Dọn bớt ổ đó hoặc chọn ổ khác.", 507)
+            raise Loi(
+                f"Ổ {goc.drive or goc} không đủ chỗ: cần {cho_de.gb(tong + cho_de.CHUA_LAI)}, còn {cho_de.gb(con)}.",
+                "Dọn bớt ổ đó hoặc chọn ổ khác.",
+                507,
+            )
         _viec.update(dang=True, ten="", xong=0, tong=tong * 2, loi="", cach_sua="", da=0, bat_dau=time.monotonic())
     threading.Thread(target=_doi_het, args=(cac, goc), daemon=True).start()
 
@@ -124,9 +145,14 @@ def _doi_het(cac: list[dict], goc: Path) -> None:
 
             def tien(xong: int, tong: int, truoc: int = truoc) -> None:
                 _viec["xong"] = truoc + xong
+
             kq = cho_de.doi(b["nha"], goc, b["ten"], thu_muc.ten_nguoi(b["ma"]), tien)
             truoc, _viec["da"] = _viec["xong"], _viec["da"] + 1
-            nhat_ky.ghi(b["ma"], "Dời thư mục tài liệu", f"sang {kq['cho']}, {kq['so_tep']} tệp" + (f", {kq['noi']} lối tắt không mang theo" if kq["noi"] else ""))
+            nhat_ky.ghi(
+                b["ma"],
+                "Dời thư mục tài liệu",
+                f"sang {kq['cho']}, {kq['so_tep']} tệp" + (f", {kq['noi']} lối tắt không mang theo" if kq["noi"] else ""),
+            )
     except Loi as e:
         _viec.update(loi=f"{_viec['ten']}: {e.loi}", cach_sua=e.cach_sua or "")
         nhat_ky.ghi("", "Chưa dời được thư mục tài liệu", f"{_viec['ten']}: {e.loi}", loi=True)
@@ -140,8 +166,23 @@ def _doi_het(cac: list[dict], goc: Path) -> None:
 @router.get("")
 def xem(n: dict = Depends(chi_chu)):
     goc, cac = thu_muc.goc_tai_lieu(), _cac()
-    return {"cho": str(goc), "dam_may": may.dam_may(goc), "tai_cho": not n["tu_xa"], "viec": {k: v for k, v in _viec.items() if k != "bat_dau"} | {"giay": round(time.monotonic() - _viec["bat_dau"]) if _viec["dang"] else 0},
-            "tro_ly": [{"ma": b["ma"], "ten": b["ten"], "duong": str(b["duong"] or ""), "o": b["o"], "khac_cho": bool(b["duong"]) and b["duong"].parent != goc} for b in cac]}
+    return {
+        "cho": str(goc),
+        "dam_may": may.dam_may(goc),
+        "tai_cho": not n["tu_xa"],
+        "viec": {k: v for k, v in _viec.items() if k != "bat_dau"}
+        | {"giay": round(time.monotonic() - _viec["bat_dau"]) if _viec["dang"] else 0},
+        "tro_ly": [
+            {
+                "ma": b["ma"],
+                "ten": b["ten"],
+                "duong": str(b["duong"] or ""),
+                "o": b["o"],
+                "khac_cho": bool(b["duong"]) and b["duong"].parent != goc,
+            }
+            for b in cac
+        ],
+    }
 
 
 @router.get("/moi")

@@ -1,4 +1,5 @@
 """Dòng "Lớp canh" ở trang Trợ lý này: chạy thử lớp canh thật của trợ lý đó, không đọc lại kết quả cũ."""
+
 from fastapi import APIRouter, Depends
 
 from .. import suc_canh

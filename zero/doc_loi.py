@@ -1,4 +1,5 @@
 """Chữ thành lời: bỏ dấu Markdown, đọc số, tiền, ngày giờ như người nói, tách câu để đọc dần. Hàm thuần, không gọi mạng."""
+
 import re
 
 _SO = "không một hai ba bốn năm sáu bảy tám chín".split()
@@ -57,8 +58,36 @@ def _tung_so(chu: str) -> str:
 
 
 _N = r"\d+(?:[.,]\d+)*"
-_DON_VI = {"%": "phần trăm", "đ": "đồng", "₫": "đồng", "vnđ": "đồng", "vnd": "đồng", "k": "nghìn", "tr": "triệu", "triệu": "triệu", "tỷ": "tỷ", "tỉ": "tỷ", "km": "ki lô mét", "m2": "mét vuông", "m²": "mét vuông", "m3": "mét khối",
-           "kg": "ki lô gam", "g": "gam", "cm": "xăng ti mét", "mm": "mi li mét", "ml": "mi li lít", "l": "lít", "m": "mét", "gb": "ghi ga bai", "mb": "mê ga bai", "°c": "độ C", "km/h": "ki lô mét một giờ", "usd": "đô la", "h": "giờ", "p": "phút"}
+_DON_VI = {
+    "%": "phần trăm",
+    "đ": "đồng",
+    "₫": "đồng",
+    "vnđ": "đồng",
+    "vnd": "đồng",
+    "k": "nghìn",
+    "tr": "triệu",
+    "triệu": "triệu",
+    "tỷ": "tỷ",
+    "tỉ": "tỷ",
+    "km": "ki lô mét",
+    "m2": "mét vuông",
+    "m²": "mét vuông",
+    "m3": "mét khối",
+    "kg": "ki lô gam",
+    "g": "gam",
+    "cm": "xăng ti mét",
+    "mm": "mi li mét",
+    "ml": "mi li lít",
+    "l": "lít",
+    "m": "mét",
+    "gb": "ghi ga bai",
+    "mb": "mê ga bai",
+    "°c": "độ C",
+    "km/h": "ki lô mét một giờ",
+    "usd": "đô la",
+    "h": "giờ",
+    "p": "phút",
+}
 _DV = "|".join(sorted(map(re.escape, _DON_VI), key=len, reverse=True))
 
 
@@ -77,18 +106,51 @@ def _gio(m: re.Match) -> str:
 
 _LUAT = [
     (re.compile(r"\b(\d{4})-(\d\d)-(\d\d)\b"), lambda m: f"{m[3]}/{m[2]}/{m[1]}"),
-    (re.compile(r"(\b[Nn]gày |\b[Mm]ùng )?(?<![\d/.,])(\d{1,2})/(\d{1,2})(?:/(\d{4}))?(?![\d/])( (?:đơn|cái|người|mục|bài|phần|khách|điểm|sao|việc|câu|ca|lần|cửa hàng|bộ|ngày|buổi)\b)?"), _ngay),
+    (
+        re.compile(
+            r"(\b[Nn]gày |\b[Mm]ùng )?(?<![\d/.,])(\d{1,2})/(\d{1,2})(?:/(\d{4}))?(?![\d/])( (?:đơn|cái|người|mục|bài|phần|khách|điểm|sao|việc|câu|ca|lần|cửa hàng|bộ|ngày|buổi)\b)?"
+        ),
+        _ngay,
+    ),
     (re.compile(r"\b(\d{1,2})(?::|h|g)([0-5]\d)(?::\d\d)?\b"), _gio),
     (re.compile(r"(?<![\d.,])(?:\+84|0)\d(?:[ .]?\d){7,9}(?![\d.,]*\d)"), lambda m: _tung_so(m[0].replace("+84", "0"))),
-    (re.compile(r"\b(\d+)(tr|tỷ|tỉ)(\d)\b", re.I), lambda m: f"{so_ra_chu(int(m[1]))} {_DON_VI[m[2].lower()]} {'rưỡi' if m[3] == '5' else 'tư' if m[3] == '4' else _SO[int(m[3])]}"),
+    (
+        re.compile(r"\b(\d+)(tr|tỷ|tỉ)(\d)\b", re.I),
+        lambda m: f"{so_ra_chu(int(m[1]))} {_DON_VI[m[2].lower()]} {'rưỡi' if m[3] == '5' else 'tư' if m[3] == '4' else _SO[int(m[3])]}",
+    ),
     (re.compile(rf"\$\s?({_N})"), lambda m: f"{m[1]} usd"),
-    (re.compile(rf"(?<![^\W\d]-\d)(?<![^\W\d]-\d\d)(?<=\d)({_DV})?\s?[-–]\s?(?={_N}(?:\s?(?:{_DV}))?(?![\w-]))", re.I), lambda m: f"{m[1] or ''} đến "),
-    (re.compile(rf"(?<![\w.,])([-−])?({_N})(?:\s?({_DV})(?![\w²]))?(?:/(tháng|năm|ngày|tuần|giờ|người|đơn|cái|kg|m2|lần|chiếc|hộp|bộ))?", re.I),
-     lambda m: f"{'âm ' if m[1] else ''}{_so(m[2])}{' ' + _DON_VI[m[3].lower()] if m[3] else ''}{' một ' + {'kg': 'ki lô gam', 'm2': 'mét vuông'}.get(m[4].lower(), m[4]) if m[4] else ''}"),
+    (
+        re.compile(rf"(?<![^\W\d]-\d)(?<![^\W\d]-\d\d)(?<=\d)({_DV})?\s?[-–]\s?(?={_N}(?:\s?(?:{_DV}))?(?![\w-]))", re.I),
+        lambda m: f"{m[1] or ''} đến ",
+    ),
+    (
+        re.compile(
+            rf"(?<![\w.,])([-−])?({_N})(?:\s?({_DV})(?![\w²]))?(?:/(tháng|năm|ngày|tuần|giờ|người|đơn|cái|kg|m2|lần|chiếc|hộp|bộ))?", re.I
+        ),
+        lambda m: (
+            f"{'âm ' if m[1] else ''}{_so(m[2])}{' ' + _DON_VI[m[3].lower()] if m[3] else ''}{' một ' + {'kg': 'ki lô gam', 'm2': 'mét vuông'}.get(m[4].lower(), m[4]) if m[4] else ''}"
+        ),
+    ),
 ]
-_KY_HIEU = [(re.compile(a), b) for a, b in ((r"\s*(?:→|->|=>)\s*", ", thành "), (r"\s*≈\s*", " khoảng "), (r"\s*≥\s*", " từ "), (r"\s*≤\s*", " tối đa "), (r"\s&\s", " và "), (r"(?<=\w)\s*=\s*(?=\w)", " bằng "),
-                                            (r"(?<=\s)[+](?=\s)", "cộng"), (r"\s+[·|–—]\s+|\s+-\s+", ", "), (r"[\"“”«»]", ""), (r"\s*\(\s*", ", "), (r"\s*\)(?=[.,;:!?])|\)", ""), (r"/(?=\s)|(?<=\s)/", " "), (r"\bTP\.?\s?HCM\b", "thành phố Hồ Chí Minh"))]
-_HINH = re.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\uFE0F\u200D\u20E3]")
+_KY_HIEU = [
+    (re.compile(a), b)
+    for a, b in (
+        (r"\s*(?:→|->|=>)\s*", ", thành "),
+        (r"\s*≈\s*", " khoảng "),
+        (r"\s*≥\s*", " từ "),
+        (r"\s*≤\s*", " tối đa "),
+        (r"\s&\s", " và "),
+        (r"(?<=\w)\s*=\s*(?=\w)", " bằng "),
+        (r"(?<=\s)[+](?=\s)", "cộng"),
+        (r"\s+[·|–—]\s+|\s+-\s+", ", "),
+        (r"[\"“”«»]", ""),
+        (r"\s*\(\s*", ", "),
+        (r"\s*\)(?=[.,;:!?])|\)", ""),
+        (r"/(?=\s)|(?<=\s)/", " "),
+        (r"\bTP\.?\s?HCM\b", "thành phố Hồ Chí Minh"),
+    )
+]
+_HINH = re.compile("[\U0001f000-\U0001faff\u2600-\u27bf\u2b00-\u2bff\ufe0f\u200d\u20e3]")
 
 
 def _dong_bang(cum: list[str]) -> str:
@@ -96,7 +158,9 @@ def _dong_bang(cum: list[str]) -> str:
     than = hang[1:]
     if not 0 < len(than) <= 5 or len(hang[0]) > 4:
         return f"Có một bảng {len(than)} dòng, xem trên màn hình."
-    return "\n".join(", ".join(o if not i or len(h) == 2 else f"{t} {o}" for i, (t, o) in enumerate(zip(hang[0], h)) if o) + "." for h in than)
+    return "\n".join(
+        ", ".join(o if not i or len(h) == 2 else f"{t} {o}" for i, (t, o) in enumerate(zip(hang[0], h)) if o) + "." for h in than
+    )
 
 
 def loi(chu: str) -> str:
@@ -134,8 +198,13 @@ def tach(chu: str, het: bool = True) -> tuple[list[str], str]:
         return ra, con + "```" + duoi
     ra, dau = [], 0
     for m in re.finditer(r"[.!?…]+[)\"”*_]*(?=\s)|\n+", chu):
-        doan = chu[dau:m.end()]
-        if m[0][0] == "." and re.search(r"(?:^|\s)(?:\d+|[A-ZĐ]|TP|vd|v\.v|Mr|Ms|Dr)\.[)\"”*_]*$", doan) or "\n" in m[0] and _trong_bang(chu, m, het):
+        doan = chu[dau : m.end()]
+        if (
+            m[0][0] == "."
+            and re.search(r"(?:^|\s)(?:\d+|[A-ZĐ]|TP|vd|v\.v|Mr|Ms|Dr)\.[)\"”*_]*$", doan)
+            or "\n" in m[0]
+            and _trong_bang(chu, m, het)
+        ):
             continue
         if doan.strip():
             ra.append(doan)
@@ -144,18 +213,18 @@ def tach(chu: str, het: bool = True) -> tuple[list[str], str]:
     if het and con.strip():
         ra, con = [*ra, con], ""
     elif len(con) > CAU_DAI and (i := con.rfind(", ", 40, CAU_DAI)) > 0:
-        ra, con = [*ra, con[:i + 1]], con[i + 1:]
+        ra, con = [*ra, con[: i + 1]], con[i + 1 :]
     return ra, con
 
 
 def _trong_bang(chu: str, m: re.Match, het: bool) -> bool:
     """Đang ở giữa bảng, hay chưa biết dòng sau có phải bảng không: giữ cả bảng làm một."""
-    truoc = chu[:m.start()].rsplit("\n", 1)[-1].lstrip().startswith("|")
-    sau = chu[m.end():].lstrip(" ")
+    truoc = chu[: m.start()].rsplit("\n", 1)[-1].lstrip().startswith("|")
+    sau = chu[m.end() :].lstrip(" ")
     return truoc and (sau.startswith("|") or not sau and not het)
 
 
 def doan_dau(chu: str) -> tuple[str, str]:
     """Lúc gọi thoại, câu đầu cắt ở dấu phẩy đầu tiên để có tiếng sớm. Trả về (đoạn đầu, phần còn lại), chưa cắt được thì đoạn đầu trống."""
     m = _DOAN_DAU.match(chu)
-    return (m[1], chu[m.end():]) if m else ("", chu)
+    return (m[1], chu[m.end() :]) if m else ("", chu)

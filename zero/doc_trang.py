@@ -1,6 +1,7 @@
 """Đọc một trang web công khai để canh: lấy phần chữ chính, tìm giá, so hai lần xem. Trang dựng bằng JavaScript thì mở bằng Edge ẩn.
 
 Trang cấm máy đọc (robots.txt), đòi đăng nhập, bắt xác nhận người thật thì dừng và nói ra, không tìm đường vòng."""
+
 import asyncio
 import copy
 import json
@@ -18,16 +19,51 @@ from .loi import Loi
 TEN_MAY = "ZeroBot"
 DAU = {"User-Agent": f"Mozilla/5.0 (Windows NT 10.0; Win64; x64) {TEN_MAY}/1.0", "Accept-Language": "vi,en;q=0.7"}
 TRAN_TRANG, TRAN_DONG, IT_CHU = 3 * 1024 * 1024, 600, 200
-_KHOI = {"p", "div", "li", "tr", "br", "h1", "h2", "h3", "h4", "h5", "h6", "section", "article", "table", "ul", "ol", "dt", "dd", "dl", "option", "button", "form", "main", "figcaption", "blockquote", "pre", "label"}
+_KHOI = {
+    "p",
+    "div",
+    "li",
+    "tr",
+    "br",
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6",
+    "section",
+    "article",
+    "table",
+    "ul",
+    "ol",
+    "dt",
+    "dd",
+    "dl",
+    "option",
+    "button",
+    "form",
+    "main",
+    "figcaption",
+    "blockquote",
+    "pre",
+    "label",
+}
 _BO = "script|style|noscript|template|svg|iframe|select|head|del|s|strike"
-_NGUOI_THAT = re.compile(r"captcha|just a moment|checking your browser|verify you are human|cf-challenge|xác minh (?:bạn|rằng).{0,20}(?:người|robot)", re.I)
+_NGUOI_THAT = re.compile(
+    r"captcha|just a moment|checking your browser|verify you are human|cf-challenge|xác minh (?:bạn|rằng).{0,20}(?:người|robot)", re.I
+)
 # Chữ tự đổi mỗi lần mở trang, không phải tin
 _VAT_VANH = re.compile(
     r"\b\d{1,2}[:h]\d{2}(?::\d{2})?\b(?:\s?(?:am|pm))?|\b\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}\b|\b\d{4}-\d{2}-\d{2}\b"
     r"|\b(?:vài|một|\d+)\s*(?:giây|phút|giờ|tiếng|ngày|tuần|tháng|năm)\s*(?:trước|nữa)|\bvừa xong\b|\b(?:an?|\d+)\s*(?:second|minute|hour|day|week|month|year)s?\s*ago\b"
     r"|[\d.,]+\s*(?:k|tr|triệu|nghìn|m)?\s*(?:lượt|người|khách)?\s*(?:đã |đang )?(?:xem|truy cập|online|thích|bình luận|chia sẻ|theo dõi|views?|likes?|visitors?|comments?|shares?)\b"
-    r"|\b(?:lượt|số)\s*(?:xem|truy cập|thích|chia sẻ|bình luận)\s*:?\s*[\d.,]+\s*(?:k|tr)?|\b(?:views?|likes?|visitors?)\s*:?\s*[\d.,]+k?|\b(?:thứ (?:hai|ba|tư|năm|sáu|bảy)|chủ nhật|hôm nay|hôm qua)\b", re.I)
-_GIA = re.compile(r"(?<![\w.,])(?:[$€£]\s*\d[\d.,]*|\d{1,3}(?:[.,\s]\d{3})+(?:[.,]\d{1,2})?\s*(?:đ|₫|vnđ|vnd|đồng|usd|\$|€)(?!\w)|\d+(?:[.,]\d+)?\s*(?:đ|₫|vnđ|vnd|đồng|triệu|tr|nghìn|ngàn|k|usd|\$|€)(?!\w))", re.I)
+    r"|\b(?:lượt|số)\s*(?:xem|truy cập|thích|chia sẻ|bình luận)\s*:?\s*[\d.,]+\s*(?:k|tr)?|\b(?:views?|likes?|visitors?)\s*:?\s*[\d.,]+k?|\b(?:thứ (?:hai|ba|tư|năm|sáu|bảy)|chủ nhật|hôm nay|hôm qua)\b",
+    re.I,
+)
+_GIA = re.compile(
+    r"(?<![\w.,])(?:[$€£]\s*\d[\d.,]*|\d{1,3}(?:[.,\s]\d{3})+(?:[.,]\d{1,2})?\s*(?:đ|₫|vnđ|vnd|đồng|usd|\$|€)(?!\w)|\d+(?:[.,]\d+)?\s*(?:đ|₫|vnđ|vnd|đồng|triệu|tr|nghìn|ngàn|k|usd|\$|€)(?!\w))",
+    re.I,
+)
 
 
 async def _tai(may: httpx.AsyncClient, url: str) -> str:
@@ -50,7 +86,11 @@ async def _tai(may: httpx.AsyncClient, url: str) -> str:
     if ma in (401, 403, 407):
         raise Loi("Trang này đòi đăng nhập hoặc không cho máy đọc.", "Chọn trang công khai có cùng thông tin.")
     if ma >= 400:
-        raise Loi(f"Trang trả về lỗi {ma}." if ma != 404 else "Không còn trang này ở địa chỉ đó.", "Kiểm tra lại địa chỉ.", 503 if ma >= 500 or ma == 429 else 400)
+        raise Loi(
+            f"Trang trả về lỗi {ma}." if ma != 404 else "Không còn trang này ở địa chỉ đó.",
+            "Kiểm tra lại địa chỉ.",
+            503 if ma >= 500 or ma == 429 else 400,
+        )
     return chu
 
 
@@ -79,9 +119,11 @@ async def tai(url: str, js: bool = False, trong: Callable[[str], bool] | None = 
     """HTML của trang. `js`: mở bằng trình duyệt ẩn cho trang tự dựng nội dung. `trong`: chỉ đi theo chuyển hướng tới địa chỉ mà hàm này cho, ra ngoài thì ném `SangNoiKhac`."""
     if not re.match(r"https?://[^\s/]+", url):
         raise Loi("Địa chỉ trang phải bắt đầu bằng http:// hoặc https://.")
+
     async def xem(yc: httpx.Request) -> None:
         if trong and yc.url.path != "/robots.txt" and not trong(str(yc.url)):
             raise SangNoiKhac(str(yc.url))
+
     async with goi_web.khach(headers=DAU, follow_redirects=True, timeout=25, event_hooks={"request": [xem]}) as may:
         await _duoc_doc(may, url)
         return await _tai_js(url) if js else await _tai(may, url)
@@ -115,6 +157,7 @@ async def _mo_trinh_duyet(p):
 
 async def _mo_edge(url: str, ra: asyncio.Future) -> None:
     from playwright.async_api import async_playwright
+
     try:
         async with async_playwright() as p:
             b = await _mo_trinh_duyet(p)
@@ -124,11 +167,16 @@ async def _mo_edge(url: str, ra: asyncio.Future) -> None:
             await b.close()
     except Exception as e:
         if not ra.done():
-            ra.set_exception(e if isinstance(e, Loi) else Loi("Không mở được trang này bằng trình duyệt ẩn.", str(e).splitlines()[0][:160] if str(e) else "", 503))
+            ra.set_exception(
+                e
+                if isinstance(e, Loi)
+                else Loi("Không mở được trang này bằng trình duyệt ẩn.", str(e).splitlines()[0][:160] if str(e) else "", 503)
+            )
 
 
 async def _doc_edge(b, url: str) -> str:
     from playwright.async_api import Error
+
     t = await b.new_page(user_agent=DAU["User-Agent"], locale="vi-VN")
     await t.route(re.compile(r"\.(?:png|jpe?g|webp|gif|avif|mp4|woff2?)(?:\?|$)", re.I), lambda r: r.abort())
     r = await t.goto(url, wait_until="domcontentloaded", timeout=30_000)
@@ -150,7 +198,10 @@ def cac_dong(html: str) -> list[str]:
         raise Loi("Trang này đòi đăng nhập, Zero không đăng nhập thay.", "Chọn trang công khai có cùng thông tin.")
     chinh = next((e for e in goc.xpath("//main|//*[@role='main']|//article") if len(e.text_content().strip()) > IT_CHU), None)
     than = copy.deepcopy(chinh) if chinh is not None else goc.find("body") if goc.find("body") is not None else goc
-    for e in than.xpath("|".join(f".//{t}" for t in (_BO + "|nav|aside" + ("" if chinh is not None else "|header|footer")).split("|")) + "|.//*[@hidden or @aria-hidden='true']"):
+    for e in than.xpath(
+        "|".join(f".//{t}" for t in (_BO + "|nav|aside" + ("" if chinh is not None else "|header|footer")).split("|"))
+        + "|.//*[@hidden or @aria-hidden='true']"
+    ):
         if e.getparent() is not None:
             e.drop_tree()
     for e in than.iter():
@@ -200,7 +251,7 @@ def tim_gia(html: str, dong: list[str], mon: str = "") -> tuple[float, str] | No
         can = " ".join(kho.bo_dau(mon).split())
         for i, d in enumerate(dong):
             if can in " ".join(kho.bo_dau(d).split()):
-                if m := next((m for x in dong[i:i + 8] if (m := _GIA.search(x))), None):
+                if m := next((m for x in dong[i : i + 8] if (m := _GIA.search(x))), None):
                     return tien(m[0]), m[0].strip()
         return None
     goc = lxml.html.document_fromstring(html) if html.strip() else None
@@ -210,7 +261,9 @@ def tim_gia(html: str, dong: list[str], mon: str = "") -> tuple[float, str] | No
             khai += _trong_json(json.loads(s))
         except ValueError:
             pass
-    for e in goc.xpath("//meta[@property='product:price:amount' or @property='og:price:amount' or @itemprop='price']") if goc is not None else []:
+    for e in (
+        goc.xpath("//meta[@property='product:price:amount' or @property='og:price:amount' or @itemprop='price']") if goc is not None else []
+    ):
         khai.append((e.get("content") or "", ""))
     for gia, vi in khai:
         try:

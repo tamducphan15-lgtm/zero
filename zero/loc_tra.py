@@ -1,4 +1,5 @@
 """Kết quả một việc tra ở ứng dụng ngoài, lọc trước khi tới lượt trả lời khách. Hàm thuần: tách kết quả thành từng dòng phẳng, nhận ra trường kín, chỉ giữ trường được chọn, và với đơn thì chỉ giữ đơn của chính khách đang nhắn."""
+
 import json
 import re
 from dataclasses import dataclass
@@ -9,20 +10,89 @@ from . import cot_kin, kiem_khach, quyen
 
 Dong = dict[str, object]  # {"data.customer.phone": giá trị}
 TRAN_DONG, TRAN_RA, TRAN_O = 500, 20, 160  # dòng đọc từ ứng dụng, dòng đưa cho model, chữ mỗi ô
-_VO = {"data", "result", "results", "items", "rows", "records", "list", "content", "products", "orders", "invoices"}  # tên phần bọc ngoài, không nói gì cho người đọc
-_VIET = {"name": "tên", "full name": "họ tên", "title": "tên", "product name": "tên hàng", "price": "giá", "base price": "giá", "sale price": "giá bán", "unit price": "đơn giá", "cost": "giá vốn", "stock": "tồn", "on hand": "tồn", "quantity": "số lượng", "qty": "số lượng",
-         "inventory": "tồn", "inventories": "tồn kho", "available": "còn bán", "warehouse": "kho", "branch": "chi nhánh", "branch name": "chi nhánh", "size": "cỡ", "color": "màu", "unit": "đơn vị", "category": "nhóm", "category name": "nhóm hàng", "code": "mã", "order code": "mã đơn", "sku": "mã hàng",
-         "barcode": "mã vạch", "status": "tình trạng", "total": "tổng", "note": "ghi chú", "notes": "ghi chú", "customer": "khách", "customer name": "tên khách", "customer code": "mã khách", "phone": "điện thoại", "address": "địa chỉ", "email": "email", "description": "mô tả", "limit": "số dòng", "page": "trang",
-         "created at": "ngày tạo", "supplier phone": "điện thoại nhà cung cấp", "items": "món", "variants": "loại", "product": "hàng", "keyword": "từ khoá", "query": "từ khoá"}
+_VO = {
+    "data",
+    "result",
+    "results",
+    "items",
+    "rows",
+    "records",
+    "list",
+    "content",
+    "products",
+    "orders",
+    "invoices",
+}  # tên phần bọc ngoài, không nói gì cho người đọc
+_VIET = {
+    "name": "tên",
+    "full name": "họ tên",
+    "title": "tên",
+    "product name": "tên hàng",
+    "price": "giá",
+    "base price": "giá",
+    "sale price": "giá bán",
+    "unit price": "đơn giá",
+    "cost": "giá vốn",
+    "stock": "tồn",
+    "on hand": "tồn",
+    "quantity": "số lượng",
+    "qty": "số lượng",
+    "inventory": "tồn",
+    "inventories": "tồn kho",
+    "available": "còn bán",
+    "warehouse": "kho",
+    "branch": "chi nhánh",
+    "branch name": "chi nhánh",
+    "size": "cỡ",
+    "color": "màu",
+    "unit": "đơn vị",
+    "category": "nhóm",
+    "category name": "nhóm hàng",
+    "code": "mã",
+    "order code": "mã đơn",
+    "sku": "mã hàng",
+    "barcode": "mã vạch",
+    "status": "tình trạng",
+    "total": "tổng",
+    "note": "ghi chú",
+    "notes": "ghi chú",
+    "customer": "khách",
+    "customer name": "tên khách",
+    "customer code": "mã khách",
+    "phone": "điện thoại",
+    "address": "địa chỉ",
+    "email": "email",
+    "description": "mô tả",
+    "limit": "số dòng",
+    "page": "trang",
+    "created at": "ngày tạo",
+    "supplier phone": "điện thoại nhà cung cấp",
+    "items": "món",
+    "variants": "loại",
+    "product": "hàng",
+    "keyword": "từ khoá",
+    "query": "từ khoá",
+}
 _MAT_MA = re.compile(r"\b(?:password|passwd|mat khau|token|secret|api key|otp|cvv|card number|so the|cccd|cmnd)\b")
-_GIA_VON = re.compile(r"\b(?:cost|import price|purchase price|wholesale|profit|margin|supplier|ncc|nha cung cap|cong no|debt|commission|hoa hong|staff|nhan vien|sold by|created by|cashier)\b")
+_GIA_VON = re.compile(
+    r"\b(?:cost|import price|purchase price|wholesale|profit|margin|supplier|ncc|nha cung cap|cong no|debt|commission|hoa hong|staff|nhan vien|sold by|created by|cashier)\b"
+)
 _CUA_TIEM = re.compile(r"\b(?:chi nhanh|co so|cua hang|store|shop|branch|warehouse|kho|hotline)\b")
 _SO_MAY = re.compile(r"\b(?:phone|mobile|tel|sdt|dien thoai|so dt|di dong|contact number)\b")
-_NGUOI = re.compile(rf"{_SO_MAY.pattern}|\b(?:e ?mail|address|dia chi|customer|buyer|recipient|receiver|khach|nguoi (?:nhan|mua|dat)|ho ten|full ?name|first name|last name|birth\w*)\b")
+_NGUOI = re.compile(
+    rf"{_SO_MAY.pattern}|\b(?:e ?mail|address|dia chi|customer|buyer|recipient|receiver|khach|nguoi (?:nhan|mua|dat)|ho ten|full ?name|first name|last name|birth\w*)\b"
+)
 _GHI_CHU = re.compile(r"\b(?:notes?|ghi chu|comment|remark)\b")
-_KY_THUAT = re.compile(r"\b(?:id|uuid|url|image|images|link|slug|created at|updated at|created date|modified date|page|page size|total pages)\b|^total$")  # "total" ở ngoài cùng thường là số dòng
-_TON, _TIEN = re.compile(r"\b(?:ton|con lai|so luong|stock|qty|quantity|available|inventory|on hand)\b"), re.compile(r"\b(?:gia|tien|tong|phi|price|total|amount|fee|paid)\b")
-_VE_NGUOI = re.compile(r"\b(?:don(?! (?:gia|vi)\b)|van don|hoa don|khach|lich|thu|order|orders|invoices?|bills?|receipts?|customers?|bookings?|appointments?|shipments?|tracking|contacts?|e?mails?|messages?|conversations?|payments?|transactions?|members?|people|users?)\b")
+_KY_THUAT = re.compile(
+    r"\b(?:id|uuid|url|image|images|link|slug|created at|updated at|created date|modified date|page|page size|total pages)\b|^total$"
+)  # "total" ở ngoài cùng thường là số dòng
+_TON, _TIEN = (
+    re.compile(r"\b(?:ton|con lai|so luong|stock|qty|quantity|available|inventory|on hand)\b"),
+    re.compile(r"\b(?:gia|tien|tong|phi|price|total|amount|fee|paid)\b"),
+)
+_VE_NGUOI = re.compile(
+    r"\b(?:don(?! (?:gia|vi)\b)|van don|hoa don|khach|lich|thu|order|orders|invoices?|bills?|receipts?|customers?|bookings?|appointments?|shipments?|tracking|contacts?|e?mails?|messages?|conversations?|payments?|transactions?|members?|people|users?)\b"
+)
 _MA = re.compile(r"(?<![\w@.-])(?:[A-Z]{1,5} (?=\d{3}))?(?=[\w.-]*\d)\w[\w.-]*(?!@)")  # "DH1024", "SPX-VN-0123", "DH 1024"
 
 
@@ -35,7 +105,13 @@ def _trai(v: dict, truoc: str = "") -> list[Dong]:
     """Một vật lồng nhau thành các dòng phẳng. Có danh sách bên trong thì mỗi phần tử một dòng, mang theo các trường của vật chứa nó."""
     chung, nhom = {}, []
     for k, x in v.items():
-        con = _trai(x, f"{truoc}{k}.") if isinstance(x, dict) else [d for y in x if isinstance(y, dict) for d in _trai(y, f"{truoc}{k}.")] if isinstance(x, list) else None
+        con = (
+            _trai(x, f"{truoc}{k}.")
+            if isinstance(x, dict)
+            else [d for y in x if isinstance(y, dict) for d in _trai(y, f"{truoc}{k}.")]
+            if isinstance(x, list)
+            else None
+        )
         if con is None:
             chung[truoc + k] = x
         elif isinstance(x, dict) and len(con) == 1:
@@ -116,7 +192,9 @@ def la_cua_khach(ten_viec: str, dong: list[Dong]) -> bool:
 def doan_khop(ds: list[dict]) -> dict[str, str]:
     """Trường nào chắc là số điện thoại và mã trên đơn: {so, ma}, trống là không thấy."""
     so = [t["o"] for t in ds if _la_so_may(t)]
-    ma = [t["o"] for t in ds if not t["kin"] and re.search(r"\b(?:code|ma|number|no)\b", quyen.tach_tu(t["o"]))] or [t["o"] for t in ds if quyen.tach_tu(t["o"]).split()[-1:] == ["id"]]
+    ma = [t["o"] for t in ds if not t["kin"] and re.search(r"\b(?:code|ma|number|no)\b", quyen.tach_tu(t["o"]))] or [
+        t["o"] for t in ds if quyen.tach_tu(t["o"]).split()[-1:] == ["id"]
+    ]
     return {"so": so[0] if so else "", "ma": ma[0] if ma else ""}
 
 
@@ -148,6 +226,7 @@ def _cuoi(ds: list[str], n: int) -> list[str]:
 @dataclass
 class Khach:
     """Điều biết về người đang nhắn. chac: số do chính kênh xác nhận. so: hai số cuối họ tự khai. ma: ba mã cuối họ vừa nhắn. Chỉ lấy chừng đó, để kể một loạt số hay mã trong một tin cũng không dò được."""
+
     chac: str
     so: list[str]
     ma: list[str]

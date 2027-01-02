@@ -1,6 +1,7 @@
 """Máy này: RAM, CPU, ổ đĩa, chương trình Zero đang mở, dọn chương trình còn sót và tệp tạm quá hạn.
 
 Chỉ dừng được chương trình có tên trong sổ `mn_ct`, tức là do chính Zero mở ra trong một lượt và còn sống sau khi lượt xong. Nhận ra bằng số hiệu kèm giờ bắt đầu, nên số hiệu cũ rơi vào chương trình khác thì không nhầm."""
+
 import asyncio
 import os
 import shutil
@@ -15,7 +16,9 @@ from .. import bao, cua_so_lenh, kho, khoi_dong, luot, may as he_may, nguoi, nha
 from ..duong import can, chi_chu
 from . import ma_nguon
 
-BANG_CHUNG = ["CREATE TABLE mn_ct(pid INTEGER NOT NULL, tao REAL NOT NULL, ten TEXT NOT NULL, nao TEXT NOT NULL, tin TEXT NOT NULL, luc TEXT NOT NULL, PRIMARY KEY(pid, tao))"]
+BANG_CHUNG = [
+    "CREATE TABLE mn_ct(pid INTEGER NOT NULL, tao REAL NOT NULL, ten TEXT NOT NULL, nao TEXT NOT NULL, tin TEXT NOT NULL, luc TEXT NOT NULL, PRIMARY KEY(pid, tao))"
+]
 GIU_KQ, GIU_TAM = 3 * 86400, 86400  # giây: kết quả dài của công cụ, tệp tạm khác
 HET_CHO = 10 * 2**30  # ổ dữ liệu còn ít hơn chừng này thì báo
 router = APIRouter()
@@ -28,7 +31,16 @@ def ghi_so(pid: list[int], l=None) -> None:
         try:
             ct = psutil.Process(p)
             if ct.name().lower() != "conhost.exe":
-                kho.ghi("", "INSERT OR IGNORE INTO mn_ct(pid, tao, ten, nao, tin, luc) VALUES(?,?,?,?,?,?)", p, ct.create_time(), ct.name(), l.bo_nao if l else "", l.ma if l else "", kho.bay_gio())
+                kho.ghi(
+                    "",
+                    "INSERT OR IGNORE INTO mn_ct(pid, tao, ten, nao, tin, luc) VALUES(?,?,?,?,?,?)",
+                    p,
+                    ct.create_time(),
+                    ct.name(),
+                    l.bo_nao if l else "",
+                    l.ma if l else "",
+                    kho.bay_gio(),
+                )
         except psutil.Error:
             pass
 
@@ -54,7 +66,16 @@ def con_sot() -> list[dict]:
     for h, ct in _con_song():
         try:
             with ct.oneshot():
-                ra.append({"pid": h["pid"], "ten": h["ten"], "lenh": " ".join(ct.cmdline())[:300], "ram": ct.memory_info().rss, "luc": h["luc"], "co_cua_so": h["pid"] in cua_so})
+                ra.append(
+                    {
+                        "pid": h["pid"],
+                        "ten": h["ten"],
+                        "lenh": " ".join(ct.cmdline())[:300],
+                        "ram": ct.memory_info().rss,
+                        "luc": h["luc"],
+                        "co_cua_so": h["pid"] in cua_so,
+                    }
+                )
         except psutil.Error:
             ra.append({"pid": h["pid"], "ten": h["ten"], "lenh": "", "ram": 0, "luc": h["luc"], "co_cua_so": h["pid"] in cua_so})
     return ra
@@ -88,9 +109,17 @@ def tep_tam() -> list[dict]:
         try:
             m = p.stat()
             if nay - m.st_mtime > han:
-                ra.append({"duong": p.relative_to(kho.goc).as_posix(), "loai": loai, "luc": m.st_mtime, "co": sum(t.stat().st_size for t in p.rglob("*") if t.is_file()) if p.is_dir() else m.st_size})
+                ra.append(
+                    {
+                        "duong": p.relative_to(kho.goc).as_posix(),
+                        "loai": loai,
+                        "luc": m.st_mtime,
+                        "co": sum(t.stat().st_size for t in p.rglob("*") if t.is_file()) if p.is_dir() else m.st_size,
+                    }
+                )
         except OSError:
             pass  # vừa có nơi khác dọn
+
     for p in kho.goc.glob("tam/kq/*/*"):
         them(p, "Kết quả dài của công cụ", GIU_KQ)
     for p in kho.goc.glob("tam/*"):
@@ -128,13 +157,25 @@ def _go_chi_doc(ham, duong: str, _) -> None:
 
 # ---------- sức khoẻ ----------
 def suc_khoe() -> dict:
-    ram, minh, nhan = psutil.virtual_memory(), psutil.Process(), {p: "Cửa sổ lệnh của một phiên code" for p in cua_so_lenh.dang_mo().values()}
+    ram, minh, nhan = (
+        psutil.virtual_memory(),
+        psutil.Process(),
+        {p: "Cửa sổ lệnh của một phiên code" for p in cua_so_lenh.dang_mo().values()},
+    )
     con = []
     for ct in minh.children(recursive=True):
         try:
             with ct.oneshot():
                 if ct.name().lower() != "conhost.exe":
-                    con.append({"pid": ct.pid, "ten": ct.name(), "ram": ct.memory_info().rss, "lau": time.time() - ct.create_time(), "viec": nhan.get(ct.pid, "")})
+                    con.append(
+                        {
+                            "pid": ct.pid,
+                            "ten": ct.name(),
+                            "ram": ct.memory_info().rss,
+                            "lau": time.time() - ct.create_time(),
+                            "viec": nhan.get(ct.pid, ""),
+                        }
+                    )
         except psutil.Error:
             pass
     # Ngoài Windows, hệ máy gắn nhiều ổ chỉ đọc lúc nào cũng đầy (gói snap, ổ hệ thống của Mac): kể ra thì trang báo sắp đầy oan
@@ -146,8 +187,17 @@ def suc_khoe() -> dict:
             dia.append({"o": o.mountpoint.rstrip("\\"), "tong": d.total, "con": d.free, "du_lieu": o.mountpoint == o_du_lieu})
         except OSError:
             pass  # ổ đĩa quang trống
-    return {"ram": {"tong": ram.total, "dung": ram.total - ram.available}, "cpu": psutil.cpu_percent(interval=0.4), "dia": dia, "bat_may": psutil.boot_time(),
-            "zero": {"ram": minh.memory_info().rss + sum(c["ram"] for c in con), "tu": minh.create_time(), "con": sorted(con, key=lambda c: -c["ram"])}}
+    return {
+        "ram": {"tong": ram.total, "dung": ram.total - ram.available},
+        "cpu": psutil.cpu_percent(interval=0.4),
+        "dia": dia,
+        "bat_may": psutil.boot_time(),
+        "zero": {
+            "ram": minh.memory_info().rss + sum(c["ram"] for c in con),
+            "tu": minh.create_time(),
+            "con": sorted(con, key=lambda c: -c["ram"]),
+        },
+    }
 
 
 async def chay_nen() -> None:
@@ -157,7 +207,15 @@ async def chay_nen() -> None:
         con = shutil.disk_usage(kho.goc).free
         chu_ = kho.mot("", "SELECT ma FROM nguoi WHERE la_chu=1")
         if con < HET_CHO and chu_ and (nao := nguoi.bo_nao_cua(chu_["ma"])):
-            bao.gui(nao[0]["ma"], chu_["ma"], "hong", f"Ổ {kho.goc.drive} sắp hết chỗ", f"Chỉ còn {con / 2**30:.1f} GB. Đầy ổ thì Zero không lưu được gì.".replace(".", ",", 1), viec="may-nay/", ma=f"dia-{datetime.now():%Y%m%d}")
+            bao.gui(
+                nao[0]["ma"],
+                chu_["ma"],
+                "hong",
+                f"Ổ {kho.goc.drive} sắp hết chỗ",
+                f"Chỉ còn {con / 2**30:.1f} GB. Đầy ổ thì Zero không lưu được gì.".replace(".", ",", 1),
+                viec="may-nay/",
+                ma=f"dia-{datetime.now():%Y%m%d}",
+            )
 
 
 @router.get("/api/may-nay")
