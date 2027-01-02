@@ -32,6 +32,7 @@ const CO_SAN = [
 let veGhim = () => {}; // khung đặt vào: vẽ lại các trang người dùng để ở thanh bên
 let veCacCuoc = () => {}; // khung đặt vào: vẽ trang Mọi cuộc
 const LA_CD = "cai-dat-chung"; // trang Cài đặt: bốn phần, liệt kê mọi trang không đứng ở thanh bên, xem cho-dung.js
+addEventListener("tong", () => veGhim?.()); // vừa chọn nghề thì trang ghim sẵn theo nghề hiện ra ngay
 let TRANG = [], MUC = []; // TRANG: mọi trang mở được. MUC: các mục trên thanh bên, trang có `trong` thì nằm ở thẻ đầu trang mẹ
 const khai = (ma) => [...CO_SAN, ...gop.trang].find((t) => t.ma === ma), nhomCua = (t) => t.nhom || khai(t.trong)?.nhom || "cd"; // người ít quyền không có trang mẹ thì thẻ con lên thanh bên, đúng nhóm của mẹ
 const xepTrang = () => { // các nhóm theo thứ tự cố định, trong nhóm theo số thứ tự của từng trang

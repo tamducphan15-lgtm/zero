@@ -28,6 +28,9 @@ let model = { nao: "", luc: 0, ds: [] }; // các máy của trợ lý đang mở
 const layModel = async () => { const nao = phien.boNao; model = { nao, ds: await lay("/model/cuoc"), luc: Date.now() }; localStorage.setItem("zero.model_dang." + nao, tenDang()); return model.ds; };
 const tenDang = () => (model.nao === phien.boNao && model.ds[0]?.dang) || localStorage.getItem("zero.model_dang." + phien.boNao) || "Model";
 
+// Người mới không có cơ sở để chọn model, nên nút chỉ hiện với nghề phần mềm, với ai bật ở trang Model, hay ai từng đổi model rồi
+export const coNutModel = () => { const { nut_model, nghe } = window.giaoDien?.dat || {}; return nut_model ? nut_model === "hien" : nghe === "phan_mem" || Object.keys(localStorage).some((k) => k.startsWith("zero.model.")); };
+
 // Tên model đang trả lời, đứng cạnh nút gửi; bấm là đổi cho riêng cuộc này
 function nutModel(soan) {
   const ten = h("span"), oMuc = h("span", { class: "sm-muc" }), b = h("button", { type: "button", class: "soan-model", "aria-haspopup": "menu", onclick: bam(mo) }, ten, oMuc, bieu("mui_xuong", 14));
@@ -53,7 +56,9 @@ function nutModel(soan) {
     veLai();
   }
   const veLai = () => { const m = docModel(), muc = MUC[docMuc()]?.[0]; ten.textContent = m ? m.ten : tenDang(); oMuc.textContent = muc || ""; b.classList.toggle("co-model", !!(m || muc)); b.title = m ? `Cuộc này dùng ${m.ten}, bấm để đổi` : "Đổi model, mức nghĩ cho cuộc này"; b.setAttribute("aria-label", `Model: ${ten.textContent}${muc ? ", nghĩ " + muc : ""}. Đổi cho cuộc này`); };
-  soan.chonModel = () => b.click();
+  const datHien = () => { b.hidden = !coNutModel(); };
+  datHien(); addEventListener("tong", function doi() { if (!b.isConnected && !soan.o.isConnected) return removeEventListener("tong", doi); datHien(); });
+  soan.chonModel = () => { b.hidden = false; b.click(); }; // gõ lệnh thì vẫn mở được, và từ đó nút ở lại
   soan.o.addEventListener("doi-cuoc", ({ detail: { moi, mo: moCuoc } }) => {
     const cu = docModel(), khoaCu = khoaModel, mucCu = docMuc(), khoaMucCu = khoaMuc();
     khoaModel = moi.replace("zero.nhap.", "zero.model.");

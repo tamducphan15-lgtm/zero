@@ -22,7 +22,8 @@ const KHOA = "zero.hay_dung", DU_LAN = 2; // mở từ ô Tìm chừng này lầ
 
 const docGhim = () => { try { return JSON.parse(localStorage.getItem(KHOA)) || {}; } catch { return {}; } };
 const ghiGhim = (d) => localStorage.setItem(KHOA, JSON.stringify(d));
-export const laGhim = (ma) => (docGhim()[ma] || 0) >= DU_LAN;
+// Người làm phần mềm có sẵn trang Code ngoài thanh bên, khỏi phải đi tìm. Tự gỡ rồi (-1) thì thôi
+export const laGhim = (ma) => { const lan = docGhim()[ma] || 0; return lan >= DU_LAN || lan >= 0 && ma === "code" && window.giaoDien?.dat.nghe === "phan_mem"; };
 export function moTuTim(ma) { const d = docGhim(); if ((d[ma] || 0) < 0) return; d[ma] = (d[ma] || 0) + 1; ghiGhim(d); } // đã tự gỡ thì thôi tự hiện
 const datGhim = (ma, co) => ghiGhim({ ...docGhim(), [ma]: co ? DU_LAN : -1 });
 

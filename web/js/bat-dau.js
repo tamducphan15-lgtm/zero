@@ -32,6 +32,7 @@ export async function dsBatDau(soCuoc, dien, veLai) {
   const dat = localStorage.getItem(khoa());
   if (dat === "tat" || dat !== "mo" && soCuoc >= NGUOI_MOI) return null;
   const xong = await lay("/bat-dau").catch(() => null);
+  if (xong && window.giaoDien?.dat.nghe) xong.nghe = true; // vừa chọn xong, máy chủ chưa kịp ghi
   if (!xong || dat !== "mo" && Object.values(xong).every(Boolean)) return null;
   const [mau, nguon, cam] = MAU[window.giaoDien?.dat.nghe] || CHUNG;
   const BUOC = {

@@ -27,6 +27,7 @@ MUC = {"tong": ("Tông màu", {"toi": "tối", "sang": "sáng", "may": "tự đ�
        "ten": ("Tên", None), "tieng": ("Âm thanh", {"bat": "bật", "tat": "tắt"}), "mui_gio": ("Múi giờ", {"": "theo máy", **MUI_GIO}), "tien": ("Tiền tệ", {"": "không đặt", **{t: t for t in TIEN}}),
        "nghe": ("Công việc", {"so_sach": "kế toán, tài chính", "van_phong": "văn phòng, hành chính", "ban_hang": "bán hàng, chăm khách", "y_te": "y tế, sức khoẻ", "day_hoc": "dạy học, nghiên cứu", "bep": "bếp, quán ăn", "ky_thuat": "kỹ thuật, công trình", "phan_mem": "phần mềm, công nghệ",
                                "sang_tao": "thiết kế, chụp ảnh", "vuon": "trồng trọt, làm vườn", "nhac": "âm nhạc, biểu diễn", "the_thao": "thể thao"}),
+       "nut_model": ("Nút chọn model cạnh nút Gửi", {"": "chỉ hiện với nghề phần mềm", "hien": "luôn hiện", "an": "ẩn"}),
        "lv": ("Linh vật", {"bat": "hiện", "tat": "ẩn"}), "lv_loai": ("Zero là con gì", {"ga": "gà con", "meo": "mèo", "gau": "gấu", "cao": "cáo", "tho": "thỏ", "cu": "cú", "rong": "rồng con", "may": "người máy", "chuot": "chuột", "trau": "trâu", "ho": "hổ", "ran": "rắn", "ngua": "ngựa", "de": "dê", "khi": "khỉ", "cho": "chó", "heo": "heo"}),
        "lv_mau": ("Màu của con vật", MAU_LV),
        "lv_deo": ("Zero đeo gì", {"khong": "không đeo gì", "kinh": "kính", "tai_nghe": "tai nghe", "no": "nơ", "mu": "mũ len", "hoa": "bông hoa", "non_la": "nón lá", "dau_bep": "mũ đầu bếp", "bao_ho": "mũ bảo hộ", "kinh_ram": "kính râm", "vuong_mien": "vương miện", "tot_nghiep": "mũ tốt nghiệp"}),

@@ -1,6 +1,7 @@
 // Trang Model: model chính, mức suy luận, thứ tự dự phòng, khoá, nút Thử.
 import { h, nut, nutHinh, congTac, oMatKhau, oNhap, khoiLoi, bieuMau, hoiXoa, bao, baoLoi, baoLau } from "../dom.js";
 import { goi, lay } from "../goi.js";
+import { coNutModel } from "./model_cuoc.js";
 
 const MUC = [["", "Để model tự chọn"], ["low", "Thấp"], ["medium", "Vừa"], ["high", "Cao"], ["xhigh", "Rất cao"], ["max", "Cao nhất"]];
 const MO_TA = {
@@ -50,6 +51,8 @@ export const caiDat = [{ ten: "Model", thu: 10, chiChu: true, ve() {
       h("p", { class: "nho" }, "Thứ tự từ trên xuống là thứ tự Zero thử. Model đứng đầu hết lượt hay hỏng thì câu đang hỏi chuyển ngay sang model kế tiếp đang bật, và câu trả lời ghi rõ model nào đã trả lời."),
       h("ol", { class: "ds-model" }, d.may.map(dong)),
       h("p", { class: "nho", role: "status" }),
+      h("div", { class: "ud-dau" }, h("div", {}, h("strong", {}, "Nút chọn model cạnh nút Gửi"), h("p", { class: "nho" }, "Để đổi model cho riêng một cuộc. Không cần thì tắt cho gọn, Zero vẫn dùng model chính ở trên.")),
+        congTac(coNutModel(), "Nút chọn model cạnh nút Gửi", (hien) => window.giaoDien.doi({ nut_model: hien ? "hien" : "an" }))),
       oNhap("Mức suy luận", chon(MUC, d.muc, (muc) => doi("", { muc })), "Càng cao càng kỹ, nhưng chậm hơn và tốn lượt hơn."),
       h("div", { class: "ud-dau" }, h("div", {}, h("strong", {}, "Việc dài và việc theo lịch cũng tự chuyển"), h("p", { class: "nho" }, "Tắt thì Zero đợi model chính có lại, và hỏi trước khi chuyển.")),
         congTac(d.nang, "Việc dài và việc theo lịch cũng tự chuyển", (nang) => goi("PATCH", "/model", { nang }))));
