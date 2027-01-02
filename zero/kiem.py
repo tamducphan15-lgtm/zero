@@ -3,13 +3,14 @@
 Mỗi phép là một hàm, trả các điều nghi, trống là sạch. Có điều nghi thì `luot` bắt chính lượt đó viết lại một lần, nên phép nào cũng viết hẹp: bắt nhầm là người dùng phải đợi thêm.
 Viết lại rồi mà vẫn còn thì trang nói thật dưới câu trả lời (`mang.kiem`), không giấu.
 """
+import html
 import json
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import unquote
 
-from . import buoc as buoc_, quyen, so_lieu
+from . import buoc as buoc_, phep, quyen, so_lieu
 from .buoc import FILE_TOOL, da_lam_lai, hong, la_ghi
 
 
@@ -321,10 +322,24 @@ def _da_gui(l, cau: str) -> bool:
 
 def cua_luot(l) -> list[dict]:
     """Soát câu trả lời đang có của một lượt. `l` là `luot.Luot`."""
+    return soat(_luot_xong(l, l.chu))
+
+
+def so_trong_thu(l, vao: dict, buoc: str | None) -> list[str]:
+    """Con số trong thứ sắp gửi mà không thấy ở nguồn, để người bấm đọc trước trên thẻ. Chữ của chính lá thư, hay của tệp Zero vừa viết, không tự làm chứng cho nó được."""
+    chu = html.unescape(re.sub(r"<[^>]{1,200}>", " ", phep.chu_trong({k: v for k, v in vao.items() if k.lower() in phep.NOI_DUNG})))
+    if not chu.strip():
+        return []
+    x = _luot_xong(l, chu)
+    x.buoc = [{**b, "tham_so": {} if la_ghi(b) else b["tham_so"]} for b in x.buoc if b["ma"] != buoc]
+    return [noi for soi in (so_la, gia_cu) for _, noi in soi(x)]
+
+
+def _luot_xong(l, tra: str) -> LuotXong:
     from . import dan_nha, khoa, kho, luot
     cu = kho.doc(l.bo_nao, "SELECT vai, chu, cac_buoc, tra_loi_cho, vet ->> '$.mang.kiem' con_nghi FROM tin WHERE hoi_thoai=? AND ma<>? AND ma<>? ORDER BY so DESC LIMIT 60", l.hoi_thoai, l.ma, l.hoi["ma"])
     buoc_cu = [(t["tra_loi_cho"], b) for t in cu for b in json.loads(t["cac_buoc"] or "[]")]
     nen = "\n".join([*(t["chu"] for t in cu if not t["con_nghi"]), *(str(b["ket_qua"]) for _, b in buoc_cu), l.vao, dan_nha._quy_dinh(l)])[:200_000]  # câu trả lời cũ còn bị nghi thì không được làm chứng cho câu sau
     cau = luot.kem_tep(l.hoi["chu"], json.loads(l.hoi["tep"]))
-    return soat(LuotXong(cau, khoa.che(l.chu, l.bi_mat), [{**b, "ket_qua": l.du.get(b["ma"], b["ket_qua"])} for b in l.buoc.values()], l.cwd, nen,
-                         [b for hoi, b in buoc_cu if hoi == l.hoi["ma"]], bool(l.lan), [b for hoi, b in buoc_cu if hoi != l.hoi["ma"]], bool(_NOI_GUI.search(l.chu)) and not _da_gui(l, f"{cau} {l.chu}")))
+    return LuotXong(cau, khoa.che(tra, l.bi_mat), [{**b, "ket_qua": l.du.get(b["ma"], b["ket_qua"])} for b in l.buoc.values()], l.cwd, nen,
+                         [b for hoi, b in buoc_cu if hoi == l.hoi["ma"]], bool(l.lan), [b for hoi, b in buoc_cu if hoi != l.hoi["ma"]], bool(_NOI_GUI.search(tra)) and not _da_gui(l, f"{cau} {tra}"))

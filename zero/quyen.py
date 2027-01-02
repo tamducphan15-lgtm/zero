@@ -369,6 +369,15 @@ async def hoi_quyen(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | Non
     return (await _hoi(l, cong_cu, tham_so, buoc))[:2]
 
 
+def _so_chua_co_nguon(l: "luot.Luot", vao: dict, buoc: str | None) -> list[str]:
+    from . import kiem  # nó cần tệp này
+    try:
+        return kiem.so_trong_thu(l, vao, buoc)
+    except Exception:
+        nhat_ky.log.exception("Không soát được số trong thứ sắp gửi của lượt %s", l.ma)
+        return ["Zero chưa soát được số trong nội dung này"]
+
+
 async def _hoi(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | None) -> tuple[str, dict, str]:
     """`hoi_quyen`, kèm mã của việc trong sổ harness khi nó ra khỏi máy."""
     tham_so, nen_biet = gan_harness.tach_biet(tham_so)
@@ -417,6 +426,8 @@ async def _hoi(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | None) ->
         la = []  # chưa nhờ gửi: người ở mức Toàn quyền cũng phải hỏi. Người trong nhà thì vẫn gửi luôn như đã dặn
         if not l.goc.lan and duyet is None:
             la = [f"LƯU Ý: {x}" for x in phep.chua_nho_gui(ten_that, ts_that, [t["chu"] for t in kho.doc(l.bo_nao, "SELECT chu FROM tin WHERE hoi_thoai=? AND vai='nguoi'", l.goc.hoi_thoai)])]
+        if duyet is None:
+            nen_biet = [*nen_biet, *await asyncio.to_thread(_so_chua_co_nguon, l, ts_that, buoc)]
         tu_do = NAC[v.muc].ten == NAC["lam"].ten or v.noi
         q = await asyncio.to_thread(canh_giu.xin, gan_harness.phien(l), l.ma, ma, ten_that, khoa.che(ts_that, l.bi_mat), kenh=kenh, ung_dung="toan_quyen" if tu_do else "de_xuat",
                                     muc_cua=nguoi_quen.muc_cua(l.bo_nao, l.goc.nguoi["ma"], ung), luon_hoi=v.hoi or muc(l) == "de_xuat" or canh == "lich_hoi", nhac=nhac, **gan_harness.them(l), nen_biet=nen_biet, tu_y=bool(la))
