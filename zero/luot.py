@@ -385,8 +385,10 @@ async def _chay(l: Luot, vao: str) -> None:
                 vao = await asyncio.to_thread(gan_harness.mo_luot, l, khoa.che(l.hoi["chu"], l.bi_mat)) + vao
             l.vao = vao
             await _hoi_claude(l, vao)
-            if l.goc is l and not await _doi_chieu(l) and (ly := await asyncio.to_thread(gan_harness.khep, l, khoa.che(l.chu, l.bi_mat), False)):
-                await _viet_lai(l, ly)
+            if l.goc is l:
+                await _doi_chieu(l)
+                if ly := await asyncio.to_thread(gan_harness.khep, l, khoa.che(l.chu, l.bi_mat), False):
+                    await _viet_lai(l, ly)
             if l.the_duyet and not l.the_duyet["da_chay"]:
                 raise Loi(f"Zero chưa chạy được việc {anh(l.nguoi)} vừa đồng ý.", "Bấm Thử lại, không cần bấm Đồng ý lần nữa.", loai="zero")
             trang_thai = "xong"

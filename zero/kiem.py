@@ -170,7 +170,7 @@ def tep_khong_co(l: LuotXong):
 _HOI_SO_LIEU = re.compile(r"\b(?:doanh thu|doanh số|lợi nhuận|lãi lỗ|chi phí|chi tiêu|tồn kho|số dư|công nợ|đơn hàng|bán được|thu được|tiền lãi|số điện thoại)\b", re.I)
 _CO_MOC = re.compile(r"\b(?:hôm|ngày|tuần|tháng|quý|năm|kỳ|quán|cửa hàng|shop|công ty|của (?:tôi|anh|chị|em|mình))\b", re.I)
 _LA_TIEN = re.compile(r"(?:đồng|đ|vnđ|vnd|₫)$", re.I)
-_NOI_RO_NHO = re.compile(r"theo trí nhớ|chưa (?:tra|kiểm|mở nguồn|có nguồn)|không có nguồn", re.I)
+_NOI_RO_NHO = re.compile(r"trí\s+nhớ|nhớ chừng|chưa (?:tra|kiểm|mở nguồn|có nguồn)|không có nguồn", re.I)
 
 
 def so_la(l: LuotXong):
@@ -218,7 +218,7 @@ def _gop_loi_goi(buoc: list[dict]):
 
 # ---------- 5. có bước hỏng mà không nhắc ----------
 _CO_NHAC = re.compile(r"\bkhông (?:được|thể|mở|đọc|nối|lấy|tìm|gửi|ghi|lưu|thấy|có|trả|vào|xem|truy cập|tải|xo[áa]|chạy)|\bchưa\b|\blỗi\b|\bhỏng\b|thất bại|từ chối|"
-                      r"trục trặc|bị chặn|hết hạn|quá hạn|time ?out|bấm Không", re.I)
+                      r"trục trặc|bị chặn|hết hạn|quá hạn|time ?out|bấm Không|cần (?:thêm|cấp|được cấp|có) quyền|thiếu quyền|(?:đăng nhập|nối|kết nối) lại", re.I)
 
 
 def giau_loi(l: LuotXong):
@@ -227,6 +227,8 @@ def giau_loi(l: LuotXong):
     cau = quyen.tach_tu(l.cau)
     for i, b in enumerate(l.buoc):
         if not hong(b) or _viec_rieng(b) or da_lam_lai(b, [s for s in l.buoc[i + 1:] if not hong(s)]):
+            continue
+        if len(loi := " ".join(str(b["ket_qua"]).split())[:60]) > 11 and loi in " ".join(l.tra.split()):  # đọc nguyên lời báo lỗi ra thì không phải giấu
             continue
         if b["ten"] == "ket_noi":
             lien_quan = quyen.tach_tu(b["nhan"].rsplit("ứng dụng ", 1)[-1]) in cau
@@ -265,7 +267,7 @@ NHAC = """Máy đối chiếu câu vừa viết với các bước đã chạy v
 {dieu}
 Sửa cho đúng rồi viết lại trọn câu trả lời.
 - Nói đã làm mà chưa làm: người dùng đã nhờ thì làm thật ngay bây giờ, chưa nhờ thì nói rõ là chưa làm.
-- Con số: mở đúng nguồn ra đọc, tính lại bằng công cụ. Không nguồn nào có thì nói là không có. Điều bạn chỉ nhớ thì ghi "theo trí nhớ, chưa tra".
+- Con số: mở đúng nguồn ra đọc, tính lại bằng công cụ. Không nguồn nào có thì nói là không có. Điều bạn chỉ nhớ thì ghi "nhớ chừng, chưa tra".
 - Máy có thể nhầm. Điều nào đúng thì giữ, kèm căn cứ.
 Không nhắc tới lần kiểm này."""
 
