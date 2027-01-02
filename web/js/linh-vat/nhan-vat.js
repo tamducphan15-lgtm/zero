@@ -25,6 +25,7 @@ export const NGHE = {
   so_sach: ["Kế toán, tài chính", "kinh", "may_tinh,ca_phe", /kế toán|tài chính|thuế|sổ sách|thủ quỹ|kiểm toán|lương/i], van_phong: ["Văn phòng, hành chính", "khong", "lap_top", /hành chính|văn phòng|thư ký|trợ lý|nhân sự|dữ liệu|phân tích/i],
   ban_hang: ["Bán hàng, chăm khách", "tai_nghe", "ca_phe", /bán hàng|chăm|khách|tư vấn|sale|tổng đài/i], y_te: ["Y tế, sức khoẻ", "khong", "ong_nghe", /y tế|bác sĩ|dược|sức kho|phòng khám|điều dưỡng/i],
   day_hoc: ["Dạy học, nghiên cứu", "kinh,tot_nghiep", "sach", /giáo viên|dạy|gia sư|đào tạo|nghiên cứu|luật|pháp|biên tập|viết/i], bep: ["Bếp, quán ăn", "dau_bep", "to_pho,chao", /bếp|quán|nhà hàng|món|pha chế|cà phê/i],
+  phan_mem: ["Phần mềm, công nghệ", "tai_nghe", "lap_top", /phần mềm|lập trình|code|developer|software|công nghệ|it\b/i],
   ky_thuat: ["Kỹ thuật, công trình", "bao_ho", "co_le", /kỹ thuật|công trình|xây|sửa|kho|vận hành|sản xuất|máy móc/i], sang_tao: ["Thiết kế, chụp ảnh", "kinh_ram", "may_anh", /thiết kế|ảnh|video|nội dung|marketing|truyền thông|quảng cáo/i],
   vuon: ["Trồng trọt, làm vườn", "non_la", "cay", /vườn|nông|trồng|cây|hoa/i], nhac: ["Âm nhạc, biểu diễn", "kinh_ram", "dan,mic", /nhạc|biểu diễn|sự kiện/i], the_thao: ["Thể thao", "mu", "bong", /thể thao|huấn luyện|gym/i],
 };

@@ -25,7 +25,7 @@ MAU_LV = {"cam": "cam", "kem": "kem trắng", "bien": "xanh biển", "la": "xanh
 # tên: (câu người đọc, các giá trị được chọn kèm chữ người đọc). Trống là chọn tự do.
 MUC = {"tong": ("Tông màu", {"toi": "tối", "sang": "sáng", "may": "tự động"}), "mau": ("Màu nhấn", MAU), "co": ("Cỡ chữ", {"nho": "nhỏ", "vua": "vừa", "lon": "lớn", "rat_lon": "rất lớn"}),
        "ten": ("Tên", None), "tieng": ("Âm thanh", {"bat": "bật", "tat": "tắt"}), "mui_gio": ("Múi giờ", {"": "theo máy", **MUI_GIO}), "tien": ("Tiền tệ", {"": "không đặt", **{t: t for t in TIEN}}),
-       "nghe": ("Công việc", {"so_sach": "kế toán, tài chính", "van_phong": "văn phòng, hành chính", "ban_hang": "bán hàng, chăm khách", "y_te": "y tế, sức khoẻ", "day_hoc": "dạy học, nghiên cứu", "bep": "bếp, quán ăn", "ky_thuat": "kỹ thuật, công trình",
+       "nghe": ("Công việc", {"so_sach": "kế toán, tài chính", "van_phong": "văn phòng, hành chính", "ban_hang": "bán hàng, chăm khách", "y_te": "y tế, sức khoẻ", "day_hoc": "dạy học, nghiên cứu", "bep": "bếp, quán ăn", "ky_thuat": "kỹ thuật, công trình", "phan_mem": "phần mềm, công nghệ",
                                "sang_tao": "thiết kế, chụp ảnh", "vuon": "trồng trọt, làm vườn", "nhac": "âm nhạc, biểu diễn", "the_thao": "thể thao"}),
        "lv": ("Linh vật", {"bat": "hiện", "tat": "ẩn"}), "lv_loai": ("Zero là con gì", {"ga": "gà con", "meo": "mèo", "gau": "gấu", "cao": "cáo", "tho": "thỏ", "cu": "cú", "rong": "rồng con", "may": "người máy", "chuot": "chuột", "trau": "trâu", "ho": "hổ", "ran": "rắn", "ngua": "ngựa", "de": "dê", "khi": "khỉ", "cho": "chó", "heo": "heo"}),
        "lv_mau": ("Màu của con vật", MAU_LV),

@@ -35,24 +35,24 @@ const CHUNG = [
 ];
 
 const TOM_TAT = CHUNG[0], CHI_TIEU = CHUNG[1], DOI_HEN = CHUNG[2], NGAY_MAI = CHUNG[3];
-// Theo công việc đã chọn (linh-vat/nhan-vat.js, NGHE). Câu đầu luôn là việc làm được ngay với một tệp đang có; `moi` là lời mách ở thẻ chào của người mới
+// Theo công việc đã chọn (linh-vat/nhan-vat.js, NGHE). Câu đầu luôn là việc làm được ngay với một tệp đang có
 const THEO_NGHE = {
-  so_sach: { moi: ["Gửi bảng công nợ hay sổ thu chi, Zero cộng lại và chỉ ra dòng lệch.", "Gửi một bảng"], vien: [["Soát bảng công nợ", "Đọc bảng tôi gửi, cộng lại từng khách, chỉ ra ai quá hạn và dòng nào lệch.", "tep", true], ["Đối chiếu hai bảng", "So hai bảng tôi gửi, chỉ ra dòng lệch và lệch bao nhiêu.", "tep", true], ["Soạn thư nhắc nợ", "Soạn thư nhắc công nợ lịch sự, chừa chỗ điền số tiền và hạn trả.", "email"], CHI_TIEU] },
+  so_sach: { vien: [["Soát bảng công nợ", "Đọc bảng tôi gửi, cộng lại từng khách, chỉ ra ai quá hạn và dòng nào lệch.", "tep", true], ["Đối chiếu hai bảng", "So hai bảng tôi gửi, chỉ ra dòng lệch và lệch bao nhiêu.", "tep", true], ["Soạn thư nhắc nợ", "Soạn thư nhắc công nợ lịch sự, chừa chỗ điền số tiền và hạn trả.", "email"], CHI_TIEU] },
   van_phong: { vien: [TOM_TAT, ["Soạn công văn", "Soạn một công văn, hỏi tôi gửi cho ai và về việc gì.", "sua"], ["Viết biên bản họp", "Từ ghi chép tôi gửi, viết biên bản họp: đã chốt gì, ai làm, hạn nào.", "tep", true], NGAY_MAI] },
-  ban_hang: { tiem: true, vien: [GUI_GIA, ["Soạn báo giá", "Soạn một báo giá ngắn, hỏi tôi khách cần gì và số lượng.", "email"], TIEM[2], ["Kéo khách cũ", "Gợi ý ba cách mời khách cũ quay lại, dễ làm và ít tốn tiền.", "bai_hoc"]] },
+  ban_hang: { vien: [GUI_GIA, ["Soạn báo giá", "Soạn một báo giá ngắn, hỏi tôi khách cần gì và số lượng.", "email"], TIEM[2], ["Kéo khách cũ", "Gợi ý ba cách mời khách cũ quay lại, dễ làm và ít tốn tiền.", "bai_hoc"]] },
   y_te: { vien: [TOM_TAT, ["Viết lời dặn dễ hiểu", "Viết lại lời dặn tôi gửi cho người bệnh dễ hiểu, giữ nguyên thuốc, liều và số.", "sua"], ["Nhắc tái khám", "Soạn tin nhắc tái khám ngắn, ấm áp, chừa chỗ điền ngày giờ.", "chat"], ["Lập lịch trực", "Lập bảng Excel lịch trực tuần, hỏi tôi có mấy người và mấy ca.", "viec"]] },
   day_hoc: { vien: [TOM_TAT, ["Soạn giáo án", "Soạn giáo án một tiết, hỏi tôi lớp nào và bài gì.", "sua"], ["Ra đề kiểm tra", "Từ bài tôi gửi, ra 10 câu hỏi có đáp án, từ dễ tới khó.", "tep", true], ["Thư gửi phụ huynh", "Soạn thư ngắn gửi phụ huynh, hỏi tôi về việc gì.", "email"]] },
-  bep: { tiem: true, vien: TIEM },
+  bep: { vien: TIEM },
   ky_thuat: { vien: [TOM_TAT, ["Bảng vật tư", "Lập bảng Excel vật tư có tính thành tiền, hỏi tôi hạng mục nào.", "do_luong"], ["Báo cáo tiến độ", "Từ ghi chép tôi gửi, viết báo cáo tiến độ một trang.", "tep", true], NGAY_MAI] },
+  phan_mem: { vien: [["Viết ghi chú phát hành", "Từ các thay đổi tôi gửi, viết ghi chú phát hành cho người dùng, mỗi ý một dòng.", "tep", true], ["Soát một đoạn mã", "Đọc đoạn mã tôi gửi, chỉ ra lỗi thật kèm cách thử cho thấy lỗi, bỏ qua chuyện kiểu viết.", "tep", true], ["Tra tài liệu thư viện", "Tra tài liệu chính thức, nói rõ phiên bản nào. Hỏi tôi thư viện gì, cần làm gì.", "bai_hoc"], NGAY_MAI] },
   sang_tao: { vien: [["Ý tưởng bài đăng", "Cho năm ý tưởng bài đăng, hỏi tôi về sản phẩm nào và cho ai.", "bai_hoc"], ["Lịch đăng tháng", "Lập bảng Excel lịch đăng bài một tháng.", "viec"], TOM_TAT, DOI_HEN] },
 };
 const theoNghe = () => THEO_NGHE[window.giaoDien?.dat.nghe] || {};
 
 // Thẻ chào của lần đầu: Zero dùng được chưa, rồi danh sách Bắt đầu. Lời chào thôi hiện khi đóng lại hay đã có cuộc nào, danh sách thì ở lại tới khi làm xong hay tắt.
 // chao: còn là lần đầu. chung: trợ lý của tiệm mà người này cũng ở trong
-async function theChao(nguoi, nao, dong, { chao, soCuoc, chung, dien }) {
-  const viecTep = () => { const { moi, tiem, vien } = theoNghe(); return tiem ? ["Chụp menu hay gửi bảng giá, từ đó Zero trả lời đúng giá của tiệm.", "Gửi bảng giá", GUI_GIA[1]] : moi ? [...moi, vien[0][1]] : ["Gửi một tệp đang làm dở, Zero đọc rồi chỉ ra chỗ cần chú ý.", "Gửi một tệp", TOM_TAT[1]]; };
-  const viec = await dsBatDau(soCuoc, viecTep, dien);
+async function theChao(nguoi, nao, dong, { chao, soCuoc, chung, dien, veLai }) {
+  const viec = await dsBatDau(soCuoc, dien, veLai);
   if (!chao && !viec) return null;
   const batDau = "Gõ việc cần nhờ, hoặc thử một việc dưới đây.", dau = h("p", {}, "Zero đã sẵn sàng. " + batDau);
   const loi = !chao ? [] : nguoi.la_chu ? [dau]
@@ -247,7 +247,7 @@ export async function goiYDau(phien_, dien) {
     const khoaChao = "zero.da_chao." + nguoi.ma, dong = () => localStorage.setItem(khoaChao, "1");
     if (cuoc?.length) dong();
     ban.cuoc(cuoc?.length !== 0);
-    const chao = !localStorage.getItem(khoaChao), the = () => theChao(nguoi, nao, () => { dong(); localStorage.removeItem(khoaCao); }, { chao, soCuoc: cuoc.length, chung, dien });
+    const chao = !localStorage.getItem(khoaChao), the = () => theChao(nguoi, nao, () => { dong(); localStorage.removeItem(khoaCao); }, { chao, soCuoc: cuoc.length, chung, dien, veLai: () => the().then((e) => choChao.querySelector(".chao-dau")?.replaceWith(e || "")) });
     let nghe = window.giaoDien?.dat.nghe;
     const veMau = () => veVien(vien, coNoi, cuoc, dien, theoNghe().vien || CHUNG);
     veMau();
@@ -258,7 +258,7 @@ export async function goiYDau(phien_, dien) {
     });
     if (coNoi?.length) moiDocThu(choThu);
     moiDoi().then((e) => e && choDoi.append(e));
-    choChao.replaceChildren(...(cuoc && claude?.san_sang ? [await the(), chao && theNo(window.giaoDien?.dat.ten || "Zero")].filter(Boolean) : [])); // sau câu mẫu: câu mẫu không phải đợi danh sách Bắt đầu
+    choChao.replaceChildren(...(cuoc && claude?.san_sang ? [await the(), cuoc.length > 0 && cuoc.length < 6 && theNo(window.giaoDien?.dat.ten || "Zero")].filter(Boolean) : [])); // sau câu mẫu: câu mẫu không phải đợi danh sách Bắt đầu
     if (cuoc && choChao.isConnected) localStorage.setItem(khoaCao, choChao.offsetHeight);
   });
   return [vien, claude && !claude.san_sang && noiClaude({ xong: () => location.reload(), khoa: "chao" }), choChao, choDoi, choThu, ban.keo, ban.el, ban.sau].filter(Boolean);

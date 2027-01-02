@@ -409,6 +409,12 @@ th[aria-sort="ascending"] .xep-cot svg { transform: rotate(180deg); }
 .bat-dau ul { display: flex; flex-direction: column; gap: var(--space-4); }
 .bat-dau li { display: flex; align-items: center; gap: var(--space-10); min-height: 44px; }
 .bat-dau li > span:nth-child(2) { flex: 1; min-width: 0; }
+.bat-dau li > span:nth-child(2) .nho { display: block; }
+.bat-dau li.dang { flex-wrap: wrap; align-items: flex-start; padding: var(--space-8) 0; }
+.bat-dau li:not(.dang, .xong) { color: var(--chu-mo); }
+.bd-lam { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); }
+.bd-lam select { width: auto; max-width: 220px; }
+.bd-o { font-size: var(--fs-12); font-variant-numeric: tabular-nums; }
 .bat-dau .xong { color: var(--chu-mo); }
 .bd-o { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border: 1.5px solid var(--ke-dam); border-radius: 50%; }
 .xong > .bd-o { background: var(--la); border-color: var(--la); color: var(--nen); }
