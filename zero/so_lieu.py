@@ -60,6 +60,11 @@ def doc_so(chu: str) -> list[So]:
     return ra
 
 
+def la_so_lon(chu: str) -> bool:
+    """Từ một nghìn trở lên: giá, số tiền, không phải số thứ tự hay phần trăm."""
+    return any(g >= 1000 for s in doc_so(chu) if not s.phan_tram for g, _ in s.gia)
+
+
 def dang_ke(chu: str) -> bool:
     return any(s.dang_ke for s in doc_so(chu))
 
@@ -177,6 +182,14 @@ def _lech_mot_chu(gia: float, goc: list[float]) -> bool:
     return False
 
 
+_TRON_DONG = re.compile(r"[(\-−]?\s*\d{1,3}(?:[.,]\d{3})+\s*(?:đồng|đ|vnđ|vnd|₫)?\s*\)?\s*(?:đồng|đ|vnđ|vnd|₫)?", re.I)
+
+
+def _dau(o: str) -> int:
+    """Kế toán viết số âm trong ngoặc: (2.450.000)."""
+    return -1 if re.match(r"\s*(?:\(\s*\d[\d.,\s]*(?:đồng|đ|vnđ|vnd|₫)?\s*\)|[\-−]\s*\d)", o, re.I) else 1
+
+
 def tong_sai(tra: str) -> list[str]:
     """Dòng "Tổng" ở cuối bảng trong câu trả lời mà không bằng tổng các dòng trên."""
     ra, bang = [], []
@@ -189,10 +202,13 @@ def tong_sai(tra: str) -> list[str]:
                 cot = [doc_so(d[i]) if i < len(d) else [] for d in bang[2:-1] if not re.match(r"(?:tổng|cộng)\b", d[0], re.I)]
                 cuoi = doc_so(o)
                 if len(cuoi) == 1 and not cuoi[0].phan_tram and cot and all(len(c) == 1 for c in cot):
-                    dich, o_tren = cuoi[0].gia[0][0], [c[0].gia[0][0] for c in cot]
-                    if min(o_tren) <= dich <= max(o_tren):
-                        continue  # cột đơn giá, trung bình: dòng cuối là bình quân chứ không phải tổng
+                    o_chu = [d[i] for d in bang[2:-1] if not re.match(r"(?:tổng|cộng)\b", d[0], re.I)]
+                    dich, o_tren = _dau(o) * abs(cuoi[0].gia[0][0]), [_dau(x) * abs(c[0].gia[0][0]) for x, c in zip(o_chu, cot)]
+                    if min(o_tren) >= 0 and min(o_tren) <= dich <= max(o_tren):
+                        continue  # cột đơn giá, trung bình: dòng cuối là bình quân chứ không phải tổng. Có số âm thì tổng nằm giữa là thường
                     tong, sai = sum(o_tren), sum(c[0].gia[0][1] for c in cot) + cuoi[0].gia[0][1]
+                    if all(_TRON_DONG.fullmatch(x.strip()) for x in (*o_chu, o)):
+                        sai = 0.5  # viết đủ tới từng đồng thì lệch một đồng cũng là sai
                     if abs(tong - dich) > sai and not any(abs(sum(o_tren[i:]) - dich) <= sai for i in range(1, len(o_tren) - 1)):  # "Tổng chi phí" nằm dưới dòng doanh thu: chỉ cộng các dòng từ chi phí đầu tiên
                         ra.append(f"dòng {bang[-1][0]} ghi {o}, cộng các dòng trên ra {tong:,.0f}".replace(",", "."))
         bang = []

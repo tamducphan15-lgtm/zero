@@ -231,6 +231,73 @@ def gia_cu(l: LuotXong):
                f"{', '.join(cu[:6])} chỉ thấy trong {cho}, chưa thấy ở nguồn. Xem lại trước khi báo ai.")
 
 
+SOAT_TEP = (".xlsx", ".xlsm", ".csv", ".docx")
+TRAN_O = 20_000  # bảng lớn hơn thì là dữ liệu chép sang, không phải thứ vừa soạn
+
+
+def _chu_cua_tep(p: Path) -> tuple[str, list[tuple[str, str]]] | None:
+    """Chữ trong tệp viết thành bảng như trong câu trả lời, kèm từng mẩu (ở đâu, chữ). Ô có công thức thì để trống: Excel tự tính. None là lớn quá."""
+    dong_ra, mau = [], []
+    if p.suffix.lower() == ".docx":
+        import docx
+        d = docx.Document(str(p))
+        for i, doan in enumerate(d.paragraphs, 1):
+            dong_ra.append(doan.text)
+            mau.append((f"đoạn {i}", doan.text))
+        bang = [(f"bảng {i}", [[o.text.strip() for o in h.cells] for h in b.rows]) for i, b in enumerate(d.tables, 1)]
+        cho = lambda ten, h, c: f"{ten}, dòng {h}, cột {c}"  # noqa: E731
+    else:
+        if p.suffix.lower() == ".csv":
+            hang = [d.split(",") for d in p.read_text("utf-8-sig", "replace").splitlines()]
+            bang = [("", [[f"{float(o):,.0f}".replace(",", ".") if re.fullmatch(r"-?\d{4,}", o.strip()) else o.strip() for o in h] for h in hang])]
+        else:
+            import openpyxl
+            wb = openpyxl.load_workbook(p, read_only=True)
+            so = lambda v: "" if v is None or isinstance(v, str) and v.startswith("=") else f"{v:,.0f}".replace(",", ".") if isinstance(v, (int, float)) and abs(v) >= 1000 and v == int(v) else str(v)  # noqa: E731
+            bang = []
+            for ws in wb.worksheets:
+                if (ws.max_row or 0) * (ws.max_column or 0) > TRAN_O:
+                    return None
+                bang.append((ws.title if len(wb.worksheets) > 1 else "", [[so(v) for v in h] for h in ws.iter_rows(values_only=True)]))
+            wb.close()
+        cho = lambda ten, h, c: f"ô {chr(64 + c) if c < 27 else f'cột {c} dòng '}{h}" + (f" trang {ten}" if ten else "")  # noqa: E731
+    if sum(len(h) for _, b in bang for h in b) > TRAN_O:
+        return None
+    for ten, b in bang:
+        dong_ra += ["", *(f"| {' | '.join(h)} |" + ("\n|" + "---|" * len(h) if i == 0 else "") for i, h in enumerate(b)), ""]
+        mau += [(cho(ten, i, j), o) for i, h in enumerate(b, 1) for j, o in enumerate(h, 1) if o]
+    return "\n".join(dong_ra), mau
+
+
+def tep_vua_lam(l: LuotXong):
+    """Số trong tệp Excel, Word Zero vừa làm: cộng có khớp không, có ở nguồn đã đọc không. Chưa mở nguồn nào thì chỉ xét phép cộng."""
+    ten = {str(b["tham_so"].get("path") or b["tham_so"].get("file_path") or b["tham_so"].get("tep") or "") for b in l.buoc if la_ghi(b) and not hong(b)}
+    ten |= {x.strip() for b in l.buoc for m in re.findall(r"Đã lưu: ([^\n]+)", str(b["ket_qua"])) for x in m.split(",")}
+    nguon = [b for b in [*l.truoc, *l.buoc] if not la_ghi(b) and b["ten"] != "ket_noi" and not hong(b)]
+    co_nguon = any(re.search(r"\d{4}|\d[.,]\d{3}", str(b["ket_qua"])) for b in nguon)
+    for t in sorted(x for x in ten if x.lower().endswith(SOAT_TEP)):
+        p = l.thu_muc / t
+        if not p.is_file():
+            continue
+        try:
+            doc = _chu_cua_tep(p)
+        except Exception:  # tệp hỏng hay đang mở: chỗ khác đã báo, ở đây chỉ nói là chưa soát
+            doc = None
+        if doc is None:
+            yield f"Chưa soát được số trong {t}. Nói rõ với người dùng là tệp này chưa được soát.", f"Zero chưa soát được số trong {p.name}."
+            continue
+        chu, mau = doc
+        for sai in so_lieu.tong_sai(chu):
+            yield f"Trong {t}, {sai}. Sửa tệp cho đúng.", f"Trong {p.name}, {sai}."
+        if not co_nguon:
+            continue
+        kq = [str(b["ket_qua"]) for b in nguon]
+        la = [x for x in so_lieu.khong_co_nguon(l.cau, chu, "\n".join([l.cau, *kq]), l.nen, kq) if so_lieu.la_so_lon(x)]
+        cho = [f"{x} ở {next((c for c, o in mau if x in o), 'trong tệp')}" for x in la]
+        if 0 < len(la) <= 6:  # nhiều hơn là một bảng tính toán riêng, không phải chép sai vài chỗ
+            yield f"Trong {t} có {', '.join(cho)} mà dữ liệu đã đọc không có, cũng không tính ra được. Mở nguồn tra lại rồi sửa tệp.", f"Trong {p.name} có {', '.join(cho)} chưa thấy ở nguồn."
+
+
 def _boi(so: str, nen: str) -> bool:
     """Vài lần một số đã biết: "hai tô" viết bằng chữ nên `khong_co_nguon` không thấy thừa số."""
     gia = so_lieu.doc_so(so)[0].gia[0][0]
@@ -293,7 +360,7 @@ def khong_tim(l: LuotXong):
             return
 
 
-PHEP = {"noi_xong": noi_xong, "hua_suong": hua_suong, "tep_khong_co": tep_khong_co, "so_la": so_la, "gia_cu": gia_cu, "giau_loi": giau_loi, "khong_tim": khong_tim}
+PHEP = {"noi_xong": noi_xong, "hua_suong": hua_suong, "tep_khong_co": tep_khong_co, "so_la": so_la, "gia_cu": gia_cu, "tep_vua_lam": tep_vua_lam, "giau_loi": giau_loi, "khong_tim": khong_tim}
 
 
 # ---------- nối vào một lượt thật ----------
