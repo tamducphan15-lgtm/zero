@@ -47,7 +47,7 @@ async def goi(n, cach: str, duong: str, **kw) -> dict:
     return d
 
 
-# ---------- ứng dụng Meta: dùng chung cho Messenger, Instagram, WhatsApp ----------
+# ---------- ứng dụng Meta: của tiệm ----------
 QUYEN_BL = ("pages_read_engagement", "pages_read_user_content", "pages_manage_engagement")
 
 
@@ -244,7 +244,7 @@ async def nhan_rieng(ma: str, chu: str = can(), n: dict = Depends(ai), b: str = 
     """Một tin Messenger riêng cho người vừa bình luận. Họ trả lời thì thành một cuộc Messenger thường."""
     c = khach.lay_cuoc(b, ma)
     h = khach._lay_kenh(b, c["kenh"])
-    if h["loai"] not in ("messenger", "instagram") or c["kieu"] != "binh_luan":
+    if h["loai"] != "messenger" or c["kieu"] != "binh_luan":
         raise Loi("Chỉ nhắn riêng được cho người bình luận dưới bài của Trang.")
     if not chu.strip():
         raise Loi("Chưa viết gì.")

@@ -26,6 +26,7 @@ from ..loi import Loi
 from ..nguoi import la_quan_ly
 from ..nguoi import bo_nao_cua
 from . import nguoi_quen, thu_muc
+from .kenh_ngung import NGUNG
 
 # kh_ung: ứng dụng của tiệm ở Meta, Zalo, dùng chung cho mọi Trang. Xem noi_kenh.py.
 # kh_kenh: một tài khoản của một kênh. ngoai: mã của nó ở phía kênh. moc: chỗ đọc dở, kèm lúc hãng gọi tới lần cuối (goi), lần cuối chữ ký sai (ky_sai), địa chỉ đã khai với hãng (dia_chi), hãng thôi nhận mã (khoa_hong). dat: lựa chọn riêng của kênh. khoa_bam: băm của mã trong địa chỉ nhận tin.
@@ -57,7 +58,7 @@ DANG_CHAT = timedelta(minutes=30)  # người của tiệm vừa nhắn trong ch
 TIN_CU = timedelta(hours=1)  # tin về trễ hơn chừng này (máy tắt qua đêm) thì bot không soạn: có thể chủ đã trả lời ở nơi khác
 TRUNG_TIN = timedelta(minutes=3)  # tin vừa gửi đi được kênh dội lại trong chừng này thì vẫn là tin đó
 HO_SO = ("ten", "dien_thoai", "email", "dia_chi", "ghi")
-THU_KENH = ("telegram", "zalo_bot", "zalo", "web", "messenger", "zalo_oa", "instagram", "whatsapp", "threads")  # nối dễ đứng trước
+THU_KENH = ("telegram", "zalo_bot", "zalo", "web", "messenger", "zalo_oa", "threads")  # nối dễ đứng trước
 DANG_XEM = 10  # giây: ai vừa thấy danh sách khách trên trang thì khỏi reo chuông cho người đó
 DANG_MO = 5  # giây: trang đang mở một cuộc thì hỏi lại 2,5 giây một lần, quá chừng này là đã sang chỗ khác
 NHAC_THEM = 60  # giây: khách đợi lâu hơn chừng này mà nhắn thêm thì báo lại
@@ -72,7 +73,7 @@ def _bot(ten: str):
 
 
 def cac_kenh() -> dict[str, Kenh]:
-    return {k.ma: k for k in sorted((k for _, k in mang.gop("KENH")), key=lambda k: THU_KENH.index(k.ma) if k.ma in THU_KENH else len(THU_KENH))}
+    return {k.ma: k for k in sorted((k for _, k in mang.gop("KENH")), key=lambda k: THU_KENH.index(k.ma) if k.ma in THU_KENH else len(THU_KENH))} | NGUNG
 
 
 def chay(viec) -> None:
@@ -172,7 +173,7 @@ def chi_tro_ly_khach(b: str) -> None:
 
 async def noi_kenh(b: str, loai: str, o: dict, ma: str = "", them: dict | None = None) -> dict:
     """Nối một tài khoản mới, hay thay khoá của tài khoản đang có. Gọi thử trước, hỏng thì không ghi gì. `them`: thứ hãng vừa cấp mà người không phải điền."""
-    if not (k := cac_kenh().get(loai)):
+    if not (k := cac_kenh().get(loai)) or k.ngung:
         raise Loi("Không có loại kênh này.", ma=404)
     chi_tro_ly_khach(b)
     cu = _lay_kenh(b, ma) if ma else None
@@ -1017,7 +1018,7 @@ def _thong_ke(ngay: int = 7, b: str = Depends(bo)):
 
 @router.get("/kenh")
 def _ds_kenh(n: dict = Depends(ai), b: str = Depends(bo)):
-    return {"loai": [{"ma": k.ma, "ten": k.ten, "nhan": k.nhan, "o": [{"ten": t, "nhan": nh, "chi": c, "tuy": t in k.tuy_o, "kin": t not in k.hien} for t, nh, c in k.o], "cac_buoc": k.cac_buoc, "buoc_sau": k.buoc_sau, "nang": k.nang, "rui_ro": k.rui_ro, "dan_dia_chi": k.dan_dia_chi, "anh": k.anh, "qr": hasattr(k, "qr"), "hinh": f"/api/khach/kenh/hinh/{k.ma}" if k.hinh else "", "de": k.de, "phut": k.phut, "phi": k.phi, "can": k.can, "dang_nhap": k.dang_nhap} for k in cac_kenh().values()],
+    return {"loai": [{"ma": k.ma, "ten": k.ten, "ngung": k.ngung, "nhan": k.nhan, "o": [{"ten": t, "nhan": nh, "chi": c, "tuy": t in k.tuy_o, "kin": t not in k.hien} for t, nh, c in k.o], "cac_buoc": k.cac_buoc, "buoc_sau": k.buoc_sau, "nang": k.nang, "rui_ro": k.rui_ro, "dan_dia_chi": k.dan_dia_chi, "anh": k.anh, "qr": hasattr(k, "qr"), "hinh": f"/api/khach/kenh/hinh/{k.ma}" if k.hinh else "", "de": k.de, "phut": k.phut, "phi": k.phi, "can": k.can, "dang_nhap": k.dang_nhap} for k in cac_kenh().values()],
             "ds": [kenh_ra(b, h) for h in kho.doc(b, "SELECT * FROM kh_kenh WHERE xoa=0 ORDER BY rowid") if h["loai"] in cac_kenh()], "bot": _bot("ds_ten")(b) if _bot("ds_ten") else [], "mo_ra": duong.dia_chi_gui()[0] == "mien", "quan_ly": la_quan_ly(b, n), "cho_phut": dat(b, "cho_phut")}
 
 

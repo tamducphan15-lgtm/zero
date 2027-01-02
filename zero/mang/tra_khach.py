@@ -246,9 +246,8 @@ def boc(ung_dung: str, chu: str) -> str:
 
 
 def khach_la_ai(b: str, cuoc: str, loi_khach: str) -> loc_tra.Khach:
-    """Số do kênh xác nhận chỉ có ở WhatsApp: mã người nhắn chính là số máy. Số trong hồ sơ là số khách tự khai."""
-    c = cuoc and kho.mot(b, "SELECT c.ngoai FROM kh_cuoc c JOIN kh_kenh k ON k.ma=c.kenh WHERE c.ma=? AND k.loai='whatsapp'", cuoc)
-    return loc_tra.Khach.tu_loi(loi_khach, c["ngoai"] if c else "")
+    """Không kênh nào xác nhận được số máy, số trong hồ sơ là số khách tự khai: chỉ tin điều khách nói ngay trong cuộc này."""
+    return loc_tra.Khach.tu_loi(loi_khach, "")
 
 
 def khach_xoa(b: str, ma: str, cuoc: list[str]) -> None:

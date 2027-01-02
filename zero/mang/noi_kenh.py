@@ -22,7 +22,7 @@ from . import khach, kenh_messenger as meta, kenh_zalo_oa as zalo
 from .ung_dung import _TRANG
 
 HAN = 900  # giây từ lúc bấm nút tới lúc chọn xong Trang
-QUYEN = {"tin": ("pages_show_list", "pages_messaging", "pages_manage_metadata", "business_management"), "binh_luan": meta.QUYEN_BL, "instagram": ("instagram_basic", "instagram_manage_messages", "instagram_manage_comments")}
+QUYEN = {"tin": ("pages_show_list", "pages_messaging", "pages_manage_metadata", "business_management"), "binh_luan": meta.QUYEN_BL}
 HANG = {"meta": "Facebook", "zalo": "Zalo"}
 TRAN_TRANG = 500
 _cho: dict[str, dict] = {}  # state → {hang, b, nguoi, ung, ve, pkce, het}
@@ -64,11 +64,11 @@ def xem(hang: str, n: dict = Depends(quan), b: str = Depends(bo)):
     u, goc, k = _ung(b, _hang(hang)), _goc(), _ket.get((b, n["ma"], hang), {})
     return {"app": u.get("app", ""), "co_bi_mat": bool(u.get("bi_mat_app")), "xac_thuc": u.get("xac_thuc", ""), "goc": goc, "tam": ".trycloudflare.com" in goc, "ve": f"{goc}/s/ve/{hang}" if goc else "", "rieng_tu": f"{goc}/s/tiem/quyen-rieng-tu" if goc else "",
             "trang_thai": k.get("trang_thai", ""), "loi": k.get("loi", ""), "kenh": k.get("kenh", ""),
-            "trang": [{"ma": t["id"], "ten": t.get("name") or t["id"], "anh": ((t.get("picture") or {}).get("data") or {}).get("url", ""), "ig": (t.get("instagram_business_account") or {}).get("username", ""), "da_noi": _da_noi(b, t)} for t in k.get("trang", [])]}
+            "trang": [{"ma": t["id"], "ten": t.get("name") or t["id"], "anh": ((t.get("picture") or {}).get("data") or {}).get("url", ""), "da_noi": _da_noi(b, t)} for t in k.get("trang", [])]}
 
 
 def _da_noi(b: str, t: dict) -> list[str]:
-    return [loai for loai, ma in (("messenger", t["id"]), ("instagram", (t.get("instagram_business_account") or {}).get("id"))) if ma and kho.mot(b, "SELECT 1 FROM kh_kenh WHERE loai=? AND ngoai=? AND xoa=0", loai, str(ma))]
+    return ["messenger"] if kho.mot(b, "SELECT 1 FROM kh_kenh WHERE loai='messenger' AND ngoai=? AND xoa=0", str(t["id"])) else []
 
 
 @router.put("/api/khach/noi/{hang}", dependencies=[Depends(quan)])
@@ -87,7 +87,7 @@ async def khai(hang: str, app: str = can(), bi_mat_app: str = can(), xac_thuc: s
 
 
 @router.post("/api/khach/noi/{hang}/mo")
-def mo(hang: str, binh_luan: bool | None = tuy(), instagram: bool | None = tuy(), n: dict = Depends(quan), b: str = Depends(bo)):
+def mo(hang: str, binh_luan: bool | None = tuy(), n: dict = Depends(quan), b: str = Depends(bo)):
     """Địa chỉ trang cấp quyền của hãng, để mở ở thẻ mới."""
     _don()
     u, goc = _ung(b, _hang(hang)), _goc()
@@ -101,7 +101,7 @@ def mo(hang: str, binh_luan: bool | None = tuy(), instagram: bool | None = tuy()
     if hang == "zalo":
         thach = base64.urlsafe_b64encode(hashlib.sha256(pkce.encode()).digest()).decode().rstrip("=")
         return {"url": "https://oauth.zaloapp.com/v4/oa/permission?" + urlencode({"app_id": u["app"], "redirect_uri": ve, "code_challenge": thach, "state": state})}
-    quyen = [*QUYEN["tin"], *(QUYEN["binh_luan"] if binh_luan is not False else ()), *(QUYEN["instagram"] if instagram else ())]
+    quyen = [*QUYEN["tin"], *(QUYEN["binh_luan"] if binh_luan is not False else ())]
     return {"url": f"https://www.facebook.com/{meta.GOC.rsplit('/', 1)[1]}/dialog/oauth?" + urlencode({"client_id": u["app"], "redirect_uri": ve, "state": state, "response_type": "code", "auth_type": "rerequest", "scope": ",".join(quyen)})}
 
 
@@ -143,7 +143,7 @@ async def _cac_trang(u: dict, code: str, ve_: str) -> list[dict]:
     dai = await meta.goi(meta.cua_app(u), "POST", "oauth/access_token", data={**app, "grant_type": "fb_exchange_token", "fb_exchange_token": ngan["access_token"]})
     ds, sau = [], ""
     while len(ds) < TRAN_TRANG:
-        d = await meta.goi({"token": dai["access_token"]}, "GET", "me/accounts", params={"fields": "id,name,access_token,picture{url},instagram_business_account{id,username}", "limit": 100, **({"after": sau} if sau else {})})
+        d = await meta.goi({"token": dai["access_token"]}, "GET", "me/accounts", params={"fields": "id,name,access_token,picture{url}", "limit": 100, **({"after": sau} if sau else {})})
         ds += [t for t in d.get("data") or [] if t.get("access_token")]
         sau = ((d.get("paging") or {}).get("cursors") or {}).get("after") if (d.get("paging") or {}).get("next") else ""
         if not sau:
@@ -152,18 +152,18 @@ async def _cac_trang(u: dict, code: str, ve_: str) -> list[dict]:
 
 
 @router.post("/api/khach/noi/meta/chon")
-async def chon(messenger: list[str] | None = tuy(), instagram: list[str] | None = tuy(), n: dict = Depends(quan), b: str = Depends(bo)):
+async def chon(messenger: list[str] | None = tuy(), n: dict = Depends(quan), b: str = Depends(bo)):
     """Nối các Trang vừa chọn. Trang nào hỏng thì nói riêng Trang đó, các Trang khác vẫn nối."""
     _don()
     ket = _ket.get((b, n["ma"], "meta"), {})
     if ket.get("trang_thai") != "chon":
         raise Loi("Lần đăng nhập này đã cũ.", "Bấm Đăng nhập Facebook lần nữa.", 409)
     trang, ra = {t["id"]: t for t in ket["trang"]}, []
-    for loai, ma in [*(("messenger", m) for m in messenger or []), *(("instagram", m) for m in instagram or [])]:
+    for ma in messenger or []:
         if not (t := trang.get(ma)):
             continue
         try:
-            k = await khach.noi_kenh(b, loai, {"trang": ma, "token": t["access_token"], "bi_mat_app": ket["ung"]["bi_mat_app"]}, them={"app": ket["ung"]["app"]})
+            k = await khach.noi_kenh(b, "messenger", {"trang": ma, "token": t["access_token"], "bi_mat_app": ket["ung"]["bi_mat_app"]}, them={"app": ket["ung"]["app"]})
             ra.append({"ma": k["ma"], "ten": k["ten"], "loi": k["loi"], "cach_sua": k["cach_sua"]})
         except Loi as e:
             ra.append({"ma": "", "ten": t.get("name") or ma, "loi": e.loi, "cach_sua": e.cach_sua or ""})

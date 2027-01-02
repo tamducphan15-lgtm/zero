@@ -47,9 +47,9 @@ export async function veTao(goc, con, noiKenh) {
   }
 
   function veNoi() {
-    const ranh = k.ds.filter((x) => !x.bot);
+    const ranh = k.ds.filter((x) => !x.bot && !loai[x.loai].ngung);
     than.append(...[ranh.length > 0 && h("div", { class: "kh-nhom" }, h("h2", {}, "Kênh đã nối, chưa có bot"), h("ul", { class: "nk-luoi" }, ranh.map((x) => h("li", {}, h("button", { type: "button", class: "nk-the bam-duoc", onclick: bam(async () => { await dat({ kenh: x.ma }); lai(); }) }, hinhKenh(loai[x.loai]), h("span", { class: "nk-than" }, h("strong", {}, x.ten), h("span", { class: "nho" }, TEN_KENH[x.loai]))))))),
-      h("div", { class: "kh-nhom" }, h("h2", {}, ranh.length ? "Hoặc nối nơi mới" : "Khách nhắn vào đâu?"), luoiKenh(k.loai, (x) => async () => { await dat({ loai: x.ma }); lai(); }))].filter(Boolean));
+      h("div", { class: "kh-nhom" }, h("h2", {}, ranh.length ? "Hoặc nối nơi mới" : "Khách nhắn vào đâu?"), luoiKenh(k.loai.filter((x) => !x.ngung), (x) => async () => { await dat({ loai: x.ma }); lai(); }))].filter(Boolean));
   }
 
   // Bot có sẵn đang bật: nối xong là trực luôn, không hỏi lại

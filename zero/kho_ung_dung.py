@@ -332,8 +332,6 @@ KENH = {
     "zalo_bot": ("Bot Zalo của tiệm nhận và trả lời khách.", "Dán mã của bot là xong", "zalo bot"),
     "zalo": ("Nối một nick Zalo thường, nên là nick phụ.", "Zalo có thể khoá nick", "zalo ca nhan nick"),
     "messenger": ("Tin và bình luận ở trang Facebook.", "Cần tên miền riêng", "facebook fanpage page fb nhan tin binh luan"),
-    "instagram": ("Tin nhắn tới Instagram của tiệm.", "Cần tên miền riêng", "instagram ig nhan tin"),
-    "whatsapp": ("Tin khách nhắn số WhatsApp của tiệm.", "Cần tên miền riêng", "whatsapp wa"),
     "telegram": ("Khách nhắn bot Telegram của tiệm.", "Dán mã của bot là xong", "telegram bot"),
     "threads": ("Bình luận dưới bài Threads của tiệm.", "Cần tên miền riêng", "threads"),
     "web": ("Khung chat đặt trên website của tiệm.", "Cần tên miền riêng", "website livechat khung chat"),

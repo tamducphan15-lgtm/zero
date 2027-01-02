@@ -66,6 +66,7 @@ class Kenh:
     de, phut, phi = "Dễ", 3, "miễn phí"  # để chọn kênh: khó dễ, mất chừng mấy phút, tốn gì
     can: list[str] = []  # phải có sẵn gì mới nối được
     dang_nhap = ""  # hãng cho cấp quyền bằng nút: meta | zalo, xem mang/noi_kenh.py
+    ngung = False  # đã ngừng: không nối mới, chỉ còn để đọc cuộc cũ, xem mang/kenh_ngung.py
     tu_khai = False  # Zero tự khai được địa chỉ nhận tin với hãng, qua `sau_khi_noi`
 
     async def kiem(self, bi_mat: dict) -> dict:

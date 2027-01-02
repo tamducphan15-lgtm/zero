@@ -46,7 +46,7 @@ export const formDien = (k, l, xong) => { const o = l.o.find((x) => x.ten === "b
 // ---------- hướng dẫn: phần chỉ chủ tiệm làm được ----------
 const GOI_ZALO_OA = "gói Tăng trưởng, 1,4 triệu sáu tháng hoặc 2,5 triệu một năm"; // đúng câu ở zero/kho_ung_dung.py
 const TEN_HD = { meta: "Tạo ứng dụng Meta", zalo: "Khai trên Zalo" };
-export function buocHang(hang, x, { ig } = {}) {
+export function buocHang(hang, x) {
   const ve = x?.ve ? oChep("Địa chỉ quay về", x.ve) : h("span", { class: "nho" }, "Bật tên miền ở Dùng từ xa trước, địa chỉ sẽ hiện ở đây."), rt = x?.rieng_tu && oChep("Trang quyền riêng tư", x.rieng_tu);
   if (hang === "zalo") return [
     `Zalo OA của tiệm phải ở ${GOI_ZALO_OA}. Mua ở zalo.solutions/oa/pricing.`, "Mở developers.zalo.me bằng nick quản trị OA. Bấm \"Thêm ứng dụng mới\", rồi bật ứng dụng sang trạng thái hoạt động.",
@@ -55,7 +55,6 @@ export function buocHang(hang, x, { ig } = {}) {
   return [
     "Mở developers.facebook.com/apps bằng nick đang quản lý Trang. Lần đầu thì bấm \"Get Started\".", "Bấm \"Create App\", đặt tên tuỳ ý, chọn \"Engage with customers on Messenger from Meta\".",
     "Mở \"Use cases\", thêm \"Manage everything on your Page\", bấm \"Customize\" và \"Add\" ba quyền: pages_read_engagement, pages_read_user_content, pages_manage_engagement. Không cần nhận bình luận thì bỏ qua.",
-    ig && "Thêm \"Manage messaging & content on Instagram\" và ba quyền: instagram_basic, instagram_manage_messages, instagram_manage_comments. Trên điện thoại, bật \"Cho phép truy cập vào tin nhắn\" trong Cài đặt của Instagram.",
     h("div", { class: "khoi" }, h("span", {}, "Mở \"Facebook Login for Business\", mục \"Settings\". Dán địa chỉ này vào \"Valid OAuth Redirect URIs\", bấm \"Save changes\"."), ve),
     h("div", { class: "khoi" }, h("span", {}, "Mở \"App settings\", \"Basic\". Dán trang quyền riêng tư vào \"Privacy policy URL\" và \"User data deletion\", bấm lưu. Chép App ID và App secret vào hai ô dưới đây."), rt)].filter(Boolean);
 }
@@ -64,7 +63,7 @@ const SAU_ZALO = ["Trên thẻ của kênh, bấm Kiểm tra kết nối để l
 
 export async function veHuongDan(than, hang) {
   hang = TEN_HD[hang] ? hang : "meta";
-  const x = await lay(`${D}/noi/${hang}`).catch(() => null), ds = buocHang(hang, x, { ig: true }), sau = hang === "zalo" ? SAU_ZALO : SAU_META;
+  const x = await lay(`${D}/noi/${hang}`).catch(() => null), ds = buocHang(hang, x), sau = hang === "zalo" ? SAU_ZALO : SAU_META;
   than.append(h("a", { class: "nut-chu cg-ve", href: "#/khach/kenh/" + (hang === "zalo" ? "zalo_oa" : "messenger") }, bieu("mui_ten", 14), "Về chỗ nối"), h("section", { class: "the-kinh khoi" }, h("h1", {}, TEN_HD[hang]), h("p", {}, hang === "zalo" ? "Làm một lần, chừng 20 phút." : "Làm một lần, dùng cho mọi Trang. Chừng 20 phút, không mất tiền."), cacBuoc(ds), h("h2", {}, hang === "zalo" ? "Sau khi cấp quyền" : "Mở cho khách thật"), cacBuoc(sau),
     h("div", {}, chep([TEN_HD[hang], ...[...ds, ...sau].map((b, i) => `${i + 1}. ${typeof b === "string" ? b : b.firstChild.textContent + (b.querySelector("code") ? " " + b.querySelector("code").textContent : "")}`)].join("\n"), "Chép gửi người làm giúp"))));
 }
@@ -72,24 +71,24 @@ export async function veHuongDan(than, hang) {
 // ---------- nối bằng nút của hãng ----------
 // xong(cacKenh): vừa nối được những kênh nào. thoi: nút bỏ ra ngoài, trống là chỗ gọi tự có. tay: khối dán mã, cho người không bấm được nút
 export function noiBangNut(l, { xong, thoi, tay }) {
-  const hang = l.dang_nhap, el = h("div", { class: "khoi" }), laZalo = hang === "zalo", ig = l.ma === "instagram"; let hen, x, bl = true, igNua = ig, mo = null, suaApp = false, lien = "";
+  const hang = l.dang_nhap, el = h("div", { class: "khoi" }), laZalo = hang === "zalo"; let hen, x, bl = true, mo = null, suaApp = false, lien = "";
   const D_ = `${D}/noi/${hang}`, phuTay = () => tay && h("details", { class: "cong-cu" }, h("summary", {}, bieu("mui_ten", 16), "Không dùng được nút? Dán mã"), tay());
   const nap = async () => { x = await lay(D_); ve(); };
   const cho = () => { clearTimeout(hen); if (el.isConnected || !el.dataset.da) hen = setTimeout(async () => { try { const moi = await lay(D_); if (moi.trang_thai !== x.trang_thai) { x = moi; ve(); if (x.trang_thai === "xong") return xong([x.kenh]); } } catch { /* lần sau hỏi lại */ } if (el.isConnected && x.trang_thai === "cho") cho(); }, 1500); };
   const batDau = async () => {
     const w = open("about:blank", "_blank"); // mở ngay trong cú bấm, đợi máy chủ rồi mới mở thì trình duyệt chặn
-    try { lien = (await goi("POST", D_ + "/mo", laZalo ? {} : { binh_luan: bl, instagram: igNua })).url; if (w) { w.opener = null; w.location = lien; } x.trang_thai = "cho"; x.loi = ""; ve(); } catch (e) { w?.close(); throw e; }
+    try { lien = (await goi("POST", D_ + "/mo", laZalo ? {} : { binh_luan: bl })).url; if (w) { w.opener = null; w.location = lien; } x.trang_thai = "cho"; x.loi = ""; ve(); } catch (e) { w?.close(); throw e; }
   };
   function veApp() {
     const app = h("input", { type: "text", inputmode: "numeric", autocomplete: "off", required: true, value: x.app }), mat = oMatKhau({ autocomplete: "off", required: !x.co_bi_mat }), xt = h("input", { type: "text", autocomplete: "off", value: x.xac_thuc });
     mo ??= !x.app;
-    const hd = h("details", { class: "cong-cu", open: mo, ontoggle: (e) => { mo = e.target.open; } }, h("summary", {}, bieu("mui_ten", 16), laZalo ? "Khai trên Zalo, 5 bước" : "Tạo ứng dụng Meta, làm một lần"), cacBuoc(buocHang(hang, x, { ig })), h("a", { href: "#/khach/huong-dan/" + hang }, "Mở trang hướng dẫn"));
+    const hd = h("details", { class: "cong-cu", open: mo, ontoggle: (e) => { mo = e.target.open; } }, h("summary", {}, bieu("mui_ten", 16), laZalo ? "Khai trên Zalo, 5 bước" : "Tạo ứng dụng Meta, làm một lần"), cacBuoc(buocHang(hang, x)), h("a", { href: "#/khach/huong-dan/" + hang }, "Mở trang hướng dẫn"));
     el.replaceChildren(...[hd, bieuMau([oNhap("App ID", app), oNhap(laZalo ? "Khoá bí mật của ứng dụng" : "App secret", mat, x.co_bi_mat ? "Để trống là giữ mã đang có." : ""), laZalo && oNhap("Tên tệp xác thực tên miền", xt, "Dạng zalo_verifier....html")].filter(Boolean), "Lưu và tiếp", async () => { await goi("PUT", D_, { app: app.value, bi_mat_app: mat.querySelector("input").value, ...(laZalo ? { xac_thuc: xt.value } : {}) }); mo = false; suaApp = false; await nap(); }, thoi && nut("Thôi", thoi)), phuTay()].filter(Boolean));
   }
   function veNut() {
-    const oBl = h("input", { type: "checkbox", checked: bl, onchange: () => { bl = oBl.checked; } }), oIg = h("input", { type: "checkbox", checked: igNua, onchange: () => { igNua = oIg.checked; } }), dang = x.trang_thai === "cho";
+    const oBl = h("input", { type: "checkbox", checked: bl, onchange: () => { bl = oBl.checked; } }), dang = x.trang_thai === "cho";
     el.replaceChildren(...[x.loi && khoiLoi({ loi: x.loi }), x.tam && h("p", { class: "con-nghi" }, bieu("canh_bao", 16), h("span", {}, "Đang dùng địa chỉ tạm, tắt Zero là đổi. Nên bật tên miền riêng ở ", h("a", { href: "#/tu-xa" }, "Dùng từ xa"), ".")),
-      !laZalo && !ig && h("label", { class: "o-chon" }, oBl, "Nhận cả bình luận dưới bài đăng"), !laZalo && !ig && h("label", { class: "o-chon" }, oIg, "Nối cả Instagram"),
+      !laZalo && h("label", { class: "o-chon" }, oBl, "Nhận cả bình luận dưới bài đăng"),
       dang && h("p", { role: "status" }, h("span", { class: "xoay" }), ` Đang đợi bấm đồng ý ở thẻ ${laZalo ? "Zalo" : "Facebook"} vừa mở. `, lien && h("a", { href: lien, target: "_blank", rel: "noopener noreferrer" }, "Không thấy thẻ đó")),
       h("div", { class: "hang" }, !x.goc ? h("a", { class: "nut nut-xac-nhan", href: "#/tu-xa" }, "Bật tên miền trước") : nut(dang ? "Mở lại" : laZalo ? "Cấp quyền bằng Zalo" : "Đăng nhập Facebook", bam(batDau), { kieu: dang ? "" : "nut-xac-nhan" }), nut("Sửa App ID", () => { suaApp = true; ve(); }, { kieu: "nut-chu" }), thoi && nut("Thôi", thoi, { kieu: "nut-chu" })),
       !laZalo && h("p", { class: "nho" }, "Facebook báo \"Invalid Scopes\" là ứng dụng thiếu quyền ghi trong dòng đó. Thêm quyền, hoặc bỏ tích ở trên rồi bấm lại."), phuTay()].filter(Boolean));
@@ -97,10 +96,10 @@ export function noiBangNut(l, { xong, thoi, tay }) {
   }
   function veChon() {
     const o = [], dong = (t, loai, ten, phu) => { const c = h("input", { type: "checkbox", checked: !t.da_noi.includes(loai) }); o.push([c, loai, t.ma]); return h("li", {}, h("label", { class: "o-chon nk-trang" }, c, h("span", {}, h("strong", {}, ten), h("span", { class: "nho" }, phu + (t.da_noi.includes(loai) ? ", đang nối rồi" : ""))))); };
-    const ds = x.trang.flatMap((t) => [!ig && dong(t, "messenger", t.ten, "Trang Facebook"), t.ig && (ig || igNua) && dong(t, "instagram", "@" + t.ig, "Instagram của " + t.ten)].filter(Boolean));
-    if (!ds.length) { x.loi = "Không Trang nào đã nối với Instagram. Mở Trang trên Facebook, vào Cài đặt, nối tài khoản Instagram rồi đăng nhập lại."; x.trang_thai = ""; return veNut(); }
+    const ds = x.trang.map((t) => dong(t, "messenger", t.ten, "Trang Facebook"));
+    if (!ds.length) { x.loi = "Nick này chưa quản lý Trang Facebook nào."; x.trang_thai = ""; return veNut(); }
     el.replaceChildren(h("h3", {}, "Nối những Trang nào?"), h("ul", { class: "nk-ds" }, ds), h("div", { class: "hang" }, nut("Nối", bam(async () => {
-      const chon = (loai) => o.filter(([c, l_]) => c.checked && l_ === loai).map(([, , m]) => m), r = await goi("POST", D_ + "/chon", { messenger: chon("messenger"), instagram: chon("instagram") }), duoc = r.filter((k) => k.ma), hong = r.filter((k) => k.loi);
+      const chon = (loai) => o.filter(([c, l_]) => c.checked && l_ === loai).map(([, , m]) => m), r = await goi("POST", D_ + "/chon", { messenger: chon("messenger") }), duoc = r.filter((k) => k.ma), hong = r.filter((k) => k.loi);
       if (hong.length) bao(hong.map((k) => `${k.ten}: ${k.loi}`).join(" "), { loi: true });
       if (duoc.length) { if (!hong.length) bao(`Đã nối ${duoc.map((k) => k.ten).join(", ")}.`); await xong(duoc.map((k) => k.ma)); }
     }), { kieu: "nut-xac-nhan" }), nut("Đăng nhập lại", () => { x.trang_thai = ""; ve(); }, { kieu: "nut-chu" })));
