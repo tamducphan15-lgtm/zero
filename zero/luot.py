@@ -339,12 +339,15 @@ async def _viet_lai(l: Luot, ly: str) -> None:
     await _hoi_claude(l, f"[Câu đang trả lời]\n{l.hoi['chu']}\n\n[Bạn vừa viết, người dùng không thấy bản này nữa]\n{l.chu}\n\n[Lớp canh của Zero, không phải lời người dùng] {ly}")
 
 
+CHUA_KIEM = {"loai": "chua_kiem", "chi_tiet": "", "noi": "Zero chưa kiểm được câu này, phần kiểm đang trục trặc."}
+
+
 async def _soat(l: Luot) -> list[dict]:
     try:
         return await asyncio.to_thread(kiem.cua_luot, l)
-    except Exception:  # bộ kiểm hỏng thì câu trả lời vẫn phải tới tay người dùng
+    except Exception:  # câu trả lời vẫn phải tới tay người dùng, kèm lời nói thật: chưa kiểm được không phải là đạt
         nhat_ky.log.exception("Không đối chiếu được lượt %s", l.ma)
-        return []
+        return [CHUA_KIEM]
 
 
 async def _kiem_truoc_giao(l: Luot) -> None:
@@ -352,7 +355,7 @@ async def _kiem_truoc_giao(l: Luot) -> None:
     Cuối chuỗi vẫn còn điều nghi thì nói thật ngay dưới câu (`mang.kiem`)."""
     can = not (l.thoai or l.ma_nguon)  # đang gọi thoại thì lời đã đọc ra rồi
     con = nghi = await _soat(l) if can else []
-    if not nghi or await _viet_theo_nguon(l, nghi):  # hết lượt, mất mạng thì thôi bắt viết, giữ câu cũ kèm điều đang nghi
+    if not nghi or nghi == [CHUA_KIEM] or await _viet_theo_nguon(l, nghi):  # hết lượt, mất mạng thì thôi bắt viết, giữ câu cũ kèm điều đang nghi
         if ly := await asyncio.to_thread(gan_harness.khep, l, khoa.che(l.chu, l.bi_mat), False):
             await _viet_lai(l, ly)
         if can and (nghi or ly):

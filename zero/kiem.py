@@ -23,10 +23,12 @@ class LuotXong:
     nen: str = ""  # điều có căn cứ từ trước lượt này: lời người dùng, quy định, kết quả các bước cũ
     truoc: list[dict] = field(default_factory=list)  # bước của lần trả lời trước cho cùng câu hỏi
     theo_lich: bool = False  # lượt của việc hẹn giờ: hẹn lần sau là hẹn thật
+    cuoc: list[dict] = field(default_factory=list)  # mọi bước trước lượt này trong cuộc, để biết số nào chỉ đọc được từ báo giá cũ
     chua_gui: bool = False  # sổ của lớp canh không ghi lần gửi nào: lời "đã gửi" nào cũng đáng nghi
 
     def __post_init__(self):
-        self.buoc, self.truoc = ([{**b, "ket_qua": buoc_.mo_goi(str(b["ket_qua"]))} for b in ds] for ds in (self.buoc, self.truoc))
+        self.buoc, self.truoc, self.cuoc = ([{**b, "ket_qua": buoc_.mo_goi(str(b["ket_qua"]))} for b in ds] for ds in (self.buoc, self.truoc, self.cuoc))
+        self.nen = re.sub(r"(?<=[^\W\d]),(?=\d)", ", ", self.nen)  # dòng CSV "Ghế xoay,1250000" đọc ra một số, không phải chữ dính số
 
 
 def soat(l: LuotXong) -> list[dict]:
@@ -210,15 +212,16 @@ def _da_lam_ra(duong: str) -> bool:
 def gia_cu(l: LuotXong):
     """Tiền chỉ có trong thứ đã làm ra, như báo giá tháng trước, không có ở nguồn nào. Hỏi về chính thứ đó, hay câu trả lời đã nói là số cũ thì không nghi."""
     duong = lambda b: str(b["tham_so"].get("path") or b["tham_so"].get("file_path") or b["tham_so"].get("tep") or "")  # noqa: E731
-    vua_ghi = {Path(duong(b)).name for b in l.buoc if la_ghi(b)}  # tệp Zero vừa làm rồi mở lại xem: số trong đó đã soát từ lúc làm
+    buoc = [b for b in [*l.cuoc, *l.truoc, *l.buoc] if b["ten"] != "ket_noi"]
+    vua_ghi = {Path(duong(b)).name for b in buoc if la_ghi(b)}  # tệp Zero vừa làm rồi mở lại xem: số trong đó đã soát từ lúc làm
     la_cu = lambda b: _da_lam_ra(duong(b)) and Path(duong(b)).name not in vua_ghi  # noqa: E731
     dong_cu = lambda d: bool((m := _DONG_TIM.match(d)) and _da_lam_ra(m[1]))  # noqa: E731
-    buoc = [b for b in [*l.truoc, *l.buoc] if b["ten"] != "ket_noi"]
     if not any(la_cu(b) or any(map(dong_cu, str(b["ket_qua"]).splitlines())) for b in buoc) or _HOI_DO_CU.search(l.cau) or _NOI_TU_DO_CU.search(_van(l.tra)) or any(Path(duong(b)).stem.lower() in l.cau.lower() for b in buoc if la_cu(b)):
         return
     con = ["\n".join(d for d in str(b["ket_qua"]).splitlines() if not dong_cu(d)) for b in buoc if not la_cu(b)]
     tat_ca = "\n".join([l.cau, *(str(b["ket_qua"]) for b in buoc)])
-    tien = lambda nguon, kq: [s for s in so_lieu.khong_co_nguon(l.cau, l.tra, nguon, l.nen, kq) if _LA_TIEN.search(s)]  # noqa: E731
+    nen = "" if any(map(la_cu, l.cuoc)) else l.nen  # cuộc này từng mở báo giá cũ: chữ của các câu trước không làm chứng được nữa, chỉ tính bước đọc nguồn
+    tien = lambda nguon, kq: [s for s in so_lieu.khong_co_nguon(l.cau, l.tra, nguon, nen, kq) if _LA_TIEN.search(s)]  # noqa: E731
     bia = tien(tat_ca, [str(b["ket_qua"]) for b in buoc])  # không có ở đâu cả thì `so_la` đã nói
     if cu := [s for s in tien("\n".join([l.cau, *con]), con) if s not in bia]:
         tep = next((Path(duong(b)).name for b in buoc if la_cu(b)), "")
@@ -324,4 +327,4 @@ def cua_luot(l) -> list[dict]:
     nen = "\n".join([*(t["chu"] for t in cu if not t["con_nghi"]), *(str(b["ket_qua"]) for _, b in buoc_cu), l.vao, dan_nha._quy_dinh(l)])[:200_000]  # câu trả lời cũ còn bị nghi thì không được làm chứng cho câu sau
     cau = luot.kem_tep(l.hoi["chu"], json.loads(l.hoi["tep"]))
     return soat(LuotXong(cau, khoa.che(l.chu, l.bi_mat), [{**b, "ket_qua": l.du.get(b["ma"], b["ket_qua"])} for b in l.buoc.values()], l.cwd, nen,
-                         [b for hoi, b in buoc_cu if hoi == l.hoi["ma"]], bool(l.lan), bool(_NOI_GUI.search(l.chu)) and not _da_gui(l, f"{cau} {l.chu}")))
+                         [b for hoi, b in buoc_cu if hoi == l.hoi["ma"]], bool(l.lan), [b for hoi, b in buoc_cu if hoi != l.hoi["ma"]], bool(_NOI_GUI.search(l.chu)) and not _da_gui(l, f"{cau} {l.chu}")))
