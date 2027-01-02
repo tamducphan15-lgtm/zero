@@ -1,6 +1,7 @@
 """Tệp của trợ lý trên trang: duyệt, tìm, xem, sửa, tải lên, tải về, thùng rác 30 ngày, các bản trước.
 Tệp thật ở `kho.thu_muc_tep`. Bản trước (`ban_cu`), thùng rác (`thung_rac`) và chỉ mục tìm (`tim.db`) nằm cạnh đó, ngoài thư mục làm việc của model. Phần đổi Office thành thứ trang vẽ được ở `zero/xem_vp.py`."""
 import asyncio
+import errno
 import hashlib
 import html
 import json
@@ -100,8 +101,8 @@ def _duong_moi(bo_nao: str, duong: str) -> Path:
 
 def _vua_dai(p: Path) -> Path:
     """Dài hơn thì có ghi được, Excel, Explorer, bản sao lưu và lần dời chỗ sau này cũng không mở được."""
-    if may.WIN and len(str(p)) > may.TRAN_DUONG:
-        raise Loi("Tên dài quá, tính cả tên các thư mục, nên Windows không nhận.", "Rút ngắn tên tệp hay tên thư mục rồi làm lại.", 409)
+    if len(str(p)) > may.TRAN_DUONG if may.WIN else any(len(os.fsencode(x)) > 255 for x in p.parts):  # Windows đếm cả đường dẫn, máy khác đếm từng tên
+        raise Loi("Tên dài quá, tính cả tên các thư mục, nên máy không nhận.", "Rút ngắn tên tệp hay tên thư mục rồi làm lại.", 409)
     return p
 
 
@@ -188,7 +189,7 @@ def _dua(tu: Path, den: Path) -> bool:
         kho.doi_cho(tu, den)
         return True
     except OSError as e:
-        if e.winerror != 17:
+        if e.errno != errno.EXDEV:  # khác ổ
             raise
     cat, ben = (x.with_name(f"~${kho.ma_moi()}") for x in (tu, den))
     os.rename(tu, cat)  # có chương trình đang giữ thì hỏng ở đây, chưa đụng gì

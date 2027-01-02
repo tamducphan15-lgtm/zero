@@ -357,10 +357,10 @@ def cac_cho_kin(l: "luot.Luot") -> list[str]:
 def _lenh_vao_cho_kin(l: "luot.Luot", lenh: str) -> bool:
     """Lệnh nhắc tới chỗ kín, dù viết xuôi, viết ngược dấu gạch, viết kiểu Git Bash hay đi lùi từ cây mã nằm trong thư mục dữ liệu."""
     from .mang import thu_muc  # nó cần tệp này
-    chu = re.sub(r"[\\/]+", "/", re.sub(r"\\(?=\s)", "", lenh)).lower()  # Git Bash viết dấu cách trong tên là "\ "
-    cac = [p.as_posix().lower() for p in (*kho.viec_that(), thu_muc.goc_tai_lieu(), kho.that(kho.goc))]
-    for g in cac:
-        chu = chu.replace(f"/{g[0]}{g[2:]}", g) if g[1:2] == ":" else chu
+    chu = re.sub(r"[\\/]+", "/", re.sub(r"\\(?=\s)", "", lenh))  # Git Bash viết dấu cách trong tên là "\ "
+    cac = [p.as_posix() for p in (*kho.viec_that(), thu_muc.goc_tai_lieu(), kho.that(kho.goc))]
+    for g in cac:  # viết hoa viết thường kiểu nào cũng trả về đúng tên trên đĩa: Mac và Linux so đường dẫn theo từng chữ
+        chu = re.sub(re.escape(g) + (rf"|/{g[0]}{re.escape(g[2:])}" if g[1:2] == ":" else ""), lambda _, g=g: g, chu, flags=re.I)
     return any(cho_kin(l, l.cwd / m) for m in re.findall(rf"(?:{'|'.join(map(re.escape, cac))}|(?:\.\./)+)[^\s'\"|;&<>]*", chu))
 
 

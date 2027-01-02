@@ -137,11 +137,12 @@ def suc_khoe() -> dict:
                     con.append({"pid": ct.pid, "ten": ct.name(), "ram": ct.memory_info().rss, "lau": time.time() - ct.create_time(), "viec": nhan.get(ct.pid, "")})
         except psutil.Error:
             pass
-    dia = []
-    for o in psutil.disk_partitions():
+    dia, cac_o = [], psutil.disk_partitions()
+    o_du_lieu = max((o.mountpoint for o in cac_o if kho.goc.is_relative_to(o.mountpoint)), key=len, default="")
+    for o in cac_o:
         try:
             d = shutil.disk_usage(o.mountpoint)
-            dia.append({"o": o.mountpoint.rstrip("\\"), "tong": d.total, "con": d.free, "du_lieu": kho.goc.drive.lower() == o.mountpoint[:2].lower()})
+            dia.append({"o": o.mountpoint.rstrip("\\"), "tong": d.total, "con": d.free, "du_lieu": o.mountpoint == o_du_lieu})
         except OSError:
             pass  # ổ đĩa quang trống
     return {"ram": {"tong": ram.total, "dung": ram.total - ram.available}, "cpu": psutil.cpu_percent(interval=0.4), "dia": dia, "bat_may": psutil.boot_time(),
