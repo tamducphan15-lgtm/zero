@@ -748,7 +748,7 @@ def ve_ban(ma: str, duong: str = Body("", embed=True), b: str = Depends(bo)):
 # ---------- tải lên, tải về ----------
 @router.post("/api/tep/co-chua")
 def co_chua(duong: list[str] = can(), b: str = Depends(bo)):
-    return [d for d in duong if _cho_len(b, d).is_file()]
+    return [d for d in duong if os.path.isfile(_cho_len(b, d))]  # tên dài quá thì chưa có, lúc tải lên mới nói
 
 
 def _cho_len(bo_nao: str, duong: str) -> Path:

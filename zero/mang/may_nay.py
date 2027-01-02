@@ -137,7 +137,8 @@ def suc_khoe() -> dict:
                     con.append({"pid": ct.pid, "ten": ct.name(), "ram": ct.memory_info().rss, "lau": time.time() - ct.create_time(), "viec": nhan.get(ct.pid, "")})
         except psutil.Error:
             pass
-    dia, cac_o = [], psutil.disk_partitions()
+    # Ngoài Windows, hệ máy gắn nhiều ổ chỉ đọc lúc nào cũng đầy (gói snap, ổ hệ thống của Mac): kể ra thì trang báo sắp đầy oan
+    dia, cac_o = [], [o for o in psutil.disk_partitions() if he_may.WIN or "ro" not in o.opts.split(",") and os.path.isdir(o.mountpoint)]
     o_du_lieu = max((o.mountpoint for o in cac_o if kho.goc.is_relative_to(o.mountpoint)), key=len, default="")
     for o in cac_o:
         try:
