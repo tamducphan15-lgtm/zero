@@ -11,7 +11,7 @@
    - Bộ kiểm cũ hơn nguồn hay quy định: theo kỹ năng **giu-cach-kiem**.
    - Folder bừa: ghi lại, làm bằng `don-dep` nếu họ chọn.
 3. **Học thêm**, theo nguyên lý `dua-bai-hoc-vao-cau-truc`. Mỗi điều phải thấy ít nhất hai lần, kèm ngày và lời nguyên văn:
-   - Việc được nhờ lặp lại cùng một kiểu: nên thành cách làm riêng, bằng `viet-cach-lam`.
+   - Việc được nhờ lặp lại cùng một kiểu: nên thành cách làm riêng, bằng `viet-cach-lam`. Lặp theo ngày, tuần, tháng thì đề nghị làm thay hẳn, bằng kỹ năng **viec-lap**.
    - Lỗi bị sửa lưng lặp lại: nên lên một bậc, bằng kỹ năng **nho-quy-dinh**.
    - Quy trình mặc định hay phải làm khác đi: nên có bản riêng thay thế ở `_skill/rieng/`.
 4. **Đặt đúng chỗ.** Bỏ hết tên ngành, tên khách, con số đi mà điều đó vẫn đúng và vẫn có ích cho người làm nghề khác thì là chuyện của phần mặc định: ghi vào `_skill/rieng/gop-y.md`, viết lại cho sạch thông tin riêng. Không thì là của riêng.

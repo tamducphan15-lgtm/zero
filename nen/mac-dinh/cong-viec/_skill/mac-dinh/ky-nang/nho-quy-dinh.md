@@ -9,12 +9,14 @@
       - `[khoá: cấm "hoàn tiền 100%", "bao đậu"]`
       - `[khoá: có "báo giá" thì phải có "hiệu lực 15 ngày"]`
    3. **Bắt được.** Thêm vào mục kiểm hoặc mục `Hay sai` trong tờ kiểm của việc đó.
-   4. **Dặn.** Một dòng `- ...`, đọc riêng vẫn hiểu, kèm lý do nếu họ có nói. Đã dặn mà còn sai thì thêm một ví dụ sai vào chính dòng đó.
+   4. **Dặn.** Một dòng `- ...`, đọc riêng vẫn hiểu, kèm lý do nếu họ có nói. Viết điều cần làm, như "gọi khách bằng tên", đừng chỉ viết điều cấm. Đã dặn mà còn sai thì thêm một ví dụ sai vào chính dòng đó.
 3. Chỗ đặt: việc nào cần thì ở việc đó. Nhiều việc cùng cần thì ở gốc. Dòng quy định nằm **trên** mục `## Nguồn`, đừng nối vào cuối tệp. Họ dặn lấy số ở tệp nào, hay đừng dùng tệp nào, thì đó là một dòng trong mục `## Nguồn`. Trái một quy định ở trên thì ghi `(thay cho: nguyên văn quy định cũ)`. Quy định ở trên ghi "tuyệt đối" thì không thay được, nói với họ.
 4. Có thời hạn thì ghi đủ ngày, tháng, năm, như `đến hết 31/12/2026`. Nhờ vậy máy tự báo khi qua ngày. Họ nói thiếu năm mà không rõ thì hỏi.
 5. Đã có quy định nói cùng chuyện thì sửa dòng đó, đừng thêm dòng thứ hai.
 6. Quy định do bạn tự nghĩ ra thì hỏi trước khi ghi. Người dùng dặn thì ghi luôn.
 7. Mở lại tệp, đọc dòng vừa ghi.
+
+**Tên gọi riêng.** Họ dùng một từ theo nghĩa của tiệm, như "kho lớn", "khách sỉ", "An Phát" là bên Bình Dương: ghi một dòng `- "kho lớn" là kho ở Thủ Đức.` Một từ đang chỉ hai thứ thì hỏi lại một lần, chốt mỗi thứ một tên rồi mới ghi. Từ ai cũng hiểu thì không ghi.
 
 **Người trong nhà.** Họ bảo thư cho ai đó khỏi hỏi: thêm địa chỉ vào dòng `Người trong nhà:` ở `QUY-DINH.md` gốc. Họ sẽ phải bấm đồng ý một lần.
 
