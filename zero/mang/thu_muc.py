@@ -544,7 +544,7 @@ def _chep_quy_dinh(bo_nao: str, viec: Path) -> None:
     )
     ds = []
     for h in kho.doc(bo_nao, "SELECT nguoi, khi_nao, dung_la, khoa FROM bai_hoc WHERE bat=1 AND xoa=0 ORDER BY rowid"):
-        if h["nguoi"] in ten:  # còn lại là của chuyên gia: bot nào dùng thì `doi_bot` mang theo bot đó
+        if h["nguoi"] in ten:  # còn lại là của chuyên gia kiểu cũ, nay không ai đọc
             k, khi = json.loads(h["khoa"] or "{}"), h["khi_nao"].rstrip(".: ")
             ds.append(
                 " ".join(

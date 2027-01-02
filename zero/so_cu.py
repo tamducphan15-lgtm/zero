@@ -1,4 +1,4 @@
-"""Bảng của cách làm việc trước khi có thư mục trợ lý. Sổ cũ và tệp xuất cũ còn mang chúng: khai để dữ liệu của người dùng không mất, và để `thu_muc`, `doi_bot`, `theo_lich` đọc mà chép sang. Riêng `ghi_chu`, `ghi_chu_ten`, `ghi_chu_noi` ở mục wiki thì `ghi_chu.py` còn dùng, để đổi tên tệp mà liên kết không gãy. Chỉ thêm, không sửa bước cũ."""
+"""Bảng của cách làm việc trước khi có thư mục trợ lý. Sổ cũ và tệp xuất cũ còn mang chúng: khai để dữ liệu của người dùng không mất, và để `thu_muc`, `theo_lich` đọc mà chép sang. Riêng `ghi_chu`, `ghi_chu_ten`, `ghi_chu_noi` ở mục wiki thì `ghi_chu.py` còn dùng, để đổi tên tệp mà liên kết không gãy. Chỉ thêm, không sửa bước cũ."""
 
 BANG = {
     "chu_dong": [

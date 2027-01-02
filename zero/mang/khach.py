@@ -208,6 +208,16 @@ def chi_tro_ly_khach(b: str) -> None:
         raise Loi("Kênh và bot khách chỉ ở trợ lý trả lời khách.", "Tạo một trợ lý, chọn Trả lời khách, rồi nối kênh ở đó.", 409)
 
 
+def tat_kenh_o_nha(b: str) -> None:
+    """Kênh khách nối từ trước 31/12/2026 còn nằm ở trợ lý của người trong nhà: tắt và báo, kẻo khách hỏi ra chuyện riêng. Tin và đơn cũ còn nguyên."""
+    if kho.mot("", "SELECT loai FROM bo_nao WHERE ma=?", b)["loai"] == "khach":
+        return
+    if kho.ghi(b, "UPDATE kh_kenh SET bat=0 WHERE bat=1 AND xoa=0"):
+        for n in quan_ly(b):
+            chu = "Khách phải ở một trợ lý riêng. Tạo một trợ lý, chọn Trả lời khách, rồi nối lại kênh ở đó. Tin và đơn cũ vẫn xem được ở đây."
+            bao.gui(b, n, "can_quyet", "Kênh khách ở trợ lý này đã tắt", chu, viec="khach")
+
+
 async def noi_kenh(b: str, loai: str, o: dict, ma: str = "", them: dict | None = None) -> dict:
     """Nối một tài khoản mới, hay thay khoá của tài khoản đang có. Gọi thử trước, hỏng thì không ghi gì. `them`: thứ hãng vừa cấp mà người không phải điền."""
     if not (k := cac_kenh().get(loai)) or k.ngung:
@@ -1105,6 +1115,7 @@ def _xoa_trong_so(b: str, trung: Callable[[dict], bool]) -> None:
 # ---------- chạy nền ----------
 async def chay_nen() -> None:
     for b in kho.moi_bo_nao():  # tắt ngang lúc đang gửi: không biết đã tới chưa, nên không tự gửi lại
+        tat_kenh_o_nha(b)
         kho.ghi(
             b,
             "UPDATE kh_tin SET trang_thai='hong', loi='Zero tắt đúng lúc đang gửi. Xem trong ứng dụng của kênh rồi hãy gửi lại.' WHERE trang_thai='dang'",
