@@ -9,25 +9,17 @@ import sys
 import threading
 from collections.abc import Callable
 from pathlib import Path
-from typing import Literal, NamedTuple
 
-from . import giu_nha, kho_git, may, phep, suc_canh
+from . import cong, giu_nha, kho_git, may, phep, suc_canh
+from .cong import TEN_MUC, Muc, Quyet  # noqa: F401  nơi khác vẫn gọi qua tệp này
 from .loi import Loi
 
 CHO = 60  # giây: lần chụp đầu của một thư mục vài nghìn tệp mất chừng mười giây
 
 KHOA = re.compile(r"\s*\[kh(?:oá|óa):[^\]]*\]", re.I)  # phần khoá trong một dòng quy định, máy đọc chứ người không cần đọc
 KHACH = "mcp__khach__send_message"  # tên việc trong sổ của mọi tin trả lời khách
-Muc = Literal["doc", "de_xuat", "toan_quyen"]
-TEN_MUC = {"doc": "Chỉ đọc", "de_xuat": "Đề xuất", "toan_quyen": "Toàn quyền"}
 SO_HONG = "sổ đã gửi đang hỏng hoặc đang bị chương trình khác giữ"
 KHONG_DAP = "chương trình canh không trả lời"
-TRONG_NHA = "người trong nhà"  # lý do canh.py nói khi cho gửi luôn
-
-
-class Quyet(NamedTuple):
-    kieu: Literal["cho", "hoi", "chan"]
-    ly: str = ""  # hỏi thì là chữ trên thẻ, chặn thì là lý do cho model
 
 
 class _Hong(Exception):
@@ -121,26 +113,16 @@ class ChuNha:
             return SO_HONG
 
     def xin(self, phien: str, luot: str, ma: str, cong_cu: str, vao: dict, *, kenh: str, ung_dung: Muc = "de_xuat", muc_cua: Callable[[str], Muc | None] = lambda k: None,
-            luon_hoi: bool = False, nhac: str = "", phu: str = "", ai: str = "", lan: str = "", nen_biet=()) -> Quyet:
-        """Một việc sắp ra khỏi máy. `phu`: mã của phần việc giao riêng, `lan`: mã lần chạy của việc hẹn giờ."""
-        chu = phep.chu_trong(vao)
-        cam_gui, kin = phep.nhay_cam(chu)
-        if cam_gui:
-            return Quyet("chan", f"trong nội dung có {', '.join(cam_gui)}. Zero không gửi thứ này cho ai. Bỏ đi rồi gọi lại, và nói với người dùng là đã bỏ")
-        nhan, _chua_ro = phep.nguoi_nhan(cong_cu, vao, kenh)
-        cac_muc = {k: muc_cua(k) for k in nhan}
-        if ung_dung == "doc" or (cam := [nhan[k] for k, m in cac_muc.items() if m == "doc"]):
-            return Quyet("chan", "ứng dụng này đang ở mức Chỉ đọc. Nói rõ điều đó, để sẵn nội dung cho người dùng" if ung_dung == "doc" else
-                         f"người dùng đã đặt {', '.join(cam)} ở mức Chỉ đọc, nên không gửi gì cho họ. Nói rõ điều đó, và rằng họ đổi được bằng một câu nói với bạn")
-        chung = {"phien": phien, "tool_name": cong_cu, "agent_id": phu, "ai": ai, "lan_chay": lan, "doi": True, "nhan": [x for x in nhan.values() if x != "?"]}
-        q = self._hoi_cong(ma, chung, vao)
-        if q.kieu == "chan":
+            luon_hoi: bool = False, nhac: str = "", phu: str = "", ai: str = "", lan: str = "", nen_biet=(), tu_y: bool = False) -> Quyet:
+        """Một việc sắp ra khỏi máy. `phu`: mã của phần việc giao riêng, `lan`: mã lần chạy của việc hẹn giờ. `tu_y`: người dùng chưa nhờ gửi."""
+        v = cong.xem(cong_cu, vao, kenh, ung_dung, muc_cua, luon_hoi, nhac, nen_biet, tu_y)
+        if q := cong.truoc_canh(v):
             return q
-        self._cho[ma] = {**chung, "vao": vao}
-        luu_y = [*filter(None, [nhac, f"LƯU Ý: trong nội dung có {', '.join(kin)}. Đúng là cần gửi cho người này không" * bool(kin)]), *(f"LƯU Ý: {phep.gon(x, 220)}" for x in nen_biet)]
-        if q.kieu == "cho" and (luon_hoi or luu_y or "de_xuat" in cac_muc.values() or ung_dung == "de_xuat" and q.ly != TRONG_NHA):  # người dùng đã ghi tên họ vào Người trong nhà: rõ hơn mức chung của ứng dụng
-            q = Quyet("hoi", "Việc này ra khỏi máy bạn và không rút lại được.")
-        return Quyet(q.kieu, "\n".join([*luu_y, *map(_de_doc, q.ly.splitlines())])) if q.kieu == "hoi" else q
+        chung = {"phien": phien, "tool_name": cong_cu, "agent_id": phu, "ai": ai, "lan_chay": lan, "doi": True, "nhan": [x for x in v.nhan.values() if x != "?"], "tin": v.tin_het}
+        q = self._hoi_cong(ma, chung, vao)
+        if q.kieu != "chan":
+            self._cho[ma] = {**chung, "vao": vao}
+        return cong.sau_canh(v, q, _de_doc)
 
     def sua_quy_dinh(self, phien: str, cong_cu: str, vao: dict) -> Quyet:
         """Sắp ghi một tệp QUY-DINH.md. Lớp canh chỉ nói khi lần sửa nới điều đang giữ chặt, im là được ghi."""

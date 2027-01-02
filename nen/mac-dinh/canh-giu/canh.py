@@ -693,7 +693,7 @@ def truoc_lenh(d):
         return "deny", "phạm quy định có khoá: " + "; ".join(loi) + ". Viết lại cho đúng quy định rồi gọi lại ngay"
     ma = hashlib.sha256(json.dumps([ten, vao], sort_keys=True).encode()).hexdigest()
     hom_kia = f"{dt.datetime.now() - dt.timedelta(days=2):%Y-%m-%d %H:%M:%S}"
-    lan, nha = d.get("lan_chay", ""), gui_trong_nha(ten, vao)
+    lan, nha = d.get("lan_chay", ""), gui_trong_nha(ten, vao) or bool(d.get("tin"))          # `tin`: người dùng đã tự tay đặt từng nơi nhận ở mức gửi luôn
     nhan = nguoi_nhan(vao) | {x: x for x in d.get("nhan", [])}
     nhe = not ra_ngoai(ten) and not nhan          # đánh dấu đã đọc, đồng bộ: đổi ở ứng dụng nhưng không tới tay ai. Vào sổ, xét khoá, không phải hỏi
     with khoa(".khoa-so"):          # đọc rồi ghi trong một lần khoá: hai cửa sổ cùng gửi một thư thì cửa sổ sau thấy cửa sổ trước

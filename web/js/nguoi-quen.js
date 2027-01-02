@@ -4,7 +4,7 @@ import { goi, lay } from "./goi.js";
 import { anh, Anh } from "./xung-ho.js";
 
 const MUC = [["doc", "Chỉ đọc", "không gửi"], ["de_xuat", "Đề xuất", "hỏi trước"], ["toan_quyen", "Toàn quyền", "gửi luôn"]];
-const LAM = { doc: () => "không bao giờ gửi", de_xuat: () => `soạn sẵn, ${anh()} bấm mới gửi`, toan_quyen: () => "gửi luôn, không hỏi", "": () => "chưa chọn riêng, đang theo mức của cả ứng dụng" };
+const LAM = { doc: () => "không bao giờ gửi", de_xuat: () => `soạn sẵn, ${anh()} bấm mới gửi`, toan_quyen: () => `${anh()} nhờ là gửi luôn, không hỏi`, "": () => "chưa chọn riêng, đang theo mức của cả ứng dụng" };
 const dat = (d, muc) => goi("PATCH", "/nguoi-quen", { ung: d.ung, khoa: d.khoa, muc, hien: d.hien || d.ten, ten: d.hien ? d.ten : "" });
 let so = 0;
 
