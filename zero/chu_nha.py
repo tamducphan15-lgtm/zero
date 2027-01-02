@@ -132,7 +132,7 @@ class ChuNha:
         if ung_dung == "doc" or (cam := [nhan[k] for k, m in cac_muc.items() if m == "doc"]):
             return Quyet("chan", "ứng dụng này đang ở mức Chỉ đọc. Nói rõ điều đó, để sẵn nội dung cho người dùng" if ung_dung == "doc" else
                          f"người dùng đã đặt {', '.join(cam)} ở mức Chỉ đọc, nên không gửi gì cho họ. Nói rõ điều đó, và rằng họ đổi được bằng một câu nói với bạn")
-        chung = {"phien": phien, "tool_name": cong_cu, "agent_id": phu, "ai": ai, "lan_chay": lan}
+        chung = {"phien": phien, "tool_name": cong_cu, "agent_id": phu, "ai": ai, "lan_chay": lan, "doi": True, "nhan": [x for x in nhan.values() if x != "?"]}
         q = self._hoi_cong(ma, chung, vao)
         if q.kieu == "chan":
             return q
@@ -189,7 +189,7 @@ class ChuNha:
     def ket_qua(self, ma: str, chu: str, loi: bool = False) -> None:
         cu = self._cho.pop(ma, None)
         if cu:
-            self._bao_sau("PostToolUseFailure" if loi else "PostToolUse", cu["phien"], tool_name=cu["tool_name"], tool_use_id=ma, tool_input=cu["vao"], **{"error" if loi else "tool_response": chu or "(trống)"})
+            self._bao_sau("PostToolUseFailure" if loi else "PostToolUse", cu["phien"], tool_name=cu["tool_name"], tool_use_id=ma, tool_input=cu["vao"], doi=True, **{"error" if loi else "tool_response": chu or "(trống)"})
             giu_nha.chep(self.nha, chi_so=True)  # không đợi hết lượt: sổ mất ngay sau đây thì vẫn nhớ là đã gửi
 
     def vua_doc(self, phien: str, chu: str) -> None:

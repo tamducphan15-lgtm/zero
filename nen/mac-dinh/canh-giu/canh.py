@@ -662,6 +662,11 @@ def ra_ngoai(cong_cu):
     return bool(set(tu) & NANG) or not any(DOC.fullmatch(t) for t in tu)
 
 
+def co_doi(d):
+    """Lời gọi này có làm đổi gì ở ngoài máy không. Ứng dụng đứng ngoài biết rõ hơn cái tên thì nói qua ô `doi`: một trong hai bên bảo có là có."""
+    return bool(d.get("doi")) or ra_ngoai(d["tool_name"])
+
+
 def chu_trong(x):
     return "\n".join(map(chu_trong, x.values() if isinstance(x, dict) else x)) if isinstance(x, (dict, list)) else str(x)
 
@@ -680,7 +685,7 @@ def truoc_lenh(d):
         return ("deny", "chỉ được chạy trong vùng cách ly") if vao.get("dangerouslyDisableSandbox") else ("allow", "")
     if not ten.startswith("mcp__"):
         return None, ""
-    if not ra_ngoai(ten):       # tải địa chỉ web tuỳ ý cũng là một đường đưa dữ liệu ra, để ứng dụng tự hỏi
+    if not co_doi(d):       # tải địa chỉ web tuỳ ý cũng là một đường đưa dữ liệu ra, để ứng dụng tự hỏi
         return (None if re.search(r"fetch|url|web|brows", ten.split("__")[-1].lower()) else "allow"), ""
     if d.get("agent_id"):
         return "deny", "agent phụ không được gửi hay ghi gì ra ngoài. Trả kết quả về cho phiên chính"
@@ -689,6 +694,8 @@ def truoc_lenh(d):
     ma = hashlib.sha256(json.dumps([ten, vao], sort_keys=True).encode()).hexdigest()
     hom_kia = f"{dt.datetime.now() - dt.timedelta(days=2):%Y-%m-%d %H:%M:%S}"
     lan, nha = d.get("lan_chay", ""), gui_trong_nha(ten, vao)
+    nhan = nguoi_nhan(vao) | {x: x for x in d.get("nhan", [])}
+    nhe = not ra_ngoai(ten) and not nhan          # đánh dấu đã đọc, đồng bộ: đổi ở ứng dụng nhưng không tới tay ai. Vào sổ, xét khoá, không phải hỏi
     with khoa(".khoa-so"):          # đọc rồi ghi trong một lần khoá: hai cửa sổ cùng gửi một thư thì cửa sổ sau thấy cửa sổ trước
         ds = doc_so()
         xong = {}
@@ -696,7 +703,7 @@ def truoc_lenh(d):
             if x["buoc"] in ("tra", "loi", "cho", "khong", "chay") and xong.get(x["ma"]) != "tra":
                 xong[x["ma"]] = x["buoc"]
         truoc = [xong.get(x["ma"]) for x in ds if x["buoc"] == "xin" and x.get("bam") == ma and x["luc"] > hom_kia and (not lan or x.get("lan_chay") == lan)]          # lời nhắc hẹn giờ: hôm sau là lần chạy khác
-        if "tra" in truoc or d.get("da_bam") and "chay" in truoc:          # hai khung hỏi y hệt cùng được bấm Có thì chỉ một cái chạy
+        if not nhe and "tra" in truoc or d.get("da_bam") and "chay" in truoc:          # hai khung hỏi y hệt cùng được bấm Có thì chỉ một cái chạy
             return "deny", "đã chạy y hệt lệnh này rồi. Xem ../canh-giu/so. Người dùng muốn làm lần nữa thì nội dung phải nói rõ là lần hai"
         tu_gui = nha and not {None, "loi", "chay"} & set(truoc)          # lần trước chưa rõ đã tới nơi chưa thì để người xem
         nho = next((x for x in reversed(ds) if x["buoc"] == "nho" and x["phien"] == d["session_id"] and (not d.get("ai") or x.get("ai") == d["ai"])), {})
@@ -705,9 +712,8 @@ def truoc_lenh(d):
         if d.get("da_bam"):
             them_dong({"buoc": "chay", "ma": d["tool_use_id"], "phien": d["session_id"]})
             return "allow", ""
-    if tu_gui:
-        return "allow", "người trong nhà"
-    nhan = nguoi_nhan(vao)
+    if tu_gui or nhe:
+        return "allow", "người trong nhà" if tu_gui else ""
     the = ["Việc này ra khỏi máy bạn và không rút lại được."] + [f"{e}: {tu_dau(e, ds)}" for e in sorted(nhan.values())[:6]]
     the += [f"LƯU Ý, hai ngày qua đã có: {gon(x, 420)}" for x in [x for x in viec_da_lam(ds, tu_luc=hom_kia) if "| CHƯA CHẠY, người dùng không đồng ý |" not in x and any(e.lower() in x.lower() for e in nhan.values())][-3:]]
     chat = [gon(re.sub(r"\[kh.{1,3}:.*?\]", "", d.strip("-* ")), 160) for p in tep_quy_dinh() for d in doc(p).splitlines() if "tuyệt đối" in d.lower()]
@@ -724,10 +730,10 @@ def sau_lenh(d, loi):
         return ghi(buoc="khong", ma=d["tool_use_id"], phien=d["session_id"])
     if d["tool_name"] == "Skill":
         return None if loi else nhac_ngay(d["hook_event_name"], "Kỹ năng có sẵn của Claude chỉ là đồ nghề cho một bước. Vẫn theo quy trình đang làm và QUY-DINH.md: lấy số từ mục Nguồn, lưu vào _du-an/<việc>/, kiểm và soi trước khi giao. Trái nhau thì bỏ phần của kỹ năng.")
-    if loi and not ra_ngoai(d["tool_name"]):
+    if loi and not co_doi(d):
         nhac_ngay(d["hook_event_name"], "Ứng dụng báo lỗi nên chưa xem được. Đừng kết luận là không có. Thử lại một lần, vẫn lỗi thì nói rõ ứng dụng nào không xem được và phần nào của câu trả lời còn thiếu vì vậy.")
     kq = d.get("error") if loi else d.get("tool_response")
-    if not ra_ngoai(d["tool_name"]):
+    if not co_doi(d):
         if e := sorted(dia_chi(json.dumps(kq, ensure_ascii=False)))[:200]:
             ghi(buoc="thay", phien=d["session_id"], dia_chi=e)
     else:
