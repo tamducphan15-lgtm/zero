@@ -12,7 +12,6 @@ CACH_QUANG = 20.0  # giây: hỏi lại sau chừng này là đang đợi, khôn
 DAI, DAU, CUOI = 25_000, 4000, 2000  # chữ. Quá 50.000 chữ thì Claude Code tự ghi ra tệp nhưng không cho xem đầu cuối
 _DOI = re.compile(r"\bsleep\b|start-sleep|\btimeout\s+/t", re.I)
 _DA_GHI = re.compile(r"^Error: result \([\d,]+ characters.*?exceeds maximum allowed tokens\. Output has been saved to (.+?\.\w+)\.\s", re.S)
-_TIEN = {"mcp__zero__xong_muc", "mcp__zero__danh_dau"}
 
 
 def cho_kq(bo_nao: str) -> Path:
@@ -30,7 +29,7 @@ def dem(l, ma: str, ten: str, tham_so: dict, kq: str, hong: bool, ms: float = 0)
         l.lap = {k: v for k, v in l.lap.items() if k[-1]}
         lan = 0
     else:
-        if not lan and not hong and (ten in _TIEN or buoc.la_ghi({"ten": ten, "tham_so": tham_so, "ket_qua": kq})):
+        if not lan and not hong and buoc.la_ghi({"ten": ten, "tham_so": tham_so, "ket_qua": kq}):
             l.lap.clear()  # vừa đổi được thứ gì đó: xem lại chỗ cũ là hợp lý
         lan = 1 if not hong and nay - ms / 1000 - luc > CACH_QUANG else lan + 1
         l.lap[khoa] = lan, nay

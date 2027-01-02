@@ -95,7 +95,7 @@ async def _than(yc: "dong_co.YeuCau", hop: "hop_cong_cu.Hop", phat) -> None:
     from . import luot
     model = yc.chon.model or (await cac_model())[0]["ma"]
     phat(("vet", {"model": model}))
-    vi_du = 'mcp__zero__read_file({path: "so.xlsx"})' if "read_file" in hop.cong_cu else 'mcp__zero__doc_tep({tep: "so.xlsx"})'
+    vi_du = 'mcp__zero__read_file({path: "so.xlsx"})' if "read_file" in hop.cong_cu else hop_cong_cu.ten_ngoai(next(iter(hop.cong_cu), "read_file")) + "({...})"
     loi_dan = yc.loi_dan + DAN.format(vi_du=vi_du, ds="\n".join(f"- {hop_cong_cu.ten_ngoai(ten)}({_chu_ky(t.inputSchema)})" for ten, t in hop.cong_cu.items()))
     dat = {"url": f"http://127.0.0.1:{luot.cong}/mcp-hop/{hop.chia}", "default_tools_approval_mode": "approve", "startup_timeout_sec": 60, "tool_timeout_sec": 3600}
     co = [x for k, v in dat.items() for x in ("-c", f"mcp_servers.zero.{k}={json.dumps(v)}")]

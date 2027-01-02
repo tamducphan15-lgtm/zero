@@ -116,7 +116,7 @@ function dongMuc(m, k) {
   };
   const xoa = lam(async () => { const r = await goi("DELETE", duong(m)); await k.nap(); lui(r.doi, `Đã xoá "${gonTen(m.ten)}".`); });
   const xongBuoc = m.buoc.filter((b) => b.xong).length, zero = m.zero;
-  const phu = [m.han && h("span", { class: m.qua && m.loai === "viec" ? "vt-qua" : "" }, m.qua && m.loai === "viec" ? noiTre(m.han, k.nay) : noiHan(m.han, k.nay)), m.lap_chu && h("span", {}, "Lặp ", m.lap_chu), m.buoc.length > 0 && h("span", {}, `${xongBuoc}/${m.buoc.length} bước`),
+  const phu = [m.han && h("span", { class: m.qua && m.loai === "viec" ? "vt-qua" : "" }, m.qua && m.loai === "viec" ? noiTre(m.han, k.nay) : noiHan(m.han, k.nay)), m.lap_chu && h("span", {}, "Lặp ", m.lap_chu.replace(/^Cứ/, "cứ")), m.buoc.length > 0 && h("span", {}, `${xongBuoc}/${m.buoc.length} bước`),
     zero && h("span", { class: "vt-zero" }, { doi: "Zero sắp làm", dang: "Zero đang làm", cho_lai: "Zero đang làm", xong: "Zero đã làm, xem kết quả", hong: "Zero chưa làm được", chua_lam: "Chưa làm, thẻ hỏi chưa được Đồng ý", dung: "Đã dừng" }[zero.trang_thai] || "Đã giao Zero")];
   if (m.loai === "thoi_quen") { const can = m.tuan.filter((x) => x.can); phu.push(h("span", {}, `${can.filter((x) => x.xong).length} trên ${can.length} ngày trong tuần qua`)); }
   const hom = k.nay.slice(0, 10), xongHom = m.loai === "thoi_quen" && m.tuan.at(-1).xong;

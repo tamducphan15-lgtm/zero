@@ -10,32 +10,11 @@ from fastapi import APIRouter, Body, Depends
 from .. import hoi_thoai, kho, luot
 from ..duong import ai, bo, can
 from ..loi import Loi
-from . import mang_viec, tep, thu_muc, tro_chuyen
+from . import mang_viec, ten_mang, tep, tro_chuyen
 
 BANG = ["ALTER TABLE viec ADD COLUMN mang TEXT NOT NULL DEFAULT ''"]
 TRAN_TIN = 40  # xem chừng ấy câu trả lời gần nhất có ghi tệp là đủ biết cuộc này đang làm cho mảng nào
 router = APIRouter()
-
-
-def cua(bo_nao: str, cuoc: str) -> str:
-    """Mảng đã gán cho cuộc này, trống là chưa. Thư mục của nó có khi không còn, xem `ten`."""
-    h = kho.mot(bo_nao, "SELECT ifnull((SELECT mang FROM viec WHERE hoi_thoai=?1), (SELECT mang FROM cuoc WHERE ma=?1)) mang", cuoc) if cuoc else None
-    return h and h["mang"] or ""
-
-
-def ten(bo_nao: str, mang: str) -> str:
-    """Tên của mảng cho người đọc, trống là mảng không còn."""
-    p = mang and kho.thu_muc_tep(bo_nao) / mang
-    return thu_muc.ten_mang(p) if p and p.is_dir() else ""
-
-
-def _ten_cho(bo_nao: str) -> dict[str, str]:
-    return mang_viec._ten_cho(kho.that(kho.thu_muc_tep(bo_nao)))
-
-
-def phai_co(bo_nao: str, mang: str) -> None:
-    if mang and mang not in _ten_cho(bo_nao):
-        raise Loi("Mảng việc này không còn nữa.", "Tải lại trang rồi chọn mảng khác.", 404)
 
 
 def gan(bo_nao: str, cuoc: str, mang: str) -> None:
@@ -100,7 +79,7 @@ def ds_cuoc(duong: str, tim: str = "", n: dict = Depends(ai), b: str = Depends(b
 
 @router.post("/api/mang-viec/cuoc")
 def cuoc_moi(duong: str = can(), n: dict = Depends(ai), b: str = Depends(bo)):
-    phai_co(b, duong)
+    ten_mang.phai_co(b, duong)
     ma = hoi_thoai.tao(b, n["ma"])
     gan(b, ma, duong)
     return {"ma": ma}
@@ -110,7 +89,7 @@ def cuoc_moi(duong: str = can(), n: dict = Depends(ai), b: str = Depends(bo)):
 def xem(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
     """Cuộc này ở mảng nào. `tep`: tệp sẽ đi theo khi cuộc thành một mảng mới."""
     _cua_minh(b, n["ma"], ma)
-    cac, dang = _ten_cho(b), cua(b, ma)
+    cac, dang = ten_mang.cac(b), ten_mang.cua(b, ma)
     dang = dang if dang in cac else ""
     return {"duong": dang, "ten": cac.get(dang, ""), "cac": cac, "tep": [d for d, _ in _tep_roi(b, ma, cac)]}
 
@@ -118,7 +97,7 @@ def xem(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
 @router.post("/api/cuoc/{ma}/mang")
 def dat(ma: str, duong: str = can(), n: dict = Depends(ai), b: str = Depends(bo)):
     _cua_minh(b, n["ma"], ma)
-    phai_co(b, duong)
+    ten_mang.phai_co(b, duong)
     gan(b, ma, duong)
     return {}
 
@@ -129,7 +108,7 @@ def thanh_mang(ma: str, ten: str = can(), khi_nao: str = Body("", embed=True), n
     _cua_minh(b, n["ma"], ma)
     if any(l.hoi_thoai == ma for l in luot.dang_chay.values()):
         raise Loi("Zero còn đang trả lời trong cuộc này.", "Đợi xong hoặc bấm Dừng, rồi làm lại.", 409)
-    roi = _tep_roi(b, ma, _ten_cho(b))
+    roi = _tep_roi(b, ma, ten_mang.cac(b))
     duong = mang_viec.tao(ten, khi_nao, mang_viec._nha(b), b)["duong"]
     gan(b, ma, duong)
     hong, goc = [], kho.thu_muc_tep(b).resolve()
@@ -150,7 +129,7 @@ def doi_tep(bo_nao: str, cu: str, moi: str) -> None:
 
 
 def kem_cau(l: "luot.Luot") -> str:
-    if l.goc is not l or l.ma_nguon or not (ten_ := ten(l.bo_nao, duong := cua(l.bo_nao, l.hoi_thoai))):
+    if l.goc is not l or l.ma_nguon or not (ten_ := ten_mang.ten(l.bo_nao, duong := ten_mang.cua(l.bo_nao, l.hoi_thoai))):
         return ""
     return (f"[Cuộc này thuộc mảng việc \"{ten_}\", thư mục `{duong}`. Mở `{duong}/QUY-DINH.md` trước, rồi tra ở mục Nguồn của tờ đó và ở `{duong}/_du-lieu`. Ở đó không có mới tìm chỗ khác. "
             f"Thứ làm ra thì lưu vào `{duong}`. Câu nào rõ ràng hỏi việc khác thì theo việc đó.]\n" + _da_doi(l.bo_nao, l.hoi_thoai))

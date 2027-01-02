@@ -290,8 +290,6 @@ def co_hau_qua(bo_nao: str, b: dict) -> bool:
         return bool(ts)  # trống là lời gọi chưa viết xong thì lượt dừng, chưa chạy
     if ten == "Bash":
         return bool(ts) and not lenh_chi_doc(str(ts.get("command", "")))
-    if ten == "mcp__zero__nho_dieu":
-        return False  # lời dặn cho lần làm lại đã kể điều này là xong rồi, không đáng dừng lại để hỏi
     if ten.startswith("mcp__zero__"):
         return zero_ghi(ten.removeprefix("mcp__zero__"), ts)
     if not ten.startswith("mcp__"):
@@ -378,36 +376,50 @@ def _so_chua_co_nguon(l: "luot.Luot", vao: dict, buoc: str | None) -> list[str]:
         return ["Zero chưa soát được số trong nội dung này"]
 
 
+def _cam_san(l: "luot.Luot", cong_cu: str, tham_so: dict) -> str:
+    """Điều cấm xét được ngay, chưa cần biết công cụ thuộc ứng dụng nào. Trống là không cấm."""
+    if muc(l) == "doc" and cong_cu in ("Write", "Edit", "NotebookEdit", "Bash"):
+        return CAM_GHI
+    if cong_cu in ("Write", "Edit") and kho.cua_nha(kho.that(l.cwd / str(tham_so.get("file_path")))) == "khoa":  # phiên code trỏ vào chính thư mục trợ lý
+        return "Đây là phần của Zero trong thư mục trợ lý, lượt này không sửa được. Nói người dùng sửa ở trang Quy định."
+    if cong_cu == "Bash" and _lenh_vao_cho_kin(l, str(tham_so.get("command", ""))):
+        return "CHƯA chạy: lệnh này đọc vào chỗ Zero giữ dữ liệu của các trợ lý khác. Phiên code chỉ làm trong kho mã."
+    return ban_goc.cam_ma(l, cong_cu, tham_so)
+
+
+def _viec_cua_may(l: "luot.Luot", cong_cu: str, tham_so: dict) -> tuple["ket_noi.Viec", str, str | bool, str]:
+    """Lệnh máy của người được dùng lệnh: việc gì, có ra ngoài thật không, có luôn phải hỏi không, chữ trên thẻ."""
+    lenh = tham_so.get("command", "") if cong_cu == "Bash" else ""
+    gop = kho_git.vao_ban_chinh(lenh, l.cwd)
+    that, luon_hoi = lenh_lam_that(lenh, l.cwd), gop or lenh_xoa.ngoai(lenh, l.cwd)
+    v = ket_noi.Viec("", cong_cu, bool(luon_hoi), "", bool(that))
+    nhan = "Zero muốn gộp hay đẩy thẳng vào bản chính của kho mã" if gop else loi_xoa(luon_hoi) if luon_hoi else f"Zero muốn {that}: {tham_so.get('description') or 'lần này Zero không ghi rõ để làm gì, mở lệnh máy ra xem trước khi bấm'}"
+    return v, that, luon_hoi, nhan
+
+
+def _tep_trong_nha(l: "luot.Luot", cong_cu: str, tham_so: dict) -> str:
+    """Người không có lệnh máy: chỉ đọc, ghi trong thư mục làm việc. Trả về lời từ chối, trống là cho."""
+    duong = tham_so.get("file_path") or tham_so.get("path") or tham_so.get("notebook_path")
+    if cong_cu in ("Read", "Write", "Edit", "Glob", "Grep") and duong and kho.that(l.cwd / duong).is_relative_to(l.cwd):
+        return ""
+    if cong_cu in ("Read", "Grep") and duong and _ket_qua_cua(l, duong):
+        return ""
+    return "Lượt này không được chạy lệnh máy và không đọc, ghi ra ngoài thư mục làm việc. Nói rõ điều đó với người dùng."
+
+
 async def _hoi(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | None) -> tuple[str, dict, str]:
     """`hoi_quyen`, kèm mã của việc trong sổ harness khi nó ra khỏi máy."""
     tham_so, nen_biet = gan_harness.tach_biet(tham_so)
     ten_that, ts_that = ket_noi.mo_goi(cong_cu, tham_so)
-    doc = muc(l) == "doc"
-    if doc and cong_cu in ("Write", "Edit", "NotebookEdit", "Bash"):
-        return CAM_GHI, tham_so, ""
-    if cong_cu in ("Write", "Edit") and kho.cua_nha(kho.that(l.cwd / str(tham_so.get("file_path")))) == "khoa":  # phiên code trỏ vào chính thư mục trợ lý
-        return "Đây là phần của Zero trong thư mục trợ lý, lượt này không sửa được. Nói người dùng sửa ở trang Quy định.", tham_so, ""
-    if cong_cu == "Bash" and _lenh_vao_cho_kin(l, str(tham_so.get("command", ""))):
-        return "CHƯA chạy: lệnh này đọc vào chỗ Zero giữ dữ liệu của các trợ lý khác. Phiên code chỉ làm trong kho mã.", tham_so, ""
-    if cam := ban_goc.cam_ma(l, cong_cu, tham_so):
+    if cam := _cam_san(l, cong_cu, tham_so):
         return cam, tham_so, ""
     if cong_cu.startswith("mcp__"):
         h, v = ket_noi.tra_viec(l.bo_nao, ten_that)
-        that, luon_hoi = v.doi, v.hoi
-        nhan = f"{v.ung_dung}: {ten_viec(v.ten, v.mo_ta)}"
+        that, luon_hoi, nhan = v.doi, v.hoi, f"{v.ung_dung}: {ten_viec(v.ten, v.mo_ta)}"
     elif co_may(l.nguoi):
-        lenh = tham_so.get("command", "") if cong_cu == "Bash" else ""
-        gop = kho_git.vao_ban_chinh(lenh, l.cwd)
-        h, that, luon_hoi = None, lenh_lam_that(lenh, l.cwd), gop or lenh_xoa.ngoai(lenh, l.cwd)
-        v = ket_noi.Viec("", cong_cu, bool(luon_hoi), "", bool(that))
-        nhan = "Zero muốn gộp hay đẩy thẳng vào bản chính của kho mã" if gop else loi_xoa(luon_hoi) if luon_hoi else f"Zero muốn {that}: {tham_so.get('description') or 'lần này Zero không ghi rõ để làm gì, mở lệnh máy ra xem trước khi bấm'}"
+        h, (v, that, luon_hoi, nhan) = None, _viec_cua_may(l, cong_cu, tham_so)
     else:
-        duong = tham_so.get("file_path") or tham_so.get("path") or tham_so.get("notebook_path")
-        if cong_cu in ("Read", "Write", "Edit", "Glob", "Grep") and duong and kho.that(l.cwd / duong).is_relative_to(l.cwd):
-            return "", tham_so, ""
-        if cong_cu in ("Read", "Grep") and duong and _ket_qua_cua(l, duong):
-            return "", tham_so, ""
-        return "Lượt này không được chạy lệnh máy và không đọc, ghi ra ngoài thư mục làm việc. Nói rõ điều đó với người dùng.", tham_so, ""
+        return _tep_trong_nha(l, cong_cu, tham_so), tham_so, ""
     canh = "chat" if not l.goc.lan else "lich_hoi" if muc(l) == "de_xuat" or theo_lich.lam_lai_sau_khi_gui(l.bo_nao, l.nha, l.goc.lan) else "lich_tu"
     kq = xet(v, not h or ket_noi.luot_dung_duoc(l, h), muc(l), canh)
     if kq in CAM:
@@ -469,11 +481,6 @@ _NHAN = {
     "Read": ("Đọc", "file_path"), "Write": ("Ghi", "file_path"), "Edit": ("Sửa", "file_path"), "NotebookEdit": ("Sửa", "notebook_path"),
     "Bash": ("Chạy lệnh máy", "description"), "Glob": ("Tìm tệp", "pattern"), "Grep": ("Tìm trong các tệp", "pattern"),
     "WebSearch": ("Tìm trên mạng", "query"), "WebFetch": ("Mở trang", "url"), "Task": ("Giao việc phụ", "description"),
-    "mcp__zero__luu_cach_lam": ("Lưu cách làm", "ten"),
-    "mcp__zero__chia_muc": ("Chia mục", "ten"), "mcp__zero__lam_tiep": ("Làm tiếp việc đang dừng", ""),
-    "mcp__zero__doc_tep": ("Đọc", "tep"), "mcp__zero__ghi_bang": ("Ghi bảng", "tep"), "mcp__zero__ghi_van_ban": ("Ghi văn bản", "tep"),
-    "mcp__zero__mo_bai": ("Xem cách làm tốt nhất", ""), "mcp__zero__xem_so": ("Xem sổ đã gửi", "tu_khoa"),
-    "mcp__zero__nho_bai_hoc": ("Ghi quy định", "dung_la"), "mcp__zero__bo_bai_hoc": ("Tắt một quy định", ""),
     "mcp__zero__tim_hoi_thoai_cu": ("Tìm trong hội thoại cũ", "tu_khoa"), "mcp__zero__dat_viec": ("Đặt việc theo lịch", "ten"),
     "mcp__zero__xem_viec": ("Xem việc theo lịch", ""), "mcp__zero__sua_viec": ("Sửa việc theo lịch", "ten"), "mcp__zero__bo_viec": ("Bỏ một việc theo lịch", ""),
     "mcp__zero__read_file": ("Đọc", "path"), "mcp__zero__list_files": ("Tìm tệp", "pattern"), "mcp__zero__search_files": ("Tìm trong các tệp", "pattern"), "mcp__zero__write_file": ("Ghi", "path"),

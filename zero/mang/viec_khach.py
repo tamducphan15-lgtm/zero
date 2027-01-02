@@ -9,7 +9,7 @@ from typing import NamedTuple
 
 from .. import chu_nha, cot_kin, doc_vp, ghi_chu, kho, kiem_khach
 from ..loi import Loi
-from . import mang_viec, tep, thu_muc
+from . import mang_viec, ten_mang, tep, thu_muc
 
 DA_DAY, TEN_DA_DAY = "dieu-da-day.md", "Điều đã dạy"  # điều người dạy ngay trong lúc trả lời khách, nằm ở `_du-lieu/` của việc
 
@@ -37,7 +37,7 @@ def doc_tep(p: Path, goc: Path) -> str:
 def cac(b: str) -> dict[str, str]:
     """Các việc chọn được: đường dẫn và tên."""
     goc = ghi_chu.goc_tep(b)
-    return {d: t for d, t in mang_viec._ten_cho(goc).items() if thu_muc.goc_viec(d + "/x") == d}
+    return {d: t for d, t in ten_mang.ten_cho(goc).items() if thu_muc.goc_viec(d + "/x") == d}
 
 
 def chon(b: str, viec: str) -> str:

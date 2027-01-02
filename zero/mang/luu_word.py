@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends
 from .. import chu_nha, ghi_vp, hoi_thoai, hop_nha, kho
 from ..duong import ai, bo
 from ..loi import Loi
-from . import mang_viec, tep, thu_muc
+from . import mang_viec, ten_mang, tep, thu_muc
 
 router = APIRouter()
 CHUNG = "Lưu từ trò chuyện"
@@ -21,7 +21,7 @@ def _viec(bo_nao: str, nha: Path, tin: dict) -> str:
         for ma in reversed(re.findall(r'_du-an/([^/"<>:|?*\\]+)/', noi)):
             if (nha / "cong-viec" / "_du-an" / ma).is_dir():
                 return f"_du-an/{ma}"
-    co = next((d for d, t in mang_viec._ten_cho(kho.that(nha / "cong-viec")).items() if t == CHUNG), "")
+    co = next((d for d, t in ten_mang.ten_cho(kho.that(nha / "cong-viec")).items() if t == CHUNG), "")
     return co or mang_viec.tao(CHUNG, "câu trả lời lưu thành Word mà chưa thuộc việc nào", nha, bo_nao)["duong"]
 
 

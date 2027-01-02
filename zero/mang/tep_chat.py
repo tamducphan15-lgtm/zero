@@ -7,7 +7,7 @@ from datetime import datetime
 from pathlib import Path
 
 from .. import ghi_chu, kho, luot, may, nhat_ky, quyen
-from . import cuoc_mang, tep, thu_muc
+from . import ten_mang, tep, thu_muc
 
 HOI_LUU = """[Tệp vừa gửi: {ds}. Trả lời câu đang hỏi trước. Tệp nào đúng là tài liệu để tra lại nhiều lần, như hợp đồng, báo giá, bảng số liệu, thì cuối câu trả lời hỏi MỘT câu có lưu vào kho tài liệu không, kèm nhóm định xếp vào. Không chắc thì đừng hỏi.
 Họ đồng ý, hay đã bảo lưu ngay trong câu này, thì dùng `move_file` chuyển vào {cho}, giữ nguyên tên. Ở đó đã có tệp trùng tên, hay có tệp trông như bản cũ của nó, thì hỏi họ giữ bản nào, đừng tự đè. Họ không đồng ý hay không nói gì thì để yên ở đó và đừng hỏi lại về tệp này.]
@@ -20,7 +20,7 @@ def kem_cau(l: "luot.Luot") -> str:
         return ""
     ds = [t for t in json.loads(l.hoi["tep"]) if kho.trong_chat(t) and tep.LOAI.get(Path(t).suffix.lower()) in ("van", "bang")
           and not kho.mot(l.bo_nao, "SELECT 1 FROM tin, json_each(tin.tep) t WHERE tin.vai='nguoi' AND tin.ma<>? AND t.value=?", l.hoi["ma"], t)]
-    mang = cuoc_mang.cua(l.bo_nao, l.hoi_thoai)
+    mang = ten_mang.cua(l.bo_nao, l.hoi_thoai)
     return HOI_LUU.format(ds=", ".join(f"`{t}`" for t in ds), cho=f"`{mang}/_du-lieu/`" if mang else "`_du-an/<việc>/_du-lieu/` của đúng việc, dùng chung nhiều việc thì `_du-lieu/`") if ds else ""
 
 

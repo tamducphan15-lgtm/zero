@@ -11,7 +11,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
 from starlette.exceptions import HTTPException
 
-from . import ban_goc, bao, dong_co, hoi_thoai, ket_noi, kho, khoi_dong, luot, nguoi, nhat_ky, telegram, tg_bot, theo_lich, trang_tinh, trang_zero
+from . import ban_goc, bao, dong_co, hoi_thoai, ket_noi, kho, khoi_dong, luot, nguoi, nhat_ky, telegram, tg_bot, tg_noi, theo_lich, trang_tinh, trang_zero
 from . import mang
 from .duong import BANH, ai, bo, can, chi_chu, duoc_vao, qua_https, quan, tu_may_nay, tuy
 from .loi import Loi
@@ -330,22 +330,22 @@ async def chay_viec(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
 # ---------- Telegram ----------
 @app.get("/api/telegram")
 def xem_telegram(b: str = Depends(bo)):
-    return telegram.ra(b)
+    return tg_noi.ra(b)
 
 
 @app.post("/api/telegram")
 async def noi_telegram(token: str = can(), _: dict = Depends(quan), b: str = Depends(bo)):
-    return await telegram.noi(b, token)
+    return await tg_noi.noi(b, token)
 
 
 @app.post("/api/telegram/thu")
 async def thu_telegram(_: dict = Depends(quan), b: str = Depends(bo)):
-    return await telegram.noi_lai(b)
+    return await tg_noi.noi_lai(b)
 
 
 @app.delete("/api/telegram")
 async def go_telegram(_: dict = Depends(quan), b: str = Depends(bo)):
-    await telegram.go(b)
+    await tg_noi.go(b)
     return {}
 
 
