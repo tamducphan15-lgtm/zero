@@ -217,7 +217,7 @@ async function veHop(than, con) {
     const [, trang, c = ""] = location.hash.split("/");
     if (trang !== "khach" || c in RIENG || TAB.some(([m]) => m && m === c)) return void mo?.thoi();
     e.stopImmediatePropagation();
-    if (c !== st.ma) moCuoc(c, true);
+    if (c !== (xemTruoc ? "" : st.ma)) moCuoc(c, true); // cuộc đang mở sẵn thì địa chỉ vẫn là của danh sách: báo đổi trễ không được đóng nó
   };
   // Con trỏ không ở ô nào mà bấm Esc thì cũng về danh sách, như khi đang ở ô trả lời
   const thoat = (e) => { if (!khung.isConnected) return removeEventListener("keydown", thoat); if (e.key === "Escape" && !e.defaultPrevented && st.ma && !xemTruoc && document.activeElement === document.body && !document.querySelector("dialog[open]")) veDs();
