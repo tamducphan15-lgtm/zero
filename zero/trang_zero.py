@@ -158,9 +158,9 @@ TRANG = {
     },
     "tu-xa": {
         "ten": "Dùng từ xa", "chi_chu": True, "ta": "Mở Zero cho điện thoại và máy khác vào được. Chưa bật thì chỉ dùng được trên máy tính chạy Zero.",
-        "cach": ["Chỉ dùng ở nhà: bấm **Mở cho mạng nhà**, quét hình vuông hiện ra bằng điện thoại.", "Ra ngoài cũng dùng: cài Tailscale theo từng bước rồi bấm **Mở qua Tailscale**.", "Máy tính chạy Zero phải đang bật thì nơi khác mới vào được."],
+        "cach": ["Chỉ dùng ở nhà: bấm **Mở cho mạng nhà**, quét hình vuông hiện ra bằng điện thoại.", "Ra ngoài cũng dùng: làm theo phần Tên miền riêng rồi bấm **Mở bằng tên miền này**.", "Máy tính chạy Zero phải đang bật thì nơi khác mới vào được."],
         "vi_du": "Ngồi quán cà phê, mở điện thoại hỏi Zero.",
-        "nut": {"Mở cho mạng nhà": "điện thoại chung Wi-Fi vào được", "Mở qua Tailscale": "đi đâu cũng vào được, chỉ máy của mình", "Cách làm từng bước": "mở phần chỉ dẫn"},
+        "nut": {"Mở cho mạng nhà": "điện thoại chung Wi-Fi vào được", "Cách làm từng bước": "mở phần chỉ dẫn"},
     },
     "cap-nhat": {
         "ten": "Cập nhật", "chi_chu": True, "ta": "Xem Zero có bản mới không, kiểm trước rồi mới chuyển. Dữ liệu giữ nguyên.",

@@ -32,9 +32,9 @@ def duoc_vao(yc) -> bool:
 
 
 def dia_chi_gui() -> tuple[str, str]:
-    """Cách và địa chỉ tốt nhất để gửi cho người khác. Cách: may (chỉ máy này), nha, tailscale, mien."""
+    """Cách và địa chỉ tốt nhất để gửi cho người khác. Cách: may (chỉ máy này), nha, mien."""
     from . import luot
-    return min(NGOAI.values(), key=lambda x: ("mien", "tailscale", "nha").index(x[0]), default=("may", f"http://127.0.0.1:{luot.cong}"))
+    return min(NGOAI.values(), key=lambda x: ("mien", "nha").index(x[0]), default=("may", f"http://127.0.0.1:{luot.cong}"))
 
 
 def can():

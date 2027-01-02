@@ -32,8 +32,6 @@ NHIP = 2
 TRE = timedelta(minutes=2)
 LOAI = {"viec": "Việc", "hen": "Lịch hẹn", "thoi_quen": "Thói quen"}
 NHAC_HEN = 30  # phút, khi người đặt hẹn không nói nhắc trước bao lâu
-MOC = (3, 7, 14, 30, 60, 100, 200, 365)
-MOC_VIEC, MOC_SACH = (10, 50, 100, 250, 500, 1000), (1, 3, 7, 30, 100, 365)
 GIU_XONG = 7  # ngày còn hiện việc đã xong
 GIU_DOI = 30
 
@@ -115,40 +113,19 @@ def _lay(bo_nao: str, nguoi_: str, ma: str) -> dict:
     return r
 
 
-def chuoi(ngay: set[str], thu: list[int], nghi: int, nay: date) -> tuple[int, int, int]:
-    """(chuỗi đang có, chuỗi dài nhất, số ngày nghỉ còn lại trong tháng). Hôm nay chưa làm thì chưa tính là đứt."""
-    dang = dai = 0
-    da_nghi: dict[str, int] = {}
-    d = date.fromisoformat(min(ngay)) if ngay else nay
-    while d <= nay:
-        k = d.isoformat()
-        if k in ngay:
-            dang += 1
-            dai = max(dai, dang)
-        elif d < nay and dang and (not thu or d.weekday() in thu):
-            if da_nghi.get(k[:7], 0) < nghi:
-                da_nghi[k[:7]] = da_nghi.get(k[:7], 0) + 1
-            else:
-                dang = 0
-        d += timedelta(days=1)
-    return dang, dai, nghi - da_nghi.get(nay.isoformat()[:7], 0)
-
-
 CHO_LAM = timedelta(minutes=15)  # vừa nhắc xong đã ghi Trễ thì không ai kịp làm
 
 
 def ra(bo_nao: str, r: dict) -> dict:
     nay = _nay()
-    d = {k: r[k] for k in ("ma", "loai", "ten", "ghi_chu", "han", "nhac_truoc", "nghi", "xong_luc")} | {
+    d = {k: r[k] for k in ("ma", "loai", "ten", "ghi_chu", "han", "nhac_truoc", "xong_luc")} | {
         "sao": bool(r["sao"]), "lap": json.loads(r["lap"]) if r["lap"] else None, "buoc": json.loads(r["buoc"]), "thu": json.loads(r["thu"])}
     d["lap_chu"] = _loi_lap(d["lap"]) if d["lap"] else ""
     d["qua"] = bool(r["han"]) and not r["xong_luc"] and (datetime.fromisoformat(r["han"]) + CHO_LAM <= nay if "T" in r["han"] else date.fromisoformat(r["han"]) < nay.date())
     if r["loai"] == "thoi_quen":
         ngay = {x["ngay"] for x in kho.doc(bo_nao, "SELECT ngay FROM vt_xong WHERE muc=?", r["ma"])}
-        d["chuoi"], d["dai_nhat"], d["con_nghi"] = chuoi(ngay, d["thu"], r["nghi"], nay.date())
         bay = [nay.date() - timedelta(days=i) for i in range(6, -1, -1)]
         d["tuan"] = [{"ngay": x.isoformat(), "thu": x.weekday(), "xong": x.isoformat() in ngay, "can": not d["thu"] or x.weekday() in d["thu"]} for x in bay]
-        d["toi_moc"] = next((m for m in MOC if m > d["chuoi"]), None)
     if r["giao"]:
         v = kho.mot(bo_nao, "SELECT * FROM viec WHERE ma=?", r["giao"])
         lan = v and kho.mot(bo_nao, "SELECT * FROM lan_chay WHERE viec=? ORDER BY rowid DESC LIMIT 1", r["giao"])
@@ -191,8 +168,6 @@ def _cot(t: dict, r: dict, nay: datetime) -> dict:
         if t.get("thu") is not None:
             thu = sorted({int(x) for x in t["thu"] if str(x).isdigit() and int(x) < 7})
             c["thu"] = json.dumps(thu if len(thu) < 7 else [])
-        if t.get("nghi") is not None:
-            c["nghi"] = max(0, min(int(t["nghi"] or 0), 15))
         return c
     if "lap" in t:
         lap = _chuan_lap(t["lap"], nay)
@@ -289,11 +264,7 @@ def xong(bo_nao: str, nguoi_: str, ma: str, co: bool = True, ngay: str = "") -> 
         ngay = ngay or hom
         if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", ngay) or not hom >= ngay >= f"{nay - timedelta(days=30):%Y-%m-%d}":
             raise Loi("Chỉ đánh dấu được trong 30 ngày vừa rồi.")
-        truoc = ra(bo_nao, r)["chuoi"]
-        doi = _ghi(bo_nao, nguoi_, ma, {}, **{"them" if co else "bot": ngay})
-        sau = ra(bo_nao, r)["chuoi"]
-        mung = [f"{r['ten']}: {sau} ngày liền"] if co and sau > truoc and sau in MOC else []
-        return r, doi, _mung(bo_nao, nguoi_, mung)
+        return r, _ghi(bo_nao, nguoi_, ma, {}, **{"them" if co else "bot": ngay}), _mung(bo_nao, nguoi_)
     if co and r["xong_luc"] or not co and not r["xong_luc"]:
         return r, "", []
     if co and r["lap"]:
@@ -301,8 +272,7 @@ def xong(bo_nao: str, nguoi_: str, ma: str, co: bool = True, ngay: str = "") -> 
         doi = _ghi(bo_nao, nguoi_, ma, {"han": _lan_toi(lap, max(nay, datetime.fromisoformat(r["han"]))), "buoc": json.dumps([{**b, "xong": False} for b in json.loads(r["buoc"])], ensure_ascii=False)}, them=hom)
     else:
         doi = _ghi(bo_nao, nguoi_, ma, {"xong_luc": nay.isoformat(timespec="seconds") if co else None}, **({"them": hom} if co else {"bot": r["xong_luc"][:10]}))
-    n = _dem_viec(bo_nao, nguoi_)
-    return _lay(bo_nao, nguoi_, ma), doi, _mung(bo_nao, nguoi_, [f"{n} việc đã xong"] if co and r["loai"] == "viec" and n in MOC_VIEC else [])
+    return _lay(bo_nao, nguoi_, ma), doi, _mung(bo_nao, nguoi_)
 
 
 def xong_tu_nhac(bo_nao: str, nguoi_: str, khoa: str) -> str:
@@ -334,24 +304,13 @@ def _xem_sach(bo_nao: str, nguoi_: str) -> bool:
     return False
 
 
-def _mung(bo_nao: str, nguoi_: str, ds: list[str]) -> list[str]:
-    if _xem_sach(bo_nao, nguoi_):
-        ds = [*ds, "Hôm nay sạch việc"]
-    return ds if _cai(bo_nao, nguoi_)["mung"] else []
+def _mung(bo_nao: str, nguoi_: str) -> list[str]:
+    return ["Hôm nay sạch việc"] if _xem_sach(bo_nao, nguoi_) and _cai(bo_nao, nguoi_)["mung"] else []
 
 
 def thanh_tich(bo_nao: str, nguoi_: str) -> dict:
-    """Ba con số và huy hiệu cao nhất của từng loại, tính từ sổ nên không có gì phải giữ riêng."""
-    nay = _nay().date()
-    sach = {x["ngay"] for x in kho.doc(bo_nao, "SELECT ngay FROM vt_sach WHERE nguoi=?", nguoi_)}
-    dai = 0
-    for r in kho.doc(bo_nao, "SELECT ma, thu, nghi FROM vt_muc WHERE nguoi=? AND loai='thoi_quen' AND xoa=0", nguoi_):
-        dai = max(dai, chuoi({x["ngay"] for x in kho.doc(bo_nao, "SELECT ngay FROM vt_xong WHERE muc=?", r["ma"])}, json.loads(r["thu"]), r["nghi"], nay)[1])
-    viec = _dem_viec(bo_nao, nguoi_)
-    cac = [(viec, MOC_VIEC, "việc đã xong"), (len(sach), MOC_SACH, "ngày sạch việc"), (dai, MOC, "ngày liền một thói quen")]
-    ke = min(((moc - so) / moc, f"Còn {moc - so} {ten.split()[0]} là tròn {moc}") for so, cac_moc, ten in cac if so for moc in cac_moc if moc > so) if any(c[0] for c in cac) else (0, "")
-    return {"viec": viec, "sach": len(sach), "sach_lien": chuoi(sach, [], 0, nay)[0], "hom_nay_sach": nay.isoformat() in sach,
-            "huy_hieu": [f"{max(m for m in cac_moc if m <= so)} {ten}" for so, cac_moc, ten in cac if so >= cac_moc[0]], "ke": ke[1]}
+    hom = f"{_nay():%Y-%m-%d}"
+    return {"viec": _dem_viec(bo_nao, nguoi_), "hom_nay_sach": bool(kho.mot(bo_nao, "SELECT 1 FROM vt_sach WHERE nguoi=? AND ngay=?", nguoi_, hom))}
 
 
 def chi_giu(con, nguoi_: str) -> None:
@@ -605,7 +564,6 @@ CONG_CU = [mt.Tool(name="viec_cua_toi", description=(
             "kieu": {"type": "string", "enum": ["ngay", "tuan", "thang", "nam"]}, "gio": {"type": "string"}, "thu": {"type": "array", "items": {"type": "integer"}}, "ngay": {"type": "integer"}, "thang": {"type": "integer"}}),
         "sao": _o("Việc quan trọng.", "boolean"), "ghi_chu": _o("Địa chỉ, số điện thoại, điều cần mang theo."), "buoc": _o("Các bước nhỏ, nếu người dùng kể ra.", "array", items={"type": "string"}),
         "thu": _o("Với thoi_quen: các thứ phải làm, 0 là thứ Hai ... 6 là Chủ nhật. Trống là mọi ngày.", "array", items={"type": "integer"}),
-        "nghi": _o("Với thoi_quen: mỗi tháng được nghỉ mấy ngày mà không đứt chuỗi.", "integer"),
         "ngay": _o("Khi xong một thói quen của hôm trước: ngày đó, 2026-12-24.")}})]
 NHAN = {"viec_cua_toi": ("Ghi vào sổ của bạn", "ten")}
 GHI = {"viec_cua_toi"}
@@ -616,7 +574,7 @@ def mot_dong(r: dict, ma: bool = False) -> str:
     chu = f"{LOAI[r['loai']]}: {r['ten']}"
     if r["loai"] == "thoi_quen":
         thu = json.loads(r["thu"])
-        chu += ", " + (", ".join(lich.THU[t] for t in thu) if thu else "mỗi ngày") + (f", mỗi tháng được nghỉ {r['nghi']} ngày" if r["nghi"] else "")
+        chu += ", " + (", ".join(lich.THU[t] for t in thu) if thu else "mỗi ngày")
     elif r["lap"]:
         chu += f", {_loi_lap(json.loads(r['lap']))}, lần tới {noi_han(r['han'])}"
     elif r["han"]:
@@ -681,7 +639,7 @@ def goi(l, ten: str, a: dict) -> str:
             "" if dong_nguoi and not ung else "\n".join(mot_dong(r, True) for r in (ung or ds)[:20]) if ung or ds else "Sổ đang trống.")
     r, mung = ung[0], []
     if lam == "sua":
-        r, doi = sua(b, ai_, r["ma"], {**{k: v for k, v in a.items() if k in ("luc", "lap", "nhac_truoc", "sao", "ghi_chu", "buoc", "thu", "nghi")}, **({"ten": a["ten_moi"]} if a.get("ten_moi") else {})})
+        r, doi = sua(b, ai_, r["ma"], {**{k: v for k, v in a.items() if k in ("luc", "lap", "nhac_truoc", "sao", "ghi_chu", "buoc", "thu")}, **({"ten": a["ten_moi"]} if a.get("ten_moi") else {})})
         chu = "Đã sửa"
         if not doi:
             return "Chưa có gì để đổi. Đưa phần cần đổi: luc, lap, ten_moi, nhac_truoc..."

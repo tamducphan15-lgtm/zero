@@ -14,7 +14,7 @@ NET.qr = "M4 3h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM
 
 const HAN = [[1, "1 ngày"], [7, "7 ngày"], [30, "30 ngày"], [90, "90 ngày"], [365, "1 năm"]];
 const chonHan = (sau = "") => h("select", { name: "so_ngay" }, sau && h("option", { value: "" }, sau), HAN.map(([n, ten]) => h("option", { value: n, selected: !sau && n === 30 }, ten)));
-const CHO = { may: "Zero chưa mở ra ngoài, nên liên kết chỉ mở được trên chính máy đang chạy Zero.", nha: "Liên kết chỉ mở được trong cùng mạng nhà.", get tailscale() { return `Liên kết chỉ mở được trên thiết bị đã vào mạng Tailscale của ${anh()}.`; } };
+const CHO = { may: "Zero chưa mở ra ngoài, nên liên kết chỉ mở được trên chính máy đang chạy Zero.", nha: "Liên kết chỉ mở được trong cùng mạng nhà." };
 const noiCho = (cach) => CHO[cach] && h("p", { class: "con-nghi" }, bieu("canh_bao", 16), h("span", {}, CHO[cach], phien.toi.nguoi.la_chu ? [" Muốn người ở xa mở được thì vào ", h("a", { href: "#/tu-xa", onclick: (e) => e.target.closest("dialog")?.close() }, "Dùng từ xa"), "."] : " Muốn người ở xa mở được thì nhờ Chủ bật Dùng từ xa."));
 const chon2 = (ten, ds, doi) => h("div", { class: "chon-tong", role: "radiogroup", "aria-label": ten }, ds.map(([v, chu], i) => h("label", {}, h("input", { type: "radio", name: ten, value: v, checked: !i, onchange: doi }), h("span", {}, chu))));
 

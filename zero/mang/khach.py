@@ -162,7 +162,7 @@ def kenh_ra(b: str, h: dict) -> dict:
     k, n, (cach, goc) = cac_kenh()[h["loai"]], Noi(b, h), duong.dia_chi_gui()
     return {**{x: h[x] for x in ("ma", "loai", "ten", "ngoai", "bot", "trang_thai", "loi", "cach_sua", "tin_luc", "luc")}, "bat": bool(h["bat"]), "dat": json.loads(h["dat"]), "co_khoa": bool(h["bi_mat"]),
             "dia_chi": f"{goc}/su-kien/{n.bi_mat['ma_kin']}" if k.nhan == "goi" and "ma_kin" in n.bi_mat else "", "goc": goc, "dien": {t: n.bi_mat.get(t, "") for t in k.hien}, "thieu": [t for t in k.tuy_o if not n.bi_mat.get(t)],
-            "ngoai_duoc": k.nhan == "hoi" or cach == "mien"}  # Tailscale chỉ thiết bị của người nhà vào được, khách và máy chủ của hãng thì không
+            "ngoai_duoc": k.nhan == "hoi" or cach == "mien"}  # mạng nhà thì khách và máy chủ của hãng không vào được
 
 
 def chi_tro_ly_khach(b: str) -> None:

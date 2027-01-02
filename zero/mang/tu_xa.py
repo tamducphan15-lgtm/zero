@@ -1,6 +1,6 @@
 """Dùng từ xa: ba cách mở Zero ra ngoài chính máy này, danh sách thiết bị đang đăng nhập, và mã sáu số khi vào từ ngoài.
 
-Zero luôn chỉ nghe ở 127.0.0.1. Mỗi cách là một việc nền do Chủ bấm mở: `nha` nghe thêm ở địa chỉ mạng nhà, `tailscale` nhờ Tailscale trỏ vào, `mien` chạy cloudflared trỏ vào.
+Zero luôn chỉ nghe ở 127.0.0.1. Mỗi cách là một việc nền do Chủ bấm mở: `nha` nghe thêm ở địa chỉ mạng nhà, `mien` chạy cloudflared trỏ vào.
 Địa chỉ nào đang mở thì nằm trong `duong.NGOAI`, ngoài danh sách đó `duong.duoc_vao` từ chối. Zero không tự tải hay cài chương trình nào."""
 import asyncio
 import base64
@@ -23,7 +23,7 @@ import httpx
 import uvicorn
 from fastapi import APIRouter, Depends, Request
 
-from .. import dong_co, duong, goi_web, kho, khoa, luot, may as he_may, nguoi, nhat_ky
+from .. import bao, dong_co, duong, goi_web, kho, khoa, luot, may as he_may, nguoi, nhat_ky
 from ..duong import BANH, NGOAI, ai, can, chi_chu, tuy
 from ..loi import Loi
 from .thong_bao_day import ten_may
@@ -35,7 +35,7 @@ BANG_CHUNG = [
        ALTER TABLE phien ADD COLUMN tu TEXT NOT NULL DEFAULT '';
        ALTER TABLE phien ADD COLUMN dung REAL NOT NULL DEFAULT 0""",
 ]
-CACH = ("nha", "tailscale", "mien")
+CACH = ("nha", "mien")
 NGO = 20.0  # giây giữa hai lần ngó lại một cách đang mở
 router = APIRouter()
 _viec: dict[str, asyncio.Task] = {}
@@ -78,7 +78,7 @@ async def _thong(cach: str, url: str) -> bool:
         ly_do = f"địa chỉ này trả lời {r.status_code}" if not r.is_success else "địa chỉ này đang trỏ tới chương trình khác"
     except (httpx.HTTPError, ValueError) as e:
         ly_do = {"ConnectError": "chưa tìm thấy địa chỉ này", "ConnectTimeout": "gọi vào không ai trả lời"}.get(type(e).__name__, f"gọi vào bị lỗi {type(e).__name__}")
-    _dat(cach, "dang", f"Đã mở nhưng chưa thông: {ly_do}.", {"nha": "Tường lửa của máy có thể đang chặn.", "tailscale": "Lần đầu Tailscale cần khoảng một phút để lấy chứng chỉ.",
+    _dat(cach, "dang", f"Đã mở nhưng chưa thông: {ly_do}.", {"nha": "Tường lửa của máy có thể đang chặn.",
          "mien": "Địa chỉ mới cần vài phút để cả mạng nhận ra. Zero tự thử lại."}[cach], url=url)
     return False
 
@@ -138,10 +138,6 @@ def _tim(ten: str, *cho: str) -> list[str]:
     return [duong_] if duong_ else []
 
 
-def tailscale() -> list[str]:
-    return _tim("tailscale", r"%ProgramFiles%\Tailscale\tailscale.exe")
-
-
 def cloudflared() -> list[str]:
     return _tim("cloudflared", r"%ProgramFiles(x86)%\cloudflared\cloudflared.exe", r"%ProgramFiles%\cloudflared\cloudflared.exe", r"%LOCALAPPDATA%\Microsoft\WinGet\Links\cloudflared.exe")
 
@@ -172,50 +168,6 @@ def _json(chu: str) -> dict:
         return json.loads(chu[chu.index("{"):])
     except ValueError:
         return {}
-
-
-# ---------- Tailscale ----------
-async def _cua_tailscale(ts: list[str], ten: str, dich: str) -> int:
-    """Cổng https còn trống trên tên máy này. Mục của chương trình khác thì để nguyên."""
-    s = _json((await _chay([*ts, "serve", "status", "--json"]))[1])
-    for c in (443, 8443, 10000):
-        tay = (s.get("Web") or {}).get(f"{ten}:{c}", {}).get("Handlers") or {}
-        if (tay.get("/") or {}).get("Proxy") == dich or not tay and str(c) not in (s.get("TCP") or {}):
-            return c
-    raise Loi("Ba cổng https của Tailscale trên máy này đều đang có chương trình khác dùng.", "Gõ tailscale serve status để xem.")
-
-
-async def _tailscale(d: dict) -> None:
-    dich, ts = f"http://127.0.0.1:{luot.cong}", tailscale()
-    if not ts:
-        return _dat("tailscale", "loi", "Chưa thấy Tailscale trên máy này.", "Cài theo bước 1 rồi bấm Mở lại.")
-    while True:
-        tt = _json((await _chay([*ts, "status", "--json"]))[1])
-        ten = str((tt.get("Self") or {}).get("DNSName") or "").rstrip(".").lower()
-        if tt.get("BackendState") != "Running" or not ten:
-            _dong_cua("tailscale")
-            _dat("tailscale", "loi", "Tailscale trên máy này đang tắt hoặc chưa đăng nhập.", "Bấm biểu tượng Tailscale cạnh đồng hồ, đăng nhập và bật lên. Zero tự mở tiếp.")
-        elif _tt["tailscale"]["trang_thai"] != "thong":
-            cong = await _cua_tailscale(ts, ten, dich)
-            ma, ra = await _chay([*ts, "serve", "--bg", f"--https={cong}", dich])
-            if ma == 0:
-                url = f"https://{ten}" + ("" if cong == 443 else f":{cong}")
-                kho.ghi("", "UPDATE tu_xa SET dia_chi=? WHERE cach='tailscale'", url)
-                _mo_cua("tailscale", url)
-                await _thong("tailscale", url)
-            elif bam := re.search(r"https://login\.tailscale\.com/\S+", ra):
-                _dat("tailscale", "loi", "Mạng Tailscale này chưa bật địa chỉ https.", "Làm một lần: bấm nút dưới đây, chọn Enable trên trang của Tailscale. Xong thì Zero tự mở tiếp.", bam=["Bật https ở Tailscale", bam[0].rstrip(".,)")])
-            else:
-                _dat("tailscale", "loi", f"Tailscale không mở được: {ra[-300:] or 'không nói lý do'}.")
-        await asyncio.sleep(NGO * (3 if _tt["tailscale"]["trang_thai"] == "thong" else 1))
-
-
-async def _tat_tailscale(d: dict) -> None:
-    if (ts := tailscale()) and d["dia_chi"]:
-        cong = d["dia_chi"].rsplit(":", 1)[1] if d["dia_chi"].count(":") > 1 else "443"
-        ma, ra = await _chay([*ts, "serve", f"--https={cong}", "off"])
-        if ma:
-            raise Loi(f"Chưa tắt được ở Tailscale: {ra[-300:]}", f"Địa chỉ này không vào được Zero nữa. Muốn gỡ hẳn thì gõ tailscale serve --https={cong} off.", 502)
 
 
 # ---------- tên miền qua Cloudflare Tunnel ----------
@@ -283,7 +235,7 @@ async def _canh(cach: str, url: str) -> None:
 
 
 # ---------- mở, tắt ----------
-GIU = {"nha": _nha, "tailscale": _tailscale, "mien": _mien}
+GIU = {"nha": _nha, "mien": _mien}
 
 
 def _dong(cach: str) -> dict:
@@ -315,16 +267,26 @@ async def _bat(cach: str) -> None:
 
 
 async def tat(cach: str) -> None:
-    d = _dong(cach)
     kho.ghi("", "UPDATE tu_xa SET bat=0 WHERE cach=?", cach)
     await _ngung(cach)
-    if cach == "tailscale" and d["bat"]:
-        await _tat_tailscale(d)
+
+
+def _ngung_tailscale() -> None:
+    """Cách vào bằng Tailscale đã bỏ từ 1/2027. Ai đang dùng thì được báo một lần ở chuông, kèm cách thay."""
+    if not (d := kho.mot("", "SELECT dia_chi FROM tu_xa WHERE cach='tailscale' AND bat=1")):
+        return
+    kho.ghi("", "DELETE FROM tu_xa WHERE cach='tailscale'")
+    cong = d["dia_chi"].rsplit(":", 1)[1] if d["dia_chi"].count(":") > 1 else "443"
+    for c in kho.doc("", "SELECT ma FROM nguoi WHERE la_chu=1"):
+        for x in nguoi.bo_nao_cua(c["ma"])[:1]:
+            bao.gui(x["ma"], c["ma"], "moi", "Zero đã ngừng cách vào bằng Tailscale",
+                     f"Từ ngoài thì dùng tên miền riêng, ở nhà thì dùng mạng nhà, mở ở trang Dùng từ xa. Muốn gỡ hẳn địa chỉ cũ: gõ tailscale serve --https={cong} off trên máy chạy Zero.")
 
 
 async def chay_nen() -> None:
     """Cách nào đang mở lúc tắt Zero thì mở lại."""
     try:
+        _ngung_tailscale()
         for d in kho.doc("", "SELECT cach FROM tu_xa WHERE bat=1"):
             await _bat(d["cach"])
         await asyncio.Event().wait()
@@ -335,7 +297,7 @@ async def chay_nen() -> None:
 
 def _ra(cach: str) -> dict:
     d = _dong(cach)
-    co = {"nha": True, "tailscale": bool(tailscale()), "mien": bool(cloudflared())}[cach]
+    co = cach == "nha" or bool(cloudflared())
     return {"ma": cach, "bat": bool(d["bat"]), "co_cai": co, "co_khoa": bool(d["khoa"]), "ten_mien": d["dia_chi"].removeprefix("https://") if cach == "mien" else "",
             "khach": _khach.get(cach), **({"trang_thai": "tat", "loi": "", "cach_sua": "", "url": "", "bam": None} | (_tt.get(cach, {}) if d["bat"] else {}))}
 
@@ -418,7 +380,7 @@ def co_loi_goi(yc, n: dict) -> None:
     p = _phien(yc)
     if time.monotonic() - _ngo.get(p, -999) > 300:
         _ngo[p] = time.monotonic()
-        tu = {"nha": "Mạng nhà", "tailscale": "Tailscale", "mien": "Tên miền"}[ngoai[0]] if ngoai else "Máy chạy Zero"
+        tu = {"nha": "Mạng nhà", "mien": "Tên miền"}[ngoai[0]] if ngoai else "Máy chạy Zero"
         kho.ghi("", "UPDATE phien SET ten=?, tu=?, dung=? WHERE bam=?", ten_may(yc), tu, time.time(), p)
 
 

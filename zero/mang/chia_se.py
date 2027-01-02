@@ -408,7 +408,7 @@ NHAN = {"tao_lien_ket": ("Tạo liên kết chia sẻ", "tep"), "xem_lien_ket": 
 GHI = {"tao_lien_ket", "thu_hoi_lien_ket"}
 CHO_NAO = {"may": "Zero chưa mở ra ngoài, nên liên kết này hiện chỉ mở được trên chính máy đang chạy Zero. Muốn người khác mở được thì {ai} vào trang Dùng từ xa để bật. Nói rõ điều này.",
            "nha": "Liên kết này chỉ mở được trong cùng mạng nhà. Muốn người ở xa mở được thì {ai} bật tên miền ở trang Dùng từ xa. Nói rõ điều này.",
-           "tailscale": "Liên kết này chỉ mở được trên thiết bị đã vào cùng mạng Tailscale. Muốn ai cũng mở được thì {ai} bật tên miền ở trang Dùng từ xa. Nói rõ điều này.", "mien": ""}
+           "mien": ""}
 
 
 async def goi(l: "luot.Luot", ten: str, a: dict) -> str:

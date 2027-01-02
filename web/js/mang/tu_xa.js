@@ -12,15 +12,12 @@ const buoc = (ds) => h("ol", { class: "cac-buoc-cai" }, ds.map((b) => h("li", {}
 
 const CACH = {
   nha: { ten: "Trong mạng nhà", hop: "Dùng điện thoại, máy tính khác khi đang ở nhà, chung Wi-Fi với máy tính chạy Zero.", duoc: "Không phải cài gì. Ra khỏi nhà thì không vào được. Địa chỉ không có https nên không cài được như ứng dụng, không có thông báo đẩy và không nói bằng mic." },
-  tailscale: { ten: "Tailscale", get hop() { return `Dùng ở bất cứ đâu, chỉ những thiết bị của ${anh()} vào được.`; }, duoc: "Miễn phí cho cá nhân, có https nên đủ mọi tính năng. Mỗi thiết bị phải cài ứng dụng Tailscale, nên liên kết chia sẻ gửi cho khách thì khách không mở được." },
   mien: { ten: "Tên miền riêng", hop: "Dùng ở bất cứ đâu, không phải cài gì trên điện thoại, gửi được liên kết cho khách.", duoc: "Cần một tên miền đã đưa vào Cloudflare (miễn phí, trừ tiền mua tên miền). Ai có địa chỉ cũng tới được trang đăng nhập, nên đặt mật khẩu dài và bật mã sáu số ở Cài đặt." },
 };
 const TT = { dang: ["Đang mở", ""], thong: ["Đã thông", "tot"], loi: ["Chưa được", "loi"] };
 
 const huongDan = {
   nha: (cong) => buoc([`Bấm Mở cho mạng nhà. Nếu Windows hỏi về tường lửa thì chọn Cho phép, tích ô Mạng riêng tư.`, "Quét mã QR bằng điện thoại đang chung Wi-Fi.", `Điện thoại không mở được: vào cài đặt Wi-Fi của Windows, đổi mạng này sang Riêng tư, và xem tường lửa có chặn cổng ${cong} không.`]),
-  tailscale: () => buoc([["Cài Tailscale trên máy tính chạy Zero: ", ra("https://tailscale.com/download/windows", "tải ở trang của Tailscale"), ", hoặc dán lệnh này vào PowerShell.", ma("winget install Tailscale.Tailscale")],
-    "Mở Tailscale, đăng nhập bằng tài khoản Google hay Microsoft.", "Cài ứng dụng Tailscale trên điện thoại, đăng nhập đúng tài khoản đó.", "Bấm Mở qua Tailscale ở đây. Lần đầu Tailscale có thể hỏi bật https, Zero sẽ hiện nút."]),
   mien: (cong) => buoc([["Cài cloudflared trên máy tính chạy Zero: dán lệnh sau vào PowerShell.", ma("winget install Cloudflare.cloudflared")],
     ["Có tên miền trong Cloudflare rồi thì mở ", ra("https://one.dash.cloudflare.com/", "trang Zero Trust"), ", vào Networks, Tunnels, bấm Create a tunnel, chọn Cloudflared, đặt tên tuỳ ý."],
     "Trang đó hiện một câu lệnh cài. Chép cả câu lệnh, dán vào ô Mã đường hầm ở dưới. Không cần chạy câu lệnh đó.",
@@ -52,8 +49,7 @@ async function trangTuXa(goc) {
       h("div", { class: "ud-dau" }, h("div", {}, h("p", {}, dangMo.length ? `Đang mở: ${dangMo.map((c) => CACH[c.ma].ten).join(", ")}.` : "Zero đang chỉ mở được ngay trên máy tính đang chạy nó."),
         h("p", { class: "nho" }, "Vào từ ngoài vẫn phải đăng nhập, và Zero không chạy lệnh máy. Lệnh máy chỉ chạy khi ngồi ở máy tính chạy Zero.")),
         dangMo.length > 0 && nut("Tắt hết", lam(() => goi("DELETE", "/tu-xa")), { kieu: "nut-nguy" })),
-      h("div", { class: "the-kinh khoi" }, h("h2", {}, "Nên chọn cách nào"), h("ul", { class: "chon-cach" }, h("li", {}, h("strong", {}, "Chỉ dùng ở nhà: "), "trong mạng nhà."), h("li", {}, h("strong", {}, `Một mình ${anh()}, đi đâu cũng dùng: `), "Tailscale."),
-        h("li", {}, h("strong", {}, "Nhiều người cùng dùng, hay cần gửi liên kết cho khách: "), "tên miền riêng."))),
+      h("div", { class: "the-kinh khoi" }, h("h2", {}, "Nên chọn cách nào"), h("ul", { class: "chon-cach" }, h("li", {}, h("strong", {}, "Chỉ dùng ở nhà: "), "trong mạng nhà."), h("li", {}, h("strong", {}, "Đi đâu cũng dùng, hay cần gửi liên kết cho khách: "), "tên miền riêng."))),
       ...r.ds.map((c) => theCach(c, r.cong)));
   }
   function theCach(c, cong) {
@@ -66,7 +62,7 @@ async function trangTuXa(goc) {
       c.bat && c.url && h("div", { class: "tu-xa-dia-chi" }, veQr(c.url, "Mã QR mở " + c.url), h("div", { class: "khoi" }, h("p", { class: "dia-chi" }, c.url), chepNut(c.url),
         h("p", { class: "nho" }, c.khach ? `Máy khác vào bằng địa chỉ này lần cuối: ${ngayGio(c.khach)}.` : "Chưa có máy nào khác vào bằng địa chỉ này. Quét mã bằng điện thoại để thử."))),
       h("div", { class: "hang" }, c.bat ? [nut("Tắt", lam(tat), { kieu: "nut-nguy" }), c.url ? nut("Kiểm tra lại", lam(() => goi("POST", `/tu-xa/${c.ma}/kiem`)), { bt: "thu_lai" }) : c.trang_thai === "loi" && nut("Mở lại", lam(() => goi("POST", "/tu-xa/" + c.ma)), { bt: "thu_lai" })]
-        : c.ma === "mien" ? c.co_khoa && nut("Mở " + c.ten_mien, lam(() => goi("POST", "/tu-xa/mien")), { kieu: "nut-xac-nhan" }) : nut(c.ma === "nha" ? "Mở cho mạng nhà" : "Mở qua Tailscale", lam(() => goi("POST", "/tu-xa/" + c.ma)), { kieu: "nut-xac-nhan" })), !c.bat && (c.ma !== "mien" || c.co_khoa) && h("p", { class: "nho" }, "Bấm là mở ngay. Muốn thôi thì bấm Tắt."), xemBuoc].filter(Boolean));
+        : c.ma === "mien" ? c.co_khoa && nut("Mở " + c.ten_mien, lam(() => goi("POST", "/tu-xa/mien")), { kieu: "nut-xac-nhan" }) : nut("Mở cho mạng nhà", lam(() => goi("POST", "/tu-xa/" + c.ma)), { kieu: "nut-xac-nhan" })), !c.bat && (c.ma !== "mien" || c.co_khoa) && h("p", { class: "nho" }, "Bấm là mở ngay. Muốn thôi thì bấm Tắt."), xemBuoc].filter(Boolean));
   }
   const chepNut = (url) => { const n = nut("Sao chép", () => chepChu(url, n), { bt: "chep" }); return h("div", { class: "hang" }, n); };
   function formMien(c) {
