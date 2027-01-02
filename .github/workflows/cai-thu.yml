@@ -25,3 +25,10 @@ jobs:
         run: |
           for i in $(seq 60); do curl -fs http://127.0.0.1:7844/api/toi | grep -q lan_dau && exit 0; sleep 1; done
           cat du-lieu/*.log; exit 1
+      - if: runner.os != 'Windows'  # mở lại lần hai: lúc này đã có sổ, đi qua phần chụp sổ trước bản mới mà lần đầu không tới
+        run: |
+          pkill -f -- '-m zero' || true
+          sleep 2
+          sh nha/he-thong/ma/zero.sh --khong-mo --cong 7844
+          for i in $(seq 60); do curl -fs http://127.0.0.1:7844/api/toi | grep -q lan_dau && exit 0; sleep 1; done
+          cat du-lieu/*.log; exit 1

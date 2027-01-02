@@ -130,7 +130,8 @@ export function veThe(t, traLoi, { coLuon } = {}) {
     try { await traLoi(dongY && gui ? { ...t, tham_so: gui.sau(), sua: gui.lay() } : t, dongY, luon); quenLoiSua(t.ma); } catch (e) { khoa(false); nutCo.replaceChildren(CO); baoLoi(e); }
   };
   let doc = !gui, toi;
-  const nutCo = nut(doc ? CO : "Xem hết thư", () => (doc ? bam(true)() : toi()), { kieu: "nut-xac-nhan nut-dong-y" }), nutKhong = nut("Không", bam(false)), nutLuon = coLuon && t.luon === "duoc" && laQuanLy() && nut("Luôn đồng ý việc này", bam(true, true), { kieu: "nut-luon" }) || coLuon && t.luon === "ca_trang" && nut(`Đọc cả ${t.noi.join(", ")} trong cuộc này`, bam(true, true), { kieu: "nut-luon" });
+  const la = /chưa nhờ gửi/.test(t.can_cu || ""); // lời bảo gửi có thể là của người lạ: nút an toàn đứng nổi hơn
+  const nutCo = nut(doc ? CO : "Xem hết thư", () => (doc ? bam(true)() : toi()), { kieu: (la ? "" : "nut-xac-nhan ") + "nut-dong-y" }), nutKhong = nut("Không", bam(false), { kieu: la ? "nut-xac-nhan" : "" }), nutLuon = coLuon && t.luon === "duoc" && laQuanLy() && nut("Luôn đồng ý việc này", bam(true, true), { kieu: "nut-luon" }) || coLuon && t.luon === "ca_trang" && nut(`Đọc cả ${t.noi.join(", ")} trong cuộc này`, bam(true, true), { kieu: "nut-luon" });
   const khoa = (k) => { nutCo.disabled = nutKhong.disabled = k; if (nutLuon) nutLuon.disabled = k; gui?.khoa(k); };
   const { lo, yen } = veCanCu(t.can_cu, t.nhan_ai), cuoi = h("span", { class: "the-cuoi", "aria-hidden": "true" }), hang = h("div", { class: "hang the-nut" }, nutCo, nutLuon, nutKhong);
   const the = h("section", { class: "the-hoi", "aria-label": "Zero hỏi trước khi làm", "data-the": t.ma },
@@ -398,6 +399,7 @@ export function taoTinZero(tin, the, viec, truoc = null) {
       else if (tin.trang_thai === "loi" && (viec.chiXem || !tin.mang?.tai_nghe)) con.push(khoiLoi({ loi: tin.loi || "Lượt này bị lỗi, Zero chưa làm xong.", cach_sua: tin.cach_sua }, tin.da_lai || viec.chiXem ? null : () => viec.thuLai(tin), "Thử lại"));
       if (tin.trang_thai === "dung") con.push(h("div", { class: "hang" }, h("p", { class: "nho" }, "Đã dừng theo yêu cầu."), dich && viec.vietTiep && !viec.chiXem && nutVietTiep()));
       if (tin.cat_cut && tin.trang_thai === "xong") con.push(h("div", { class: "hang" }, h("p", { class: "nho" }, "Câu trả lời dài quá mức một lần viết nên đứt ở cuối."), viec.vietTiep && !viec.chiXem && nutVietTiep()));
+      if (tin.trang_thai === "xong" && tin.mang?.kiem) con.push(h("div", { class: "the-lo tin-nghi", role: "note" }, h("strong", {}, bieu("canh_bao", 16), "Nên xem lại trước khi dùng"), h("ul", {}, tin.mang.kiem.dieu.map((d) => h("li", {}, d)))));
       const sua = nutHinh("chua_dung", "Chưa đúng", () => moSua(sua), { class: "nho-hinh", title: "Chưa đúng: dạy Zero làm đúng, lần sau nhớ" });
       con.push(h("div", { class: "tin-nut" }, dich && nutChep(), dich && !viec.chiXem && tin.trang_thai !== "loi" && nutWord(tin, (duong) => theCua({ duong, moi: true }).xong({})), !viec.chiXem && [tin.trang_thai !== "loi" && sua, tin.trang_thai !== "loi" && viec.laiDuoc?.(tin) && nutHinh("thu_lai", "Trả lời lại", () => viec.traLoiLai(tin), { class: "nho-hinh nut-lai", title: "Trả lời lại câu này, câu cũ vẫn xem lại được" }), tin.chu && nutBaCham(tin, viec, () => { if (!el.querySelector(".o-sua")) moSua(sua); }, gop.nutTin.map((f) => f(tin, viec)).filter(Boolean))], h("span", { class: "day" }), viec.chiXem && h("time", {}, ngayGio(tin.luc))), ...(viec.chiXem ? [] : gop.duoiTin.map((f) => f(tin, viec)).filter(Boolean)));
     }

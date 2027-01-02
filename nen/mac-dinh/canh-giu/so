@@ -7,7 +7,7 @@ import json, sys
 sys.dont_write_bytecode = True
 from canh import viec_trong_so, chuyen_cu, doc_so, nguoi_nhan, viec_da_lam
 if "--may" in sys.argv:
-    sys.exit(print(json.dumps([{**{k: v.get(k) or "" for k in ("luc", "cong_cu", "tinh_trang", "nho", "ai")}, "vao": v["vao"], "tra": v["tra"][1] if v["tra"] else "", "nhan": sorted(nguoi_nhan(v["vao"]).values())}
+    sys.exit(print(json.dumps([{**{k: v.get(k) or "" for k in ("luc", "cong_cu", "tinh_trang", "nho", "ai", "ma")}, "vao": v["vao"], "tra": v["tra"][1] if v["tra"] else "", "nhan": sorted(nguoi_nhan(v["vao"]).values())}
                                for v in reversed(viec_trong_so(doc_so(het=True))[-500:])])))
 tu = " ".join(x for x in sys.argv[1:] if not x.startswith("--"))
 chuyen = "--chuyen" in sys.argv

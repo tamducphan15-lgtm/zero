@@ -220,6 +220,8 @@
 .the-lo { padding: var(--space-10) var(--space-14); color: var(--vang); background: var(--vang-nhat); border: 1px solid var(--vang-ke); border-radius: var(--bo-10); font-size: var(--fs-14); }
 .the-lo strong { font-weight: var(--fw-600); }
 .the-lo ul { margin: var(--space-4) 0 0; padding-left: 18px; display: grid; gap: 4px; overflow-wrap: anywhere; }
+.the-lo.tin-nghi { margin-top: var(--space-10); width: fit-content; max-width: 100%; }
+.tin-nghi strong { display: flex; align-items: center; gap: 6px; }
 .the-lo .nut-chu { display: flex; width: fit-content; }
 .tin-lich { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-6); margin-bottom: var(--space-4); font-size: var(--fs-13); color: var(--text2); }
 .the-dau { display: flex; gap: var(--space-10); overflow-wrap: anywhere; }

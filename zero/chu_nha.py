@@ -38,6 +38,18 @@ class _Hong(Exception):
         self.ly, self.chi_tiet = ly, chi_tiet
 
 
+_DA_CO = re.compile(r"LƯU Ý, hai ngày qua đã có: (\d{4})-(\d\d)-(\d\d) (\d\d:\d\d) \| [^|]*\| (.*?) \| (CHƯA CHẠY|KHÔNG RÕ|BÁO LỖI|máy chủ trả lời)", re.S)
+
+
+def _de_doc(dong: str) -> str:
+    """Dòng "hai ngày qua đã có" lấy nguyên từ sổ, toàn chữ máy: kể lại bằng một câu người đọc được."""
+    if not (m := _DA_CO.match(dong)):
+        return dong
+    de = re.search(r"(?:subject|title|tieu_de): ([^;]+)", m[5]) or re.search(r"(?:body|text|message|content|noi_dung): ([^;]+)", m[5])
+    sao = {"CHƯA CHẠY": "còn đang chờ bấm", "KHÔNG RÕ": "chưa rõ đã đi chưa", "BÁO LỖI": "bị lỗi, chưa đi"}.get(m[6], "đã đi")
+    return f"LƯU Ý: hai ngày qua đã có việc gửi cho nơi này{f', “{phep.gon(de[1], 80)}”' if de else ''}, lúc {m[4]} ngày {m[3]}/{m[2]}, {sao}"
+
+
 class ChuNha:
     def __init__(self, nha: Path):
         self.nha = nha
@@ -128,7 +140,7 @@ class ChuNha:
         luu_y = [*filter(None, [nhac, f"LƯU Ý: trong nội dung có {', '.join(kin)}. Đúng là cần gửi cho người này không" * bool(kin)]), *(f"LƯU Ý: {phep.gon(x, 220)}" for x in nen_biet)]
         if q.kieu == "cho" and (luon_hoi or luu_y or "de_xuat" in cac_muc.values() or ung_dung == "de_xuat" and q.ly != TRONG_NHA):  # người dùng đã ghi tên họ vào Người trong nhà: rõ hơn mức chung của ứng dụng
             q = Quyet("hoi", "Việc này ra khỏi máy bạn và không rút lại được.")
-        return Quyet(q.kieu, "\n".join([*luu_y, q.ly])) if q.kieu == "hoi" else q
+        return Quyet(q.kieu, "\n".join([*luu_y, *map(_de_doc, q.ly.splitlines())])) if q.kieu == "hoi" else q
 
     def sua_quy_dinh(self, phien: str, cong_cu: str, vao: dict) -> Quyet:
         """Sắp ghi một tệp QUY-DINH.md. Lớp canh chỉ nói khi lần sửa nới điều đang giữ chặt, im là được ghi."""

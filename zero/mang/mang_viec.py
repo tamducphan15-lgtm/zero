@@ -354,5 +354,9 @@ def da_gui(nha: Path = Depends(_nha), b: str = Depends(bo)):
     for v in cac:
         if v["cong_cu"] == chu_nha.KHACH:
             v["nhan"] = [khach.ten_trong_so(b, v["vao"].get("to", ""))]
+    the = {t["canh"]: t["trang_thai"] for t in kho.doc(b, "SELECT canh, trang_thai FROM the WHERE canh<>''")}
+    for v in cac:  # sổ chỉ thấy lệnh chưa có hồi âm, còn bảng thẻ biết chắc là chưa ai bấm
+        if v["tinh_trang"] == "khong_ro":
+            v["tinh_trang"] = {"cho": "cho", "cho_muon": "cho", "khong": "khong", "het_han": "khong"}.get(the.get(v.get("ma")), "khong_ro")
     return {"ds": [{**{k: v[k] for k in ("luc", "tinh_trang", "tra", "nho", "ai", "nhan")}, "ten": quyen.ten_viec(v["cong_cu"].split("__")[-1]), "gui": bool(re.search(r"send|reply|forward|gui", v["cong_cu"].split("__")[-1], re.I)), "khach": v["cong_cu"] == chu_nha.KHACH, "ung_dung": v["cong_cu"].split("__")[1] if "__" in v["cong_cu"] else "",
                     "vao": {k: x for k, x in v["vao"].items() if x not in ("", None, [], {})}} for v in cac]}

@@ -1,4 +1,5 @@
 """Đọc một bước đã chạy: có hỏng không, có làm đổi thứ gì không. Đọc bằng code, không hỏi model."""
+import json
 import re
 
 _LENH_GHI = re.compile(r"(?<![0-9&])>{1,2}\s*(?!&|/dev/null|nul\b)|\b(?:mv|cp|rm|mkdir|touch|tee|del|move|copy|git\s+(?:commit|push|add))\s|sed\s+-i|"
@@ -6,6 +7,15 @@ _LENH_GHI = re.compile(r"(?<![0-9&])>{1,2}\s*(?!&|/dev/null|nul\b)|\b(?:mv|cp|rm
 _BAO_LOI = re.compile(r"^\W*(?:error|lỗi|failed|failure|[45]\d\d [A-Z]\w+)\b|\"(?:ok|success|delivered|sent)\"\s*:\s*false|\"error\"\s*:\s*[\"{]\s*[^\s\"}]", re.I)
 _LOI_TAM = re.compile(r"time ?out|timed out|quá (?:hạn|lâu)|\b(?:429|500|502|503|504)\b|rate limit|temporar|econn|connection", re.I)
 FILE_TOOL = {"Write", "Edit", "NotebookEdit"} | {f"mcp__zero__{t}" for t in ("write_file", "edit_file", "edit_sheet", "write_doc", "move_file", "copy_file", "change_originals", "delete_file")}
+
+
+def mo_goi(kq: str) -> str:
+    """Nhiều máy chủ MCP gói kết quả thành {"result": "..."}: lấy phần ruột."""
+    try:
+        d = json.loads(kq) if kq.startswith('{"result":') else None
+    except ValueError:
+        return kq
+    return d["result"] if d and len(d) == 1 and isinstance(d["result"], str) else kq
 
 
 def hong(b: dict) -> bool:

@@ -36,9 +36,29 @@ def tach_tu(ten: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", kho.bo_dau(re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", ten))).strip()
 
 
+_LAM = {"send": "Gửi", "reply": "Trả lời", "forward": "Chuyển tiếp", "search": "Tìm", "find": "Tìm", "query": "Tìm", "list": "Xem các", "get": "Xem", "read": "Đọc", "fetch": "Xem", "create": "Tạo", "add": "Thêm", "insert": "Thêm",
+        "update": "Sửa", "edit": "Sửa", "modify": "Sửa", "delete": "Xoá", "remove": "Xoá", "move": "Dời", "copy": "Chép", "share": "Chia sẻ", "download": "Tải", "upload": "Đưa lên", "count": "Đếm", "cancel": "Huỷ"}
+_VAT_VIET = {"email": "thư", "mail": "thư", "message": "tin nhắn", "thread": "chuỗi thư", "draft": "thư nháp", "inbox": "hộp thư", "event": "lịch hẹn", "calendar": "lịch", "file": "tệp", "folder": "thư mục", "contact": "liên hệ", "task": "việc", "reminder": "lời nhắc",
+             "order": "đơn hàng", "customer": "khách", "product": "sản phẩm", "invoice": "hoá đơn", "label": "nhãn", "sheet": "trang tính", "spreadsheet": "bảng tính", "document": "tài liệu", "doc": "tài liệu", "comment": "bình luận", "note": "ghi chú", "page": "trang", "database": "bảng dữ liệu"}
+
+
+def _ten_viet(tu: str) -> str:
+    """"send email" thành "Gửi thư". Chỉ khi hiểu trọn cả tên; có một chữ lạ thì trống, kẻo gọi sai việc."""
+    lam, *vat = tu.split() or [""]
+    if lam not in _LAM and len(vat) == 2:  # "gmail send email": hãng ghi tên mình ở đầu
+        lam, *vat = vat
+    vat = [v for v in vat if v not in ("a", "an", "the", "my", "all")]
+    so_it = [v if v in _VAT_VIET else v.removesuffix("s") for v in vat]
+    if lam not in _LAM or len(vat) != 1 or so_it[0] not in _VAT_VIET:
+        return ""
+    return "Tìm trong hộp thư" if so_it == ["inbox"] and _LAM[lam] == "Tìm" else f"{_LAM[lam]} {_VAT_VIET[so_it[0]]}"
+
+
 def ten_viec(ten: str, mo_ta: str = "") -> str:
-    """Một việc của ứng dụng gọi cho người đọc: câu đầu trong lời tả của hãng, tiếng nào giữ tiếng đó. Hãng không tả thì đành là tên máy viết rời."""
+    """Một việc của ứng dụng gọi cho người đọc. Việc quen mà hãng tả tiếng Anh thì gọi bằng tiếng Việt, còn lại là câu đầu trong lời tả của hãng. Hãng không tả thì đành là tên máy viết rời."""
     dong = next((d.strip(" #*`-") for d in mo_ta.splitlines() if re.search(r"\w", d)), "")
+    if dong.isascii() and (viet := _ten_viet(tach_tu(ten))):
+        return viet
     return textwrap.shorten(re.split(r"(?<=\w\w)[.!?](?=\s)", dong)[0].rstrip(" .:;"), 100, placeholder="…") or tach_tu(ten)
 
 
@@ -394,6 +414,8 @@ async def _hoi(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | None) ->
         nhan_ai, chua_ro = phep.nguoi_nhan(ten_that, ts_that, kenh)
         ten_ai = await asyncio.to_thread(_ten_nguoi, l, ung, nhan_ai) if nhan_ai else {}
         nhac = await asyncio.to_thread(nguoi_quen.nhac, l.bo_nao, l.goc.nguoi["ma"], ung, nhan_ai, ten_ai) if nhan_ai else ""
+        if not l.goc.lan and duyet is None:
+            nen_biet = [*nen_biet, *phep.chua_nho_gui(ten_that, ts_that, [t["chu"] for t in kho.doc(l.bo_nao, "SELECT chu FROM tin WHERE hoi_thoai=? AND vai='nguoi'", l.goc.hoi_thoai)])]
         tu_do = NAC[v.muc].ten == NAC["lam"].ten or v.noi
         q = await asyncio.to_thread(canh_giu.xin, gan_harness.phien(l), l.ma, ma, ten_that, khoa.che(ts_that, l.bi_mat), kenh=kenh, ung_dung="toan_quyen" if tu_do else "de_xuat",
                                     muc_cua=nguoi_quen.muc_cua(l.bo_nao, l.goc.nguoi["ma"], ung), luon_hoi=v.hoi or muc(l) == "de_xuat" or canh == "lich_hoi", nhac=nhac, **gan_harness.them(l), nen_biet=nen_biet)

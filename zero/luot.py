@@ -13,7 +13,7 @@ from dataclasses import replace
 from datetime import datetime, timedelta
 from typing import NamedTuple
 
-from . import bao, cong_ung_dung, dich_nghi, dong_co, gan_harness, hoi_thoai, ket_noi, kho, khoa, kiem_khach, loi_dan, mang, may, nhat_ky, quyen, sinh_tep, telegram, theo_lich, vet, vong, xin_trang
+from . import bao, cong_ung_dung, dich_nghi, dong_co, gan_harness, hoi_thoai, ket_noi, kho, khoa, kiem, kiem_khach, loi_dan, mang, may, nhat_ky, quyen, sinh_tep, telegram, theo_lich, vet, vong, xin_trang
 from .loi import Loi
 from .nguoi import la_quan_ly
 from .mang import the_gui, thu_muc
@@ -84,6 +84,7 @@ class Luot:
         self.chia = secrets.token_urlsafe(24)
         self.tam = kho.goc / "tam" / self.ma
         self.cwd = kho.viec(self.nha)
+        self.vao, self.soat_lai = "", False  # lời đã đưa cho model ở câu này; đang viết lại vì máy đối chiếu thấy chỗ sai
         self.ma_nguon: dict | None = None  # phiên ở trang Code: làm trong kho mã, không phải trong thư mục trợ lý. Mảng ma_nguon đặt
         self.su_kien: list[dict] = []
         self.hien, self.khoa_phat, self.vong, self.luc_phat = Hien(), threading.Lock(), asyncio.get_running_loop(), time.monotonic()
@@ -143,7 +144,7 @@ class Luot:
 
     def dang_cho(self, vi: str, **kem) -> None:
         """Lúc chưa có chữ nào thì đang đợi gì: `hang` xếp hàng sau câu trước, `goi` đã hỏi mà model chưa đáp gì, `nghi` model đang nghĩ, `thu_lai` máy chủ của hãng bận nên đang gọi lại."""
-        moi = {"vi": vi, **kem}
+        moi = {"vi": vi, **({"chu": "Đang đối chiếu lại với nguồn"} if self.soat_lai else {}), **kem}
         if self.vet.get("mang", {}).get("cho") != moi:
             self.ke("cho", moi)
 
@@ -334,6 +335,40 @@ async def _bat_dau(l: Luot, vao: str) -> None:
     await asyncio.sleep(0)  # vào tới khối try rồi mới trả về, để Dừng sớm mấy cũng có chỗ chốt
 
 
+async def _viet_lai(l: Luot, ly: str) -> None:
+    await _hoi_claude(l, f"[Câu đang trả lời]\n{l.hoi['chu']}\n\n[Bạn vừa viết, người dùng không thấy bản này nữa]\n{l.chu}\n\n[Lớp canh của Zero, không phải lời người dùng] {ly}")
+
+
+async def _soat(l: Luot) -> list[dict]:
+    try:
+        return await asyncio.to_thread(kiem.cua_luot, l)
+    except Exception:  # bộ kiểm hỏng thì câu trả lời vẫn phải tới tay người dùng
+        nhat_ky.log.exception("Không đối chiếu được lượt %s", l.ma)
+        return []
+
+
+async def _doi_chieu(l: Luot) -> bool:
+    """Câu trả lời nói khác điều đã làm, đã đọc thì viết lại một lần. Vẫn còn thì nói thật ngay dưới câu (`mang.kiem`). Trả về đã phải viết lại chưa."""
+    if l.thoai or l.ma_nguon or not (nghi := await _soat(l)):  # đang gọi thoại thì lời đã đọc ra rồi
+        return False
+    cu, l.soat_lai = l.chu, True
+    try:
+        await _viet_lai(l, kiem.NHAC.format(dieu="\n".join("- " + n["chi_tiet"] for n in nghi)))
+        con = await _soat(l)
+    except Loi as e:  # hết lượt, mất mạng giữa lúc viết lại: trả câu cũ về, kèm điều đang nghi
+        nhat_ky.ghi(l.bo_nao, "Chưa viết lại được câu bị nghi", f"{l.ma}: {e.loi}", loi=True)
+        l.chu, con = cu, nghi
+        l.phat("chu_sua", chu=khoa.che(cu, l.bi_mat), sua=None)
+    finally:
+        l.soat_lai = False
+    nhat_ky.ghi(l.bo_nao, "Đối chiếu câu trả lời", f"{l.ma}: {', '.join(n['loai'] for n in nghi)}. {'Còn: ' + ', '.join(n['loai'] for n in con) if con else 'Đã sửa'}")
+    if con:
+        l.ke("kiem", {"dieu": [n["noi"] for n in con]})
+        if l.tg:  # Telegram chỉ nhận được chữ
+            l.chu += "\n\n*Nên xem lại trước khi dùng: " + " ".join(n["noi"] for n in con) + "*"
+    return True
+
+
 async def _chay(l: Luot, vao: str) -> None:
     trang_thai, loi = "loi", None
     try:
@@ -348,9 +383,10 @@ async def _chay(l: Luot, vao: str) -> None:
                 if khep := _dang_khep.pop(l.hoi_thoai, None):
                     await khep  # sổ phải ghi câu trước xong rồi mới tới câu này
                 vao = await asyncio.to_thread(gan_harness.mo_luot, l, khoa.che(l.hoi["chu"], l.bi_mat)) + vao
+            l.vao = vao
             await _hoi_claude(l, vao)
-            if l.goc is l and (ly := await asyncio.to_thread(gan_harness.khep, l, khoa.che(l.chu, l.bi_mat), False)):
-                await _hoi_claude(l, f"[Câu đang trả lời]\n{l.hoi['chu']}\n\n[Bạn vừa viết, người dùng không thấy bản này nữa]\n{l.chu}\n\n[Lớp canh của Zero, không phải lời người dùng] {ly}")
+            if l.goc is l and not await _doi_chieu(l) and (ly := await asyncio.to_thread(gan_harness.khep, l, khoa.che(l.chu, l.bi_mat), False)):
+                await _viet_lai(l, ly)
             if l.the_duyet and not l.the_duyet["da_chay"]:
                 raise Loi(f"Zero chưa chạy được việc {anh(l.nguoi)} vừa đồng ý.", "Bấm Thử lại, không cần bấm Đồng ý lần nữa.", loai="zero")
             trang_thai = "xong"

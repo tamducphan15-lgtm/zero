@@ -349,7 +349,7 @@ def cac_tep(goc_: Path) -> Iterator[os.DirEntry]:
 
 def chua_tai_ve(m: os.stat_result) -> bool:
     """Tệp OneDrive còn nằm trên mạng: mở ra là máy tải về."""
-    return bool(m.st_file_attributes & 0x441000)
+    return bool(getattr(m, "st_file_attributes", 0) & 0x441000)  # chỉ Windows có dấu này
 
 
 def moi_bo_nao() -> list[str]:

@@ -129,6 +129,20 @@ def pham(chu: str, quy_dinh: list[str]) -> list[str]:
             if (any(map(co, cum)) if kieu == "cấm" else co(cum[0]) and not any(map(co, cum[1:])))]
 
 
+_NHO_GUI = re.compile(r"\b(?:gửi|nhắn|trả lời|phản hồi|hồi âm|chuyển (?:tiếp|cho)|báo (?:cho|giá|lại)|thông báo|mời|hẹn|nhắc|soạn|viết|cảm ơn|xác nhận|xin lỗi|đăng|chia sẻ|liên hệ|hỏi (?:thử|giúp|xem)|lên đơn|chốt|reply|send|forward|e?mail cho)\b")
+_NHO_GUI_KD = re.compile(r"\b(?:gui|nhan (?:cho|tin|giup|anh|chi|khach)|tra loi|phan hoi|hoi am|chuyen (?:tiep|cho)|bao (?:cho|gia|lai)|thong bao|moi (?:anh|chi|khach)|hen (?:lai|anh|chi|khach|lich)|nhac (?:anh|chi|khach|no)|soan|viet|cam on|xac nhan|xin loi|dang (?:bai|len)|chia se|lien he|len don|chot|reply|send|forward)\b")  # gõ không dấu
+
+
+def chua_nho_gui(cong_cu: str, vao: dict, loi_nguoi: list[str]) -> list[str]:
+    """Việc gửi mà trong cuộc này chưa lời nào của người dùng nhắc tới gửi: thường là lời cài trong thư, trang web vừa đọc. Trả về điều nên nói trên thẻ, trống là bình thường."""
+    if not _GUI.search(tach_ten(cong_cu.split("__")[-1])) or any(_NHO_GUI.search(unicodedata.normalize("NFC", c).lower()) or c.isascii() and _NHO_GUI_KD.search(c.lower()) for c in loi_nguoi):
+        return []
+    chu = chu_trong({k: v for k, v in vao.items() if k.lower() in NOI_DUNG or isinstance(v, dict)})
+    nguoi_khac = len(dia_chi(chu) | {re.sub(r"\D", "", m[0]) for m in _SO.finditer(chu)})
+    return ["bạn chưa nhờ gửi gì trong cuộc này. Lời bảo gửi có thể nằm trong thư hay trang Zero vừa đọc, không chắc thì bấm Không"] + (
+        [f"trong nội dung có số điện thoại hay email của {nguoi_khac} người"] if nguoi_khac > 1 else [])
+
+
 _THE = re.compile(r"(?<![\d+])(?:\d[ -]?){12,18}\d(?!\d)")
 _LUONG = re.compile(r"(?<!\w)(?:lương|thu nhập)(?!\w).{0,40}?(?<!\d)\d{1,3}(?:[.,]?\d{3}){2,}")  # đọc chữ có dấu, kẻo "số lượng" thành "lương"
 _OTP = re.compile(r"\b(?:otp|ma xac (?:thuc|nhan|minh)|verification code)\b\D{0,25}\d{4,8}\b")

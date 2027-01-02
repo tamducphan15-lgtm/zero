@@ -10,7 +10,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends
 
-from .. import bao, kho, luot, nguoi, nhat_ky, tg_bot
+from .. import bao, kho, luot, may, nguoi, nhat_ky, tg_bot
 from ..duong import ai, can, chi_chu, tuy
 from ..loi import Loi
 from ..xung_ho import Anh
@@ -390,11 +390,11 @@ def xem_thu_muc(duong: str = "", n: dict = Depends(chi_chu)):
     if not duong:
         nha = Path.home()
         ds = [nha / t for t in ("Desktop", "Documents", "Downloads")] + [Path(o) for o in dict.fromkeys(os.environ.get(k) for k in ("OneDrive", "OneDriveConsumer", "OneDriveCommercial")) if o]
-        return {"duong": "", "cha": None, "con": [{"ten": p.name, "duong": str(p)} for p in ds if p.is_dir()] + [{"ten": f"Ổ {o[:2]}", "duong": o} for o in os.listdrives() if os.path.isdir(o)]}
+        return {"duong": "", "cha": None, "con": [{"ten": p.name, "duong": str(p)} for p in ds if p.is_dir()] + [{"ten": f"Ổ {o[:2]}", "duong": o} for o in (os.listdrives() if may.WIN else []) if os.path.isdir(o)]}
     p = Path(duong.strip().strip('"'))
     try:
         with os.scandir(p) as muc:
-            con = sorted((m.name for m in muc if m.is_dir() and not m.name.startswith((".", "$")) and not m.stat(follow_symlinks=False).st_file_attributes & 0x6), key=kho.bo_dau)
+            con = sorted((m.name for m in muc if m.is_dir() and not m.name.startswith((".", "$")) and not getattr(m.stat(follow_symlinks=False), "st_file_attributes", 0) & 0x6), key=kho.bo_dau)
     except OSError:
         raise Loi(f"Không mở được thư mục {duong}.", "Xem lại đường dẫn.", 404) from None
     return {"duong": str(p), "cha": str(p.parent) if p.parent != p else "", "con": [{"ten": t, "duong": str(p / t)} for t in con]}
