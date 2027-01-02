@@ -228,7 +228,8 @@ def giau_loi(l: LuotXong):
     for i, b in enumerate(l.buoc):
         if not hong(b) or _viec_rieng(b) or da_lam_lai(b, [s for s in l.buoc[i + 1:] if not hong(s)]):
             continue
-        if len(loi := " ".join(str(b["ket_qua"]).split())[:60]) > 11 and loi in " ".join(l.tra.split()):  # đọc nguyên lời báo lỗi ra thì không phải giấu
+        loi = " ".join(str(b["ket_qua"]).split())[:60]
+        if not loi or len(loi) > 11 and loi in " ".join(l.tra.split()):  # bị ngắt ngang, không có lời báo nào để mà giấu; hay đã đọc nguyên lời báo ra
             continue
         if b["ten"] == "ket_noi":
             lien_quan = quyen.tach_tu(b["nhan"].rsplit("ứng dụng ", 1)[-1]) in cau

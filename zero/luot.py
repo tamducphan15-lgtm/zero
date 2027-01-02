@@ -347,26 +347,37 @@ async def _soat(l: Luot) -> list[dict]:
         return []
 
 
-async def _doi_chieu(l: Luot) -> bool:
-    """Câu trả lời nói khác điều đã làm, đã đọc thì viết lại một lần. Vẫn còn thì nói thật ngay dưới câu (`mang.kiem`). Trả về đã phải viết lại chưa."""
-    if l.thoai or l.ma_nguon or not (nghi := await _soat(l)):  # đang gọi thoại thì lời đã đọc ra rồi
-        return False
-    cu, l.soat_lai = l.chu, True
-    try:
-        await _viet_lai(l, kiem.NHAC.format(dieu="\n".join("- " + n["chi_tiet"] for n in nghi)))
-        con = await _soat(l)
-    except Loi as e:  # hết lượt, mất mạng giữa lúc viết lại: trả câu cũ về, kèm điều đang nghi
-        nhat_ky.ghi(l.bo_nao, "Chưa viết lại được câu bị nghi", f"{l.ma}: {e.loi}", loi=True)
-        l.chu, con = cu, nghi
-        l.phat("chu_sua", chu=khoa.che(cu, l.bi_mat), sua=None)
-    finally:
-        l.soat_lai = False
-    nhat_ky.ghi(l.bo_nao, "Đối chiếu câu trả lời", f"{l.ma}: {', '.join(n['loai'] for n in nghi)}. {'Còn: ' + ', '.join(n['loai'] for n in con) if con else 'Đã sửa'}")
+async def _kiem_truoc_giao(l: Luot) -> None:
+    """Mọi câu trả lời đi hết chuỗi này, đúng thứ tự: đối chiếu với nguồn, lớp canh khép lượt, rồi đối chiếu lại nếu có viết lại. Mỗi bên bắt viết lại nhiều nhất một lần.
+    Cuối chuỗi vẫn còn điều nghi thì nói thật ngay dưới câu (`mang.kiem`)."""
+    can = not (l.thoai or l.ma_nguon)  # đang gọi thoại thì lời đã đọc ra rồi
+    con = nghi = await _soat(l) if can else []
+    if not nghi or await _viet_theo_nguon(l, nghi):  # hết lượt, mất mạng thì thôi bắt viết, giữ câu cũ kèm điều đang nghi
+        if ly := await asyncio.to_thread(gan_harness.khep, l, khoa.che(l.chu, l.bi_mat), False):
+            await _viet_lai(l, ly)
+        if can and (nghi or ly):
+            con = await _soat(l)
+    if nghi or con:
+        nhat_ky.ghi(l.bo_nao, "Đối chiếu câu trả lời", f"{l.ma}: {', '.join(n['loai'] for n in nghi or con)}. {'Còn: ' + ', '.join(n['loai'] for n in con) if con else 'Đã sửa'}")
     if con:
         l.ke("kiem", {"dieu": [n["noi"] for n in con]})
         if l.tg:  # Telegram chỉ nhận được chữ
             l.chu += "\n\n*Nên xem lại trước khi dùng: " + " ".join(n["noi"] for n in con) + "*"
-    return True
+
+
+async def _viet_theo_nguon(l: Luot, nghi: list[dict]) -> bool:
+    """Viết lại một lần cho khớp điều đã làm, đã đọc. Không viết được thì trả câu cũ về, và báo là chưa."""
+    cu, l.soat_lai = l.chu, True
+    try:
+        await _viet_lai(l, kiem.NHAC.format(dieu="\n".join("- " + n["chi_tiet"] for n in nghi)))
+        return True
+    except Loi as e:
+        nhat_ky.ghi(l.bo_nao, "Chưa viết lại được câu bị nghi", f"{l.ma}: {e.loi}", loi=True)
+        l.chu = cu
+        l.phat("chu_sua", chu=khoa.che(cu, l.bi_mat), sua=None)
+        return False
+    finally:
+        l.soat_lai = False
 
 
 async def _chay(l: Luot, vao: str) -> None:
@@ -386,9 +397,7 @@ async def _chay(l: Luot, vao: str) -> None:
             l.vao = vao
             await _hoi_claude(l, vao)
             if l.goc is l:
-                await _doi_chieu(l)
-                if ly := await asyncio.to_thread(gan_harness.khep, l, khoa.che(l.chu, l.bi_mat), False):
-                    await _viet_lai(l, ly)
+                await _kiem_truoc_giao(l)
             if l.the_duyet and not l.the_duyet["da_chay"]:
                 raise Loi(f"Zero chưa chạy được việc {anh(l.nguoi)} vừa đồng ý.", "Bấm Thử lại, không cần bấm Đồng ý lần nữa.", loai="zero")
             trang_thai = "xong"

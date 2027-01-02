@@ -606,7 +606,7 @@ async def thu(bo_nao: str, ma: str) -> dict:
             luu_cong_cu(bo_nao, ma, await (_noi_lenh if h["kieu"] == "lenh" else _noi_http)(bo_nao, h))
     except Loi as e:
         loi = e
-    except Exception as e:
+    except Exception:
         nhat_ky.log.exception("Nối thử %s hỏng", h["ten"])
         loi = Loi(f"Không nối được {h['ten']}.", "Bấm Thử lại. Nếu vẫn lỗi, kiểm lại đoạn đã dán.")
     ghi_trang_thai(bo_nao, ma, loi)

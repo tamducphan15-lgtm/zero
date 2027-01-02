@@ -150,8 +150,11 @@ class ChuNha:
             return Quyet("chan", suc_canh.cau_hong(self.nha))
         if not ra:  # im là được, nhưng tệp canh rỗng cũng im: hỏi thêm một câu mà nó luôn trả lời
             return self._hoi_cong("quy-dinh", {"phien": phien, "tool_name": "mcp__zero__read"}, {})
-        tra = json.loads(ra)["hookSpecificOutput"]
-        return Quyet("hoi" if tra["permissionDecision"] == "ask" else "chan", tra.get("permissionDecisionReason", ""))
+        try:
+            tra = json.loads(ra)["hookSpecificOutput"]
+            return Quyet("hoi" if tra["permissionDecision"] == "ask" else "chan", tra.get("permissionDecisionReason", ""))
+        except (ValueError, KeyError, TypeError):
+            return Quyet("chan", suc_canh.cau_hong(self.nha))
 
     def da_bam(self, ma: str, dong_y: bool, vao: dict | None = None) -> Quyet:
         """Người vừa trả lời thẻ. Bấm Có thì qua cổng lần nữa, với đúng bản sắp gửi: hai thẻ y hệt chỉ một thẻ được chạy, và sổ biết việc này đã bắt đầu. `vao`: người đã sửa lời ngay trên thẻ."""
@@ -215,7 +218,10 @@ class ChuNha:
             ra = self.bao("Stop", phien, last_assistant_message=tra_loi, stop_hook_active=lan_hai, cho_bam=list(cho_bam), chua_thay=True)
         except Loi:
             return ""  # câu trả lời đã xong, lớp canh hỏng không được làm mất nó
-        return json.loads(ra).get("reason", "") if ra else ""
+        try:
+            return json.loads(ra).get("reason", "") if ra else ""
+        except (ValueError, AttributeError):  # lớp canh in ra thứ lạ cũng là hỏng
+            return ""
 
     def chup(self, vi: str) -> None:
         """Giữ lại thư mục như lúc này, trước khi người dùng sửa trên trang."""

@@ -209,7 +209,7 @@ def phep_tinh_sai(tra: str) -> list[str]:
     for m in _PHEP.finditer(tra):
         if re.search(r"[×x*/÷+−\-–=)\d.,]\s*$", tra[:m.start()]) or re.match(r"\s*[^\W\d_]{0,6}\s*[×x*/÷+−(]", tra[m.end():]):
             continue  # chỉ thấy một khúc của phép tính dài hơn
-        dau = re.findall(rf"[×x*/÷+−\-](?=\s*\d)", m[1])
+        dau = re.findall(r"[×x*/÷+−\-](?=\s*\d)", m[1])
         ve = [doc_so(v) for v in [*re.split(r"[×x*/÷+−\-](?=\s*\d)", m[1]), m[2]]]
         cong_tru = [d in "+−-" for d in dau]
         if any(len(v) != 1 or len(v[0].gia) > 1 and "," in v[0].chu for v in ve) or any(cong_tru) and (not all(cong_tru) or any(v[0].phan_tram for v in ve)):

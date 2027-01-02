@@ -37,6 +37,13 @@ package = false
 cache-dir = ".uv-cache"
 python-preference = "system"
 
+[tool.ruff]
+extend-exclude = ["nen", "web"]  # nen/ kéo từ agent-harness, có bài kiểm nhanh của nó
+
+[tool.ruff.lint]
+select = ["E9", "F"]  # chỉ bắt lỗi rõ ràng: tên không có, nhập thừa. Kiểu viết thì theo CLAUDE.md
+per-file-ignores = { "bai/*" = ["F811", "F402"] }  # bài kiểm mượn phần dựng của nhau bằng cách nhập tên
+
 [tool.pytest.ini_options]
 testpaths = ["bai"]
 pythonpath = [".", "bai"]

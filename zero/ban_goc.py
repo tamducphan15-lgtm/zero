@@ -7,12 +7,16 @@ import re
 import shutil
 import time
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import openpyxl
 
 from . import doc_vp, kho, quyen
 from .loi import Loi
 from .phep import khong_dau
+
+if TYPE_CHECKING:
+    from . import luot
 
 CHO = "_du-lieu"
 MUC_LUC = "_muc-luc.md"  # máy tự viết
