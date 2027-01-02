@@ -9,7 +9,7 @@ _BAC = {"nghìn": 1e3, "ngàn": 1e3, "k": 1e3, "triệu": 1e6, "tr": 1e6, "củ"
 _SO = re.compile(r"(?<![\w.,/:\-–])(\d{1,3}(?:[.,  ]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)"
                  r"(?:\s?(nghìn|ngàn|triệu|tỷ|tỉ|k|tr|củ)(\d{1,3})?(?![^\W\d_]))?(?:\s?(%|phần trăm|đồng|đ|vnđ|vnd|₫|usd|\$)(?!\w))?", re.I)
 _NGAY = re.compile(r"\d{4}-\d{1,2}-\d{1,2}(?:[T ]\d\d:\d\d(?::\d\d)?\S*)?|\b\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?\b|\b\d{1,2}[/-](?:19|20)\d\d\b|\b\d{1,2}(?::\d\d){1,2}\b|\b\d{1,2}h\d{0,2}\b|"
-                   r"\b(?:ngày|tháng|quý|năm)\s+\d{1,4}\b", re.I)
+                   r"\b(?:ngày|tháng|quý|năm)\s+\d{1,4}\b(?![.,]\d)", re.I)  # "cả năm 2.688.768.005 đ" là tiền, không phải năm 2
 _DIEN_THOAI = re.compile(r"(?<![\d.,])(?:\+?84|0)(?:[ .\-]?\d){8,10}(?!\d)")
 _GIA_DINH = re.compile(r"\bví dụ\b|\bgiả sử\b|\bchẳng hạn\b|\bnếu\b|\bthường\b|\bước (?:tính|chừng|lượng)|\btham khảo\b|\bnên\b|\bmục tiêu\b|\bđề xuất\b|\bgợi ý\b|\bphổ biến\b", re.I)
 _HON = re.compile(r"(?:hơn|trên|gần|ngót|xấp xỉ|khoảng|cỡ|~)\s*$", re.I)
@@ -60,6 +60,10 @@ def doc_so(chu: str) -> list[So]:
     return ra
 
 
+def cac_so(chu: str) -> list[str]:
+    return [s.chu for s in doc_so(chu)]
+
+
 def la_so_lon(chu: str) -> bool:
     """Từ một nghìn trở lên: giá, số tiền, không phải số thứ tự hay phần trăm."""
     return any(g >= 1000 for s in doc_so(chu) if not s.phan_tram for g, _ in s.gia)
@@ -87,11 +91,11 @@ def _dong_so(tra: str):
                 yield from ((s, not la_bang or bool(_TINH_RA.search(dau + dong))) for s in doc_so(cau) if s.dang_ke)
 
 
-def khong_co_nguon(cau: str, tra: str, nguon: str, nen: str, ket_qua: list[str], tra_mang: bool = False) -> list[str]:
+def khong_co_nguon(cau: str, tra: str, nguon: str, nen: str, ket_qua: list[str], tra_mang: bool = False, can_ro: bool = False) -> list[str]:
     """Những con số đáng kể trong câu trả lời mà nguồn (điều đọc được ở lượt này, rồi hội thoại trước đó) không có và không tính ra được.
 
     Bảng từ ba cột số trở lên, hay điều tra trên mạng, thì cách tính quá nhiều, "không tính ra được" chưa phải là sai: lúc đó chỉ nghi
-    số chép lệch một chữ số so với nguồn.
+    số chép lệch một chữ số so với nguồn. `can_ro`: kể hết số chưa lần ra, để biết được nói là đã đối chiếu chưa.
     """
     tra = re.sub(r"^\s*(`{3,}).*?(?:^\s*\1|\Z)|`[^`\n]*`|https?://\S+|\]\([^)\n]*\)", " ", tra, flags=re.S | re.M)
     lien = re.sub(r"(?<=\d)[ .\-]+(?=\d)", "", nguon + "\n" + nen)
@@ -125,7 +129,7 @@ def khong_co_nguon(cau: str, tra: str, nguon: str, nen: str, ket_qua: list[str],
             break
         da = {*sorted(da | moi, reverse=True)[:TRAN_CAP * 2]}
     con = [s for s in _chuoi_tinh(con, tra, co, hien) if not _hai_buoc(goc, s)]
-    if tra_mang or any(_so_cot_so(b) > 2 for b in bang):
+    if not can_ro and (tra_mang or any(_so_cot_so(b) > 2 for b in bang)):
         con = [s for s in con if _lech_mot_chu(s.gia[0][0], goc)]
     if not tra_mang:  # bảng dài sinh ra hàng nghìn tổng nên số chép lệch vẫn dễ trùng một tổng nào đó: số viết đủ năm chữ số có nghĩa mà lệch đúng một chữ so với nguồn thì nghi luôn
         con += [s for s, _ in _dong_so(tra) if not s.phan_tram and s.gia[0][0] == int(s.gia[0][0]) and len(str(int(s.gia[0][0])).rstrip("0")) >= 5

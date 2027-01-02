@@ -1,7 +1,7 @@
 // Một tin trong cuộc trò chuyện: bước đã làm, thẻ hỏi, chữ chạy dần, nút Sao chép và Chưa đúng.
 import { moNguoi } from "./nguoi-quen.js";
 import { h, boSau, bieu, NET, nut, nutHinh, khoiLoi, chepChu, baoLoi, baoLau } from "./dom.js";
-import { goi, lay, laAnh } from "./goi.js";
+import { goi, lay, laAnh, moTep } from "./goi.js";
 import { veVao, anhTep, nutTep } from "./markdown.js";
 import { toDoanDoi } from "./bai-doi.js";
 import { gop } from "./mang.js";
@@ -242,6 +242,12 @@ const NGHI_LAI = 5000, LAU = 12, CHUA_DAP = 30, QUA_LAU = 60, DOC = 10_000; // m
 const CHAM = 240, NHANH = 420, KIP = 3.5; // chữ chảy: ít nhất, nhiều nhất bao nhiêu ký tự mỗi giây; tụt sau quá thì trong chừng này giây phải kịp
 
 // viec: {sua(tin, dung_la), thuLai(tin), traLoiThe(the, dong_y, luon) trả về việc làm tiếp nếu bấm muộn, boCho(tin), vietTiep(tin), doi(), chiXem: chỉ để đọc}. truoc: câu bị cắt ngang mà câu này viết tiếp, vẽ liền thành một bài
+// Câu có số hay có tệp vừa làm: nói đã đối chiếu với đâu. Chưa rõ thì nói là chưa rõ, không bao giờ trông như đạt
+function daKiem({ ket, nguon, noi }, chiXem) {
+  const ten = nguon.flatMap((n, i) => [i ? ", " : "", n.duong && !chiXem ? h("button", { type: "button", class: "kiem-mo", onclick: () => (gop.moTep[0] || moTep)(n.duong).catch(baoLoi) }, n.ten) : n.ten]);
+  return h("p", { class: "nho tin-kiem" + (ket === "dat" ? "" : " chua"), role: "note" }, bieu(ket === "dat" ? "xong" : "canh_bao", 14), h("span", {}, ket === "dat" ? ["Số khớp với ", ten, "."] : [nguon.length ? ["Đã mở ", ten, ". "] : "", noi]));
+}
+
 export function taoTinZero(tin, the, viec, truoc = null) {
   const oBuoc = h("div", { class: "cac-buoc" }), oThe = h("div", { class: "cac-the" }), oDau = h("div"), oNghi = h("div"), oYc = h("div"), oY = h("ol"), oKhoi = h("div", { class: "tin-khoi" }), oGom = h("details", { class: "gom", hidden: true }, h("summary", {}, h("span"), bieu("mui_ten", 14)), h("div", { class: "gom-than" }, oYc, oY)), oChu = h("div", { class: "van-ban" }), oDuoi = h("div", { class: "tin-duoi" }), oTep = h("div", { class: "cac-tep" });
   const ten = tin.ai || "Zero", mat = matDau("ranh"), oAi = tin.ai && h("p", { class: "tin-ai" }, mat, ten);
@@ -400,6 +406,7 @@ export function taoTinZero(tin, the, viec, truoc = null) {
       if (tin.trang_thai === "dung") con.push(h("div", { class: "hang" }, h("p", { class: "nho" }, "Đã dừng theo yêu cầu."), dich && viec.vietTiep && !viec.chiXem && nutVietTiep()));
       if (tin.cat_cut && tin.trang_thai === "xong") con.push(h("div", { class: "hang" }, h("p", { class: "nho" }, "Câu trả lời dài quá mức một lần viết nên đứt ở cuối."), viec.vietTiep && !viec.chiXem && nutVietTiep()));
       if (tin.trang_thai === "xong" && tin.mang?.kiem) con.push(h("div", { class: "the-lo tin-nghi", role: "note" }, h("strong", {}, bieu("canh_bao", 16), "Nên xem lại trước khi dùng"), h("ul", {}, tin.mang.kiem.dieu.map((d) => h("li", {}, d)))));
+      if (tin.trang_thai === "xong" && tin.mang?.da_kiem && !tin.mang.kiem) con.push(daKiem(tin.mang.da_kiem, viec.chiXem));
       const sua = nutHinh("chua_dung", "Chưa đúng", () => moSua(sua), { class: "nho-hinh", title: "Chưa đúng: dạy Zero làm đúng, lần sau nhớ" });
       con.push(h("div", { class: "tin-nut" }, dich && nutChep(), dich && !viec.chiXem && tin.trang_thai !== "loi" && nutWord(tin, (duong) => theCua({ duong, moi: true }).xong({})), !viec.chiXem && [tin.trang_thai !== "loi" && sua, tin.trang_thai !== "loi" && viec.laiDuoc?.(tin) && nutHinh("thu_lai", "Trả lời lại", () => viec.traLoiLai(tin), { class: "nho-hinh nut-lai", title: "Trả lời lại câu này, câu cũ vẫn xem lại được" }), tin.chu && nutBaCham(tin, viec, () => { if (!el.querySelector(".o-sua")) moSua(sua); }, gop.nutTin.map((f) => f(tin, viec)).filter(Boolean))], h("span", { class: "day" }), viec.chiXem && h("time", {}, ngayGio(tin.luc))), ...(viec.chiXem ? [] : gop.duoiTin.map((f) => f(tin, viec)).filter(Boolean)));
     }

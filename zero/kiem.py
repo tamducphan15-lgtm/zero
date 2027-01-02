@@ -298,6 +298,34 @@ def tep_vua_lam(l: LuotXong):
             yield f"Trong {t} có {', '.join(cho)} mà dữ liệu đã đọc không có, cũng không tính ra được. Mở nguồn tra lại rồi sửa tệp.", f"Trong {p.name} có {', '.join(cho)} chưa thấy ở nguồn."
 
 
+def da_kiem(l: LuotXong) -> dict | None:
+    """Câu không bị nghi điều gì, nhưng có số lớn hay có tệp vừa làm: nói đã đối chiếu với đâu. Ba kết luận tách bạch, chưa rõ không bao giờ nói như đạt. None là câu thường, không cần nói."""
+    tep = [b for b in l.buoc if la_ghi(b) and not hong(b) and str(b["tham_so"].get("path") or b["tham_so"].get("file_path") or "").lower().endswith(SOAT_TEP)]
+    if not tep and not any(so_lieu.la_so_lon(s) for s in so_lieu.cac_so(_van(l.tra))):
+        return None
+    doc = [b for b in [*l.truoc, *l.buoc] if not la_ghi(b) and not hong(b) and not _viec_rieng(b) and re.search(r"\d", str(b["ket_qua"]))]
+    if not doc:
+        return None  # tính trên số người dùng đưa, hay nhắc lại câu trước: không có gì để khoe
+    if any(re.search(r"\[(?:image|document)\]|… \(còn \d+ chữ\)", str(b["ket_qua"])) for b in doc):
+        return {"ket": "chua_ro", "noi": "Zero đọc số qua ảnh hay tệp quá dài, nên máy chưa đối chiếu được. Xem lại số trước khi dùng.", "nguon": []}
+    nguon = {}
+    for b in doc:
+        duong = str(b["tham_so"].get("path") or b["tham_so"].get("file_path") or "")
+        if duong and Path(duong).suffix and not _da_lam_ra(duong):
+            nguon[Path(duong).name] = (l.thu_muc / duong).relative_to(l.thu_muc).as_posix() if not Path(duong).is_absolute() or Path(duong).is_relative_to(l.thu_muc) else ""
+        elif not duong and b["ten"].startswith("mcp__") and not b["ten"].startswith(_Z):
+            nguon[b["nhan"].split(":")[0]] = ""
+    if not nguon:
+        return None
+    ra = {"ket": "dat", "nguon": [{"ten": t, "duong": d} for t, d in list(nguon.items())[:4]]}
+    chu = [l.tra, *(c[0] for b in tep if (p := l.thu_muc / str(b["tham_so"].get("path") or b["tham_so"].get("file_path"))).is_file() and (c := _chu_cua_tep(p)))]
+    kq = [str(b["ket_qua"]) for b in doc]
+    chua = [x for c in chu for x in so_lieu.khong_co_nguon(l.cau, c, "\n".join([l.cau, *kq]), l.nen, kq, can_ro=True) if so_lieu.la_so_lon(x)]
+    if chua:  # bảng nhiều cột, số tra trên mạng: không nghi là sai, nhưng cũng không được nói là đã đối chiếu
+        ra |= {"ket": "chua_ro", "noi": f"Máy chưa tự lần ra được {len(dict.fromkeys(chua))} số, như {', '.join(list(dict.fromkeys(chua))[:3])}."}
+    return ra
+
+
 def _boi(so: str, nen: str) -> bool:
     """Vài lần một số đã biết: "hai tô" viết bằng chữ nên `khong_co_nguon` không thấy thừa số."""
     gia = so_lieu.doc_so(so)[0].gia[0][0]
@@ -390,6 +418,10 @@ def _da_gui(l, cau: str) -> bool:
 def cua_luot(l) -> list[dict]:
     """Soát câu trả lời đang có của một lượt. `l` là `luot.Luot`."""
     return soat(_luot_xong(l, l.chu))
+
+
+def cua_luot_da_kiem(l) -> dict | None:
+    return da_kiem(_luot_xong(l, l.chu))
 
 
 def so_trong_thu(l, vao: dict, buoc: str | None) -> list[str]:

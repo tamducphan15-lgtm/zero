@@ -366,6 +366,16 @@ async def _kiem_truoc_giao(l: Luot) -> None:
         l.ke("kiem", {"dieu": [n["noi"] for n in con]})
         if l.tg:  # Telegram chỉ nhận được chữ
             l.chu += "\n\n*Nên xem lại trước khi dùng: " + " ".join(n["noi"] for n in con) + "*"
+    elif can and (da := await asyncio.to_thread(_da_kiem, l)):
+        l.ke("da_kiem", da)
+
+
+def _da_kiem(l: Luot) -> dict | None:
+    try:
+        return kiem.cua_luot_da_kiem(l)
+    except Exception:
+        nhat_ky.log.exception("Không kể được đã đối chiếu gì ở lượt %s", l.ma)
+        return None
 
 
 async def _viet_theo_nguon(l: Luot, nghi: list[dict]) -> bool:
