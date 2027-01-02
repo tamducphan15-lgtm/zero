@@ -9,6 +9,7 @@ import json
 import re
 import shutil
 import threading
+import time
 import unicodedata
 from contextvars import ContextVar
 from pathlib import Path
@@ -287,6 +288,7 @@ def _cac_quy_dinh(p: Path) -> list[Path]:
 
 
 # Công cụ gốc nói với model bằng tên của nó, ở đây tên khác
+CHO_BUOC = 1.0  # giây đợi Claude Code báo bước nó vừa gọi
 _DOI_TEN = {
     "doc_tep": "read_file",
     "ghi_bang": "edit_sheet",
@@ -334,20 +336,19 @@ class HopNha(Hop):
             await self._mo_ung_dung()
         return self._mo_cua()
 
+    def _dang_cho(self, ten: str) -> str:
+        """Bước Claude Code đã báo mà chưa lời gọi nào nhận."""
+        return next(
+            (m for m, b in self.l.buoc.items() if b["trang_thai"] == "dang" and b["ten"] == self._ten_buoc(ten) and m not in self.da_nhan),
+            "",
+        )
+
     def _ma_buoc(self, ten: str) -> str:
         """Claude Code tự báo bước nó sắp chạy, lấy đúng mã đó để thẻ gắn vào đúng bước."""
-        return (
-            self.claude
-            and next(
-                (
-                    m
-                    for m, b in self.l.buoc.items()
-                    if b["trang_thai"] == "dang" and b["ten"] == self._ten_buoc(ten) and m not in self.da_nhan and not self.da_nhan.add(m)
-                ),
-                "",
-            )
-            or super()._ma_buoc(ten)
-        )
+        if self.claude and (ma := self._dang_cho(ten)):
+            self.da_nhan.add(ma)
+            return ma
+        return super()._ma_buoc(ten)
 
     def _ten_buoc(self, ten: str) -> str:
         return ten if ten in self.app else "mcp__zero__" + ten
@@ -355,7 +356,12 @@ class HopNha(Hop):
     async def goi(self, ten: str, a: dict) -> tuple[list, bool]:
         if ten == "hoi_quyen":
             return await mcp_zero.goi(self.l, ten, a)
-        return await super().goi(ten if ten in self.cong_cu else ten.removeprefix("mcp__zero__"), a)
+        ten = ten if ten in self.cong_cu else ten.removeprefix("mcp__zero__")
+        if self.claude and self.l.goc.viec and self._ten_buoc(ten) not in quyen.BUOC_AN:
+            han = time.monotonic() + CHO_BUOC
+            while not self._dang_cho(ten) and time.monotonic() < han:
+                await asyncio.sleep(0.01)  # lời gọi đi đường mạng, lời báo đi đường ống: máy bận thì lời gọi có khi tới trước
+        return await super().goi(ten, a)
 
     async def _lam(self, ten: str, a: dict, ma: str) -> tuple[list, bool]:
         _buoc.set(ma)
