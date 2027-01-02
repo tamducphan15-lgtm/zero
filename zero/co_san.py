@@ -30,10 +30,12 @@ CAC_NHOM = [
         "ky-nang/hieu-viec": ("Giải thích một việc", "muốn biết một việc chạy từ đầu tới cuối ra sao", "Giải thích việc tôi làm gần đây nhất, cho người mới vào cũng hiểu."),
         "ky-nang/anh-huong": ("Xem ảnh hưởng", "sắp đổi giá, đổi mẫu và muốn biết chỗ nào phải sửa theo", "Nếu tôi đổi bảng giá thì những tệp nào phải sửa theo?"),
         "ky-nang/goi-dung-ten": ("Gọi đúng tên", "tả được mà không biết thứ đó gọi là gì", "Ô Excel bấm vào thì xổ ra danh sách để chọn, cái đó gọi là gì?"),
+        "ky-nang/hoi-ky": ("Hỏi kỹ trước khi làm", "mới có ý, chưa chốt được mình muốn gì", "Tôi định mở thêm một cửa hàng. Hỏi kỹ tôi trước, chưa làm gì vội."),
         "ky-nang/tro-giup": ("Hướng dẫn dùng Zero", "chưa biết nhờ gì, nhờ thế nào", "Tôi mới dùng, chỉ tôi vài việc nên thử trước."),
     }),
     Nhom("ky-nang", "Soạn và làm", True, {
         "ky-nang/viet": ("Viết thư, bài đăng", "soạn chữ cho người khác đọc", "Viết một tin nhắn ngắn cảm ơn khách đã mua hàng."),
+        "ky-nang/hoi-nguoi-khac": ("Soạn câu hỏi cho người khác", "điều cần biết nằm ở kế toán, nhà cung cấp, chủ nhà", "Soạn giúp bộ câu hỏi gửi kế toán để biết thuế quý này phải nộp bao nhiêu."),
         "ky-nang/viet-tai-lieu": ("Viết tài liệu dài", "làm hướng dẫn, quy định, báo cáo, đề án", "Viết một trang hướng dẫn cho nhân viên mới, ngày đầu đi làm."),
         "quy-trinh/dung-mau": ("Làm theo mẫu có sẵn", "muốn bản mới y như một mẫu đang dùng", "Tìm báo giá gần nhất của tôi, làm một bản mới giống vậy, chỗ chưa biết thì để trống."),
         "quy-trinh/lam-nhap": ("Xem thử vài mẫu", "chưa biết mình muốn kiểu nào", "Cho tôi xem ba kiểu thiệp mời khai trương khác hẳn nhau."),
@@ -56,6 +58,7 @@ CAC_NHOM = [
     Nhom("ky-nang", "Dạy Zero theo ý mình", True, {
         "ky-nang/nho-quy-dinh": ("Nhớ quy định", "có điều muốn Zero theo từ nay về sau", "Hỏi tôi ba câu để ghi thành quy định cho công việc của tôi."),
         "quy-trinh/viet-cach-lam": ("Ghi lại một cách làm", "có việc lặp lại, muốn lần sau làm y vậy", "Tôi muốn ghi lại một cách làm, hỏi tôi từng bước."),
+        "ky-nang/viec-lap": ("Giao việc lặp lại", "có việc ngày nào, tháng nào cũng phải làm", "Xem tôi hay làm đi làm lại việc gì, việc nào bạn làm thay được?"),
         "ky-nang/hoc-cach-lam": ("Học cách tôi làm", "muốn Zero rút thói quen từ việc đã làm", "Xem những việc đã làm, rút ra cách tôi hay làm, đưa tôi duyệt trước."),
         "ky-nang/nhin-lai": ("Rút kinh nghiệm", "vừa xong một việc dài", "Nhìn lại các việc tuần này, có điều gì nên nhớ cho lần sau?"),
         "ky-nang/mai-cau-nho": ("Mài câu nhờ", "muốn lời nhờ rõ hơn trước khi giao", "Mài giúp câu này, chưa làm vội: làm báo cáo doanh thu tháng này."),

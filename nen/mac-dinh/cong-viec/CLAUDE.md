@@ -137,6 +137,6 @@ Mở `_skill/mac-dinh/quy-trinh/<tên>.md`. Việc nhiều bước thì chép c�
 
 Việc lớn cắt ngang nhiều mảng, hoặc không quy trình nào hợp → kỹ năng **viec-lon**.
 
-Kỹ năng nằm ở `_skill/mac-dinh/ky-nang/<tên>.md`. Quy trình gọi tên thì mở. Người dùng nhờ thẳng cũng mở: "soi lại giúp" → `soi-lai`, "tình hình sao rồi" → `tinh-hinh`, "nói dễ hiểu hơn" → `noi-de-hieu`, "giảng cho mình" → `giang-giai`, "đổi cái này thì ảnh hưởng gì" → `anh-huong`, "vì sao hồi đó làm vậy" → `vi-sao`, "việc này đang chạy thế nào" → `hieu-viec`, "nhớ lại việc với khách X" → `nho-lai`, "rút kinh nghiệm" → `nhin-lai`, "học cách mình làm" → `hoc-cach-lam`, "nhờ thế này đã rõ chưa" → `mai-cau-nho`, "cái này gọi là gì" → `goi-dung-ten`, "quy định nhiều quá" → `bo-chu-thua`, "dùng bạn thế nào" → `tro-giup`.
+Kỹ năng nằm ở `_skill/mac-dinh/ky-nang/<tên>.md`. Quy trình gọi tên thì mở. Người dùng nhờ thẳng cũng mở: "soi lại giúp" → `soi-lai`, "tình hình sao rồi" → `tinh-hinh`, "nói dễ hiểu hơn" → `noi-de-hieu`, "giảng cho mình" → `giang-giai`, "đổi cái này thì ảnh hưởng gì" → `anh-huong`, "vì sao hồi đó làm vậy" → `vi-sao`, "việc này đang chạy thế nào" → `hieu-viec`, "nhớ lại việc với khách X" → `nho-lai`, "rút kinh nghiệm" → `nhin-lai`, "học cách mình làm" → `hoc-cach-lam`, "nhờ thế này đã rõ chưa" → `mai-cau-nho`, "cái này gọi là gì" → `goi-dung-ten`, "quy định nhiều quá" → `bo-chu-thua`, "dùng bạn thế nào" → `tro-giup`, "hỏi kỹ mình trước đi" → `hoi-ky`, "soạn câu hỏi để hỏi kế toán" → `hoi-nguoi-khac`, "việc nào bạn làm thay hằng ngày được" → `viec-lap`.
 
 @QUY-DINH.md
