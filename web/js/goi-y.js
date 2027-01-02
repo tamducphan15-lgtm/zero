@@ -131,7 +131,7 @@ function dongHom(d, i, lam) {
   return h("li", { "data-ma": d.ma }, h("button", { type: "button", class: "ban-tich", role: "checkbox", "aria-checked": "false", "aria-label": "Xong: " + d.ten, onclick: lam(async () => { const r = await goi("POST", `/cua-toi/${d.ma}/xong`, { co: true }); return r; }, (r) => [[`Xong: ${gonTen(d.ten)}.`, ...r.mung.map((m) => m + "!")].join(" "), r.doi && { hoanTac: () => goi("POST", "/cua-toi/hoan-tac/" + r.doi) }]) }, bieu("xong", 13)),
     h("a", { class: "ban-chu", href: "#/cua-toi/" + d.ma }, chuDong(d.ten, tre || (d.gio && d.gio + (d.co_ghi ? ", đã chuẩn bị sẵn" : "")) || (d.loai === "thoi_quen" ? "Thói quen" : "Trong hôm nay"), tre && "tre")));
 }
-const dongKe = (k) => h("li", { "data-ma": "ke", class: "ban-ke" }, h("span", { class: "ban-mat" }, matZero("ranh", 22)), h("a", { class: "ban-chu", href: "#/viec/" + k.ma }, chuDong(k.ten, k.tat ? `Hẹn ${k.gio}${k.mai ? " mai" : ""}, việc nền đang tắt` : `Zero ${k.kieu === "nhac" ? "nhắc" : "tự làm"} lúc ${k.gio}${k.mai ? " mai" : ""}`)));
+const dongKe = (k) => h("li", { "data-ma": "ke", class: "ban-ke" }, h("span", { class: "ban-mat" }, matZero("ranh", 22)), h("a", { class: "ban-chu", href: "#/viec/" + k.ma }, chuDong(k.ten, k.tat ? `Hẹn ${k.gio}${k.mai ? " mai" : ""}, việc nền đang tắt` : `Zero tự làm lúc ${k.gio}${k.mai ? " mai" : ""}`)));
 
 const THE = {
   can: { ten: (x) => `Cần ${x} bấm`, den: "#/viec", dong: dongCan },

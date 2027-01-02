@@ -16,14 +16,13 @@ def _khuon(bat_buoc: list[str], **truong) -> dict:
 
 _VIEC = {
     "ten": "Tên ngắn của việc.",
-    "kieu": {"type": "string", "enum": ["nhac", "lam"], "description": "nhac: tới giờ chỉ hiện lại câu dặn. lam: tới giờ Zero đi làm việc đó rồi báo kết quả."},
-    "loi_giao": ("nhac: câu sẽ hiện ra, viết cho người dùng đọc. lam: lời giao trọn vẹn cho một lượt mới không thấy hội thoại này: làm gì, lấy ở ứng dụng nào, "
+    "loi_giao": ("Lời giao trọn vẹn cho một lượt mới không thấy hội thoại này: làm gì, lấy ở ứng dụng nào, "
                  "trả lời gồm những gì, gửi cho ai. Không ghi lịch, không chép lại luật chung (cách kiểm số, cách xin phép): lượt đó cũng có sẵn các luật ấy."),
     "lich": lich.KHUON,
     "quyen": {"type": "string", "enum": ["doc", "de_xuat", "toan_quyen"], "description": (
         "Chỉ đặt khi người dùng nói. doc: chỉ xem rồi báo, không ghi tệp, không gửi, không sửa gì. de_xuat: làm được, nhưng gửi hay đổi gì ở ngoài cũng luôn hỏi trước. toan_quyen: mặc định.")},
     "qua_telegram": {"type": "boolean", "description": (
-        "true khi người dùng dặn báo kết quả qua Telegram. Không dặn thì kết quả chỉ hiện ở chuông trên trang. Lời nhắc thì luôn tới Telegram, khỏi đặt.")}}
+        "true khi người dùng dặn báo kết quả qua Telegram. Không dặn thì kết quả chỉ hiện ở chuông trên trang.")}}
 CONG_CU = [
     mt.Tool(name="tim_hoi_thoai_cu", description=(
         "Tìm trong các hội thoại trước đây với người này. Dùng khi họ nhắc chuyện đã nói mà hội thoại này không có."),
@@ -32,7 +31,7 @@ CONG_CU = [
         "Giao một việc cho ZERO TỰ LÀM ở phía sau, một lần hay lặp lại: vào một giờ ('mỗi sáng tóm tắt email', 'chiều mai kiểm tra kho'), ngay bây giờ khi người dùng bảo làm giúp rồi báo sau "
         "('làm giúp rồi báo tôi', 'cứ làm đi, xong thì báo': lịch lam_ngay), và khi có sự kiện. Câu hỏi thường thì trả lời luôn, không giao việc. "
         "Việc người dùng tự làm, lịch hẹn, thói quen của họ, 'nhắc tôi ...' thì là `viec_cua_toi`. Để ý một trang web thì `canh_trang`. Để ý tệp hay ứng dụng thì đặt việc lặp lại, lời giao nói rõ chỉ báo khi có gì mới."),
-        inputSchema=_khuon(["ten", "kieu", "loi_giao", "lich"], **_VIEC)),
+        inputSchema=_khuon(["ten", "loi_giao", "lich"], **_VIEC)),
     mt.Tool(name="xem_viec", description="Danh sách việc theo lịch đang có, kèm mã, lịch, lần tới, kết quả lần gần nhất.", inputSchema=_khuon([])),
     mt.Tool(name="sua_viec", description="Sửa một việc theo lịch: đổi giờ, đổi lời giao, tạm tắt, bật lại. Chỉ đưa phần cần đổi. Chưa biết mã thì gọi xem_viec.",
         inputSchema=_khuon(["ma"], ma="Mã việc.", **_VIEC, bat={"type": "boolean", "description": "false là tạm tắt, true là bật lại."})),
@@ -78,13 +77,13 @@ def _viec(l: "luot.Luot", ten: str, a: dict) -> str:
     if ten == "bo_viec":
         theo_lich.dat_xoa(bo, nguoi, a["ma"], True)
         return "Đã bỏ việc này. Người dùng lấy lại được ở trang Việc."
+    if a.get("kieu") == "nhac":  # cuộc mở từ bản cũ còn nhớ khuôn cũ: đừng để lời nhắc thành việc Zero đi làm
+        raise Loi("Lời nhắc thì dùng viec_cua_toi, công cụ này chỉ giao việc cho Zero tự làm.")
     cot = {k: v for k, v in a.items() if k in _VIEC or k == "bat"}  # cho tự gửi hay không thì chỉ người bấm ở trang Việc
     v = theo_lich.dat(bo, nguoi, l.hoi_thoai, **cot) if ten == "dat_viec" else theo_lich.sua(bo, nguoi, a["ma"], **cot)
-    ngay, noi_bao = v["bat"] and json.loads(v["lich"])["kieu"] == "lam_ngay", ""
-    if v["kieu"] == "lam":
-        co = telegram.chat_cua(bo, nguoi)
-        noi_bao = " Kết quả hiện ở chuông trên trang Zero" + (" và gửi qua Telegram." if v["qua_telegram"] and co else
-            ". Muốn nhận qua Telegram thì phải gắn Telegram trước, ở trang Ứng dụng: nói rõ điều này." if v["qua_telegram"] else ", không gửi Telegram.")
+    ngay, co = v["bat"] and json.loads(v["lich"])["kieu"] == "lam_ngay", telegram.chat_cua(bo, nguoi)
+    noi_bao = " Kết quả hiện ở chuông trên trang Zero" + (" và gửi qua Telegram." if v["qua_telegram"] and co else
+        ". Muốn nhận qua Telegram thì phải gắn Telegram trước, ở trang Ứng dụng: nói rõ điều này." if v["qua_telegram"] else ", không gửi Telegram.")
     cong_tac = bang_viec.loi_cong_tac(bo, v)
     if ngay and cong_tac:
         return f"Đã nhận việc \"{v['ten']}\".{cong_tac}"

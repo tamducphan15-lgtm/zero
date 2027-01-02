@@ -1,4 +1,4 @@
-"""Việc theo lịch: đặt, sửa, tới giờ thì nhắc hoặc giao cho một lượt, ghi từng lần chạy.
+"""Việc theo lịch: đặt, sửa, tới giờ thì giao cho một lượt, ghi từng lần chạy.
 
 Gửi cho ai phải hỏi là do cổng của thư mục trợ lý quyết, như trong trò chuyện. Đã gửi hay chưa thì hỏi sổ của thư mục đó."""
 import asyncio
@@ -50,7 +50,7 @@ CHUA_DUOC = re.compile(r"^\W*chưa làm được\W*:\W*", re.I)  # mở đầu Z
 
 # ---------- đặt, xem, sửa ----------
 def _lay(bo_nao: str, nguoi_: str, ma: str) -> dict:
-    v = kho.mot(bo_nao, "SELECT * FROM viec WHERE ma=? AND nguoi=?", ma, nguoi_)
+    v = kho.mot(bo_nao, "SELECT * FROM viec WHERE ma=? AND nguoi=? AND kieu='lam'", ma, nguoi_)  # kieu='nhac' là dòng cũ, đã sang sổ Của tôi
     if not v:
         raise Loi("Không có việc này.", ma=404)
     return v
@@ -62,8 +62,8 @@ def _cot(cot: dict, nay: datetime) -> dict:
     if ra_.get("loi_giao") == "":
         raise Loi("Chưa viết việc cần làm.")
     if (k := cot.get("kieu")) is not None:
-        if k not in ("nhac", "lam"):
-            raise Loi("Kiểu việc là nhac (chỉ nhắc) hoặc lam (Zero làm).")
+        if k != "lam":
+            raise Loi("Ở đây chỉ có việc Zero làm. Lời nhắc thì ghi vào sổ Của tôi (viec_cua_toi).")
         ra_["kieu"] = k
     if (g := cot.get("gui_cho")) is not None:
         if g not in GUI_CHO:
@@ -162,12 +162,12 @@ def giu_lai(bo_nao: str, nguoi_: str, ma: str, luc: str) -> dict:
 
 def ra(bo_nao: str, v: dict) -> dict:
     l, toi = json.loads(v["lich"]), v["lan_toi"] if v["bat"] else None
-    cong_tat = bool(toi and v["kieu"] == "lam" and bang_viec.dang_tat(bo_nao))  # có giờ nhưng tới giờ không chạy: chỗ nào ghi giờ cũng phải nói
+    cong_tat = bool(toi and bang_viec.dang_tat(bo_nao))  # có giờ nhưng tới giờ không chạy: chỗ nào ghi giờ cũng phải nói
     g = kho.mot(bo_nao, """SELECT c.ma, c.trang_thai, c.loi, c.luc, c.tre, c.lai_luc, c.tin, ifnull(t.hoi_thoai, '') hoi_thoai, ifnull(t.chu, '') chu,
         EXISTS(SELECT 1 FROM the WHERE lan=c.ma AND trang_thai IN ('cho','cho_muon') AND luc>=?) cho_bam
         FROM lan_chay c LEFT JOIN tin t ON t.ma=c.tin WHERE c.viec=? ORDER BY c.rowid DESC LIMIT 1""", luot.moc_the(), v["ma"])
     if g:
-        g |= {"tre": bool(g["tre"]), "cho_bam": bool(g["cho_bam"]), "chua_lam": bool(g["trang_thai"] == "xong" and chua_dong_y(bo_nao, g["ma"])), "lai_luc": g["lai_luc"] and _co_mui_gio(g["lai_luc"]), "chu": v["loi_giao"] if v["kieu"] == "nhac" else tron(g["chu"])}
+        g |= {"tre": bool(g["tre"]), "cho_bam": bool(g["cho_bam"]), "chua_lam": bool(g["trang_thai"] == "xong" and chua_dong_y(bo_nao, g["ma"])), "lai_luc": g["lai_luc"] and _co_mui_gio(g["lai_luc"]), "chu": tron(g["chu"])}
     return {**{k: v[k] for k in ("ma", "ten", "loi_giao", "kieu", "gui_cho", "mau", "hoi_thoai", "luc", "mang")}, "ten_mang": cuoc_mang.ten(bo_nao, v["mang"]), "lich": l, "lich_chu": lich.bang_loi(l),
             "cong_tat": cong_tat, "dang_doi": cong_tat and datetime.fromisoformat(toi) <= dong_ho(),  # tới giờ rồi mà công tắc đang Tắt
             "quyen": v["quyen"], "bat": bool(v["bat"]), "qua_telegram": bool(v["qua_telegram"]), "lan_toi": toi and _co_mui_gio(toi),
@@ -181,7 +181,7 @@ def _co_mui_gio(luc: str) -> str:
 def mot_dong(v: dict) -> str:
     """Một dòng cho model: mã, tên, lịch bằng lời, lần tới."""
     toi = "Lần tới: " + lich.noi_luc(datetime.fromisoformat(v["lan_toi"])) if v["bat"] and v["lan_toi"] else "Đang tắt"
-    ai = "chỉ nhắc" if v["kieu"] == "nhac" else ", ".join(filter(None, ("Zero làm", QUYEN[v["quyen"]])))
+    ai = ", ".join(filter(None, ("Zero làm", QUYEN[v["quyen"]])))
     return f"[{v['ma']}] \"{v['ten']}\" ({ai}): {lich.bang_loi(json.loads(v['lich']))}. {toi}."
 
 
@@ -236,7 +236,7 @@ async def ngo() -> None:
     for bo in kho.moi_bo_nao():
         tat = bang_viec.dang_tat(bo)
         for v in kho.doc(bo, "SELECT * FROM viec WHERE bat=1 AND xoa=0 AND lan_toi<=? ORDER BY lan_toi", moc):
-            if v["kieu"] == "lam" and (tat or _day()):
+            if tat or _day():
                 continue  # `lan_toi` ở lại quá khứ: bật công tắc hay có chỗ trống là chạy
             hen = datetime.fromisoformat(v["lan_toi"])
             l = json.loads(v["lich"])
@@ -276,7 +276,7 @@ def _nhan_lan(bo_nao: str, v: dict, hen: datetime, tre: bool, toi: datetime | No
 
 async def chay_ngay(bo_nao: str, nguoi_: str, ma: str, vi_sao: str = "Bấm Chạy ngay") -> None:
     v, nay = _lay(bo_nao, nguoi_, ma), dong_ho()
-    if v["kieu"] == "lam" and bang_viec.dang_tat(bo_nao):
+    if bang_viec.dang_tat(bo_nao):
         raise Loi(*bang_viec.TAT)
     lan = _nhan_lan(bo_nao, v, nay, False, ngay=True)
     if not lan:
@@ -301,10 +301,6 @@ async def _chay(bo_nao: str, v: dict, lan: str, hen: datetime, tre: bool, tay: b
         if not n:
             kho.sua(bo_nao, "viec", v["ma"], bat=0)
             raise Loi("Người đặt việc này không còn dùng Zero.")
-        if v["kieu"] == "nhac":
-            kho.sua(bo_nao, "lan_chay", lan, trang_thai="xong")
-            bao.gui(bo_nao, v["nguoi"], "nhac", f"Nhắc: {v['ten']}" + _chu_tre(tre, hen), v["loi_giao"], hoi_thoai=v["noi_dat"], viec=v["ma"])
-            return
         if not tay and bang_viec.chi_goi_y(bo_nao, v):
             return bang_viec.goi_y_thay_vi_chay(bo_nao, v, lan)
         ht = v["hoi_thoai"]

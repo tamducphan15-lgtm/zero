@@ -234,7 +234,7 @@ def cho_nguoi(bo_nao: str, nguoi_: str) -> int:
 def dem(n: dict = Depends(ai), b: str = Depends(bo)):
     """Dòng trạng thái ở thanh trên: mấy việc đang chạy ngầm, mấy việc cần người, lịch gần nhất trong một ngày tới."""
     nay = theo_lich.dong_ho()
-    toi = kho.mot(b, f"SELECT ma, ten, lan_toi FROM viec WHERE nguoi=? AND xoa=0 AND bat=1 {"AND kieu='nhac'" if dang_tat(b) else ''} AND lan_toi>? AND lan_toi<? ORDER BY lan_toi LIMIT 1",
+    toi = None if dang_tat(b) else kho.mot(b, "SELECT ma, ten, lan_toi FROM viec WHERE nguoi=? AND xoa=0 AND bat=1 AND lan_toi>? AND lan_toi<? ORDER BY lan_toi LIMIT 1",
                   n["ma"], nay.isoformat(timespec="seconds"), (nay + timedelta(days=1)).isoformat(timespec="seconds"))
     chay = kho.mot(b, "SELECT count(*) n FROM lan_chay c JOIN viec v ON v.ma=c.viec WHERE v.nguoi=? AND v.xoa=0 AND c.trang_thai='dang' AND NOT EXISTS(SELECT 1 FROM the t WHERE t.lan=c.ma AND t.trang_thai='cho')", n["ma"])["n"]  # đang đợi bấm thẻ thì đếm ở "cần anh chị"
     if not dang_tat(b):  # vừa bấm làm ngay, chưa tới nhịp ngó đồng hồ

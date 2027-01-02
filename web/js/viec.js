@@ -88,6 +88,13 @@ export async function trangViec(goc, maTim) {
   function moGiao(b) { oGiao.hidden = false; b.setAttribute("aria-expanded", "true"); nhoNhap(); }
   // ve: đưa con trỏ về nút đã mở ô này. Lúc gửi thì nút gửi bị khoá nên con trỏ đã rơi ra ngoài ô, phải nói rõ
   function dongGiao(ve) { const co = (ve || oGiao.contains(document.activeElement)) && (oGio.hidden ? nutGiao : nutGio); oGiao.hidden = oGio.hidden = true; oGio.replaceChildren(); gioMo = null; giao.lastChild.hidden = false; for (const b of [nutGiao, nutGio]) b.setAttribute("aria-expanded", "false"); nhoNhap(); if (co) co.focus({ preventScroll: true }); }
+  // Lời nhắc chỉ có một chỗ giữ: trang Của tôi
+  async function nhacToi(lich, ten) {
+    const chu = hen_?.loi_giao || cau.value.trim(), ngan = ten.trim() || (chu.length > 200 ? chu.slice(0, 199) + "…" : chu);
+    const { muc } = await goi("POST", "/cua-toi", { loai: "viec", ten: ngan, ...(ngan === chu ? {} : { ghi_chu: chu }), ...(lich.kieu === "mot_lan" ? { luc: lich.luc } : { lap: lich }) });
+    cau.value = ""; doiNut(null); dongGiao(true);
+    bao(`Sẽ nhắc "${gonTen(muc.ten)}". ${muc.lap ? `${noiLich(muc.lap, muc.lap_chu)}. Lần tới: ` : ""}${ngayGio(muc.han)}.`, { lau: 9000, nutThem: ["Xem ở Của tôi", () => { location.hash = "#/cua-toi/" + muc.ma; }] });
+  }
   async function moGio(san, b) {
     b.disabled = true;
     try {
@@ -98,9 +105,10 @@ export async function trangViec(goc, maTim) {
         if (!cau.reportValidity()) return;
         doiNut(await docCau()); // gõ xong bấm ngay thì trang chưa kịp đọc lại câu
         if (!theoCau()) return oHen.querySelector("button").focus();
-        const v = await goi("POST", "/viec", { ...t, kieu: f.datKieu(), lich: f.lich.doc(), loi_giao: hen_?.loi_giao || cau.value.trim() });
+        if (f.datKieu() === "nhac") return nhacToi(f.lich.doc(), t.ten);
+        const v = await goi("POST", "/viec", { ...t, lich: f.lich.doc(), loi_giao: hen_?.loi_giao || cau.value.trim() });
         cau.value = ""; doiNut(null); dongGiao(true); maTim = v.ma; await nap();
-        r.che_do === "tat" && v.kieu === "lam" ? baoTat() : bao(`Đã đặt "${gonTen(v.ten)}". ${noiLich(v.lich, lichChu(v))}.` + (MOT_LAN.includes(v.lich.kieu) ? "" : ` Lần tới: ${ngayGio(v.lan_toi)}.`), { lau: 9000 });
+        r.che_do === "tat" ? baoTat() : bao(`Đã đặt "${gonTen(v.ten)}". ${noiLich(v.lich, lichChu(v))}.` + (MOT_LAN.includes(v.lich.kieu) ? "" : ` Lần tới: ${ngayGio(v.lan_toi)}.`), { lau: 9000 });
       }, () => doiO(dongGiao), true);
       doiO(() => { dongGiao(); moGiao(nutGio); oGio.replaceChildren(f); oGio.hidden = false; giao.lastChild.hidden = true; gioMo = { form: f, lich: f.lich, datKieu: f.datKieu }; doiNut(r_); });
       f.lich.oKhi.addEventListener("input", () => { gioMo.daChon = true; }); f.lich.than.addEventListener("input", () => { gioMo.daChon = true; }); f.oKieu.addEventListener("input", () => { gioMo.chonKieu = true; });
@@ -334,25 +342,25 @@ function the(v, nap, coTelegram) {
     if (!g) return null;
     return h("div", { class: "ket-qua" },
       h("p", {}, huy(g.chua_lam ? "chua_lam" : g.trang_thai), " ", h("span", { class: "nho" }, `${ngayGio(g.luc)}${g.tre ? ", chạy trễ" : ""}`)),
-      v.kieu === "lam" && h("p", { class: "bv-ket" }, ["hong", "cho_lai"].includes(g.trang_thai) ? g.loi : g.chu),
+      h("p", { class: "bv-ket" }, ["hong", "cho_lai"].includes(g.trang_thai) ? g.loi : g.chu),
       mo(g.hoi_thoai, g.tin, g.trang_thai === "dang" ? "Xem đang làm" : XEM_DU));
   }
   function ve() {
     dangSua = false;
     el.classList.toggle("tat", !v.bat && !dangChay(v));
-    dau.replaceChildren(h("span", { class: "bv-ten" }, h("strong", {}, v.ten), h("span", { class: "nho bv-mot" }, v.kieu === "nhac" ? `Nhắc ${anh()}` : "Zero làm")),
+    dau.replaceChildren(h("span", { class: "bv-ten" }, h("strong", {}, v.ten), h("span", { class: "nho bv-mot" }, "Zero làm")),
       h("span", { class: "bv-phai" }, trangThai()), bieu("mui_ten", 16));
     than.replaceChildren(...[
-      h("p", { class: "viec-lich" }, bieu(v.kieu === "nhac" ? "chuong" : "viec", 15), v.lich.kieu === "lam_ngay" ? "Giao làm ngay" : lichChu(v), !MOT_LAN.includes(v.lich.kieu) && v.bat && v.lan_toi && !v.dang_doi && `. Lần tới: ${lanToi(v)}${v.le ? `, đúng ${v.le}` : ""}`),
+      h("p", { class: "viec-lich" }, bieu("viec", 15), v.lich.kieu === "lam_ngay" ? "Giao làm ngay" : lichChu(v), !MOT_LAN.includes(v.lich.kieu) && v.bat && v.lan_toi && !v.dang_doi && `. Lần tới: ${lanToi(v)}${v.le ? `, đúng ${v.le}` : ""}`),
       v.ten_mang && h("p", { class: "nho" }, "Thuộc mảng ", h("a", { href: "#/tep/" + encodeURIComponent(v.mang) }, v.ten_mang)),
       lanGanNhat(),
-      v.kieu === "nhac" ? h("p", { class: "nho nhieu-dong" }, "Câu nhắc: ", v.loi_giao) : v.loi_giao.length < 160 && !v.loi_giao.includes("\n") ? h("p", { class: "nho" }, "Việc giao: ", v.loi_giao) : h("details", { class: "viec-xong" }, h("summary", {}, bieu("mui_ten", 16), "Xem lời giao cho Zero"), h("p", { class: "nho nhieu-dong" }, v.loi_giao)),
-      v.kieu === "lam" && h("p", { class: "nho" }, [QUYEN[v.quyen][1], v.qua_telegram && "Báo kết quả qua Telegram."].filter(Boolean).join(" ")),
-      h("div", { class: "hang" }, v.kieu === "lam" && !dangChay(v) && !vuaGiao(v) && !v.dang_doi && nut("Chạy ngay", bam(() => goi("POST", duong + "/chay")), { bt: "chay" }), nutSua,
+      v.loi_giao.length < 160 && !v.loi_giao.includes("\n") ? h("p", { class: "nho" }, "Việc giao: ", v.loi_giao) : h("details", { class: "viec-xong" }, h("summary", {}, bieu("mui_ten", 16), "Xem lời giao cho Zero"), h("p", { class: "nho nhieu-dong" }, v.loi_giao)),
+      h("p", { class: "nho" }, [QUYEN[v.quyen][1], v.qua_telegram && "Báo kết quả qua Telegram."].filter(Boolean).join(" ")),
+      h("div", { class: "hang" }, !dangChay(v) && !vuaGiao(v) && !v.dang_doi && nut("Chạy ngay", bam(() => goi("POST", duong + "/chay")), { bt: "chay" }), nutSua,
         !MOT_LAN.includes(v.lich.kieu) && v.bat && v.lan_toi && nut("Bỏ qua lần tới", bam(async () => { v = await boQua(v); })),
         !MOT_LAN.includes(v.lich.kieu) && nut(v.bat ? "Tạm tắt" : "Bật lại", bam(() => vaCap({ bat: !v.bat }))),
         nut("Xoá", (e) => xoa(e.currentTarget), { bt: "xoa", kieu: "nut-nguy" })),
-      v.kieu === "lam" && v.gan_nhat && h("details", { class: "viec-xong", open: moLan, ontoggle: (e) => { if (e.target !== e.currentTarget) return; moLan = e.target.open; if (moLan && e.target.children.length < 2) e.target.append(cacLan(v.ma, nap)); } }, h("summary", {}, bieu("mui_ten", 16), "Các lần đã chạy")),
+      v.gan_nhat && h("details", { class: "viec-xong", open: moLan, ontoggle: (e) => { if (e.target !== e.currentTarget) return; moLan = e.target.open; if (moLan && e.target.children.length < 2) e.target.append(cacLan(v.ma, nap)); } }, h("summary", {}, bieu("mui_ten", 16), "Các lần đã chạy")),
     ].filter(Boolean));
   }
   async function xoa(b) {
@@ -388,7 +396,7 @@ function the(v, nap, coTelegram) {
 // moi: đặt mới, việc cần làm đã gõ ở ô ngoài nên chỉ hỏi giờ và làm hay nhắc, còn lại đã có mặc định và gập lại
 function mauViec(v, coTelegram, nhanNut, gui_, thoi, moi) {
   const chon = (co, cap) => h("select", {}, cap.map(([ma, ten]) => h("option", { value: ma, selected: ma === co }, ten)));
-  const ten = h("input", { type: "text", required: !moi, maxlength: "120", value: v.ten, placeholder: moi ? "Để trống thì Zero tự đặt" : null, "data-loi": "Chưa đặt tên việc." }), kieu = chon(v.kieu, [["lam", moi ? "Zero làm" : "Zero làm rồi báo kết quả"], ["nhac", "Chỉ nhắc tôi"]]);
+  const ten = h("input", { type: "text", required: !moi, maxlength: "120", value: v.ten, placeholder: moi ? "Để trống thì Zero tự đặt" : null, "data-loi": "Chưa đặt tên việc." }), kieu = chon(v.kieu, [["lam", "Zero làm"], ["nhac", "Chỉ nhắc tôi"]]); // chọn nhắc thì ghi vào trang Của tôi, không thành việc của Zero
   const giao = !moi && h("textarea", { rows: "3", required: true, value: v.loi_giao, "data-loi": "Chưa viết việc cần làm." }), coMau = v.gui_cho === "khach" && !!v.mau;
   const mau = h("textarea", { rows: "2", value: v.mau, placeholder: "Chào {tên}, mai {giờ} mình có hẹn nhé." });
   const quyen = chon(v.quyen, Object.entries(QUYEN).map(([ma, [t]]) => [ma, t]));
@@ -403,7 +411,7 @@ function mauViec(v, coTelegram, nhanNut, gui_, thoi, moi) {
   [kieu, quyen].forEach((x) => x.addEventListener("change", anHien)); anHien();
   const l = oLich(v.lich, v.nguon), oTen = oNhap("Tên việc", ten), oKieu = oNhap("Tới giờ thì", kieu);
   return Object.assign(bieuMau(moi ? [h("div", { class: "bv-hai" }, l.oKhi, oKieu), l.than, h("details", { class: "viec-xong" }, h("summary", {}, bieu("mui_ten", 16), "Lựa chọn khác"), h("div", { class: "khoi" }, oTen, oMang, oQuyen, oMau, oTg, l.ghi))]
-    : [oTen, oKieu, oNhap("Việc cần làm, hoặc câu nhắc", giao), l.oKhi, l.than, l.ghi, oMang, oQuyen, oTg, oMau], nhanNut, () =>
+    : [oTen, oNhap("Việc cần làm", giao), l.oKhi, l.than, l.ghi, oMang, oQuyen, oTg, oMau], nhanNut, () =>
     gui_({ ten: ten.value, kieu: kieu.value, ...(moi ? {} : { loi_giao: giao.value }), ...(coMau ? { mau: mau.value } : {}), qua_telegram: tg.checked, quyen: quyen.value, mang: mang.value, lich: l.doc() }), nut("Thôi", thoi)), { lich: l, oKieu, datKieu: (k) => { if (k) { kieu.value = k; anHien(); } return kieu.value; } });
 }
 

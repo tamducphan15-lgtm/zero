@@ -13,7 +13,7 @@ Object.assign(NET, {
 const THU = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"], THU_DAI = ["thứ Hai", "thứ Ba", "thứ Tư", "thứ Năm", "thứ Sáu", "thứ Bảy", "Chủ nhật"];
 const LOAI = [["viec", "Việc cần làm"], ["hen", "Lịch hẹn"], ["thoi_quen", "Thói quen"]];
 const NHAC = [["-1", "Không nhắc"], ["0", "Đúng giờ"], ["10", "Trước 10 phút"], ["30", "Trước 30 phút"], ["60", "Trước 1 giờ"], ["120", "Trước 2 giờ"], ["1440", "Trước 1 ngày"]];
-const LAP = [["", "Không lặp"], ["ngay", "Mỗi ngày"], ["tuan", "Mỗi tuần"], ["thang", "Mỗi tháng"], ["nam", "Mỗi năm"]];
+const LAP = [["", "Không lặp"], ["ngay", "Mỗi ngày"], ["tuan", "Mỗi tuần"], ["thang", "Mỗi tháng"], ["nam", "Mỗi năm"], ["moi", "Cứ mấy phút"]];
 const duong = (m) => "/cua-toi/" + m.ma;
 const ngayMay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
@@ -72,21 +72,22 @@ function hopSua(m, xong) {
   const quen = m.loai === "thoi_quen", ten = h("input", { type: "text", required: true, maxlength: "200", value: m.ten }), ghi = h("textarea", { rows: "3", maxlength: "4000", value: m.ghi_chu });
   const ngay = h("input", { type: "date", value: (m.han || "").slice(0, 10), required: m.loai === "hen" }), gio = h("input", { type: "time", value: (m.han || "").slice(11), required: m.loai === "hen" });
   const cNhac = m.nhac_truoc == null ? "-1" : String(m.nhac_truoc), nhac = chon(NHAC.some(([p]) => p === cNhac) ? NHAC : [...NHAC, [cNhac, `Trước ${cNhac} phút`]], cNhac);
-  const lap = chon(LAP, m.lap?.kieu || ""), thuLap = chonThu(m.lap?.thu || [], "Lặp vào"), oThu = h("div", {}, thuLap.el), thu = chonThu(m.thu.length ? m.thu : [0, 1, 2, 3, 4, 5, 6], "Ngày phải làm");
+  const lap = chon(LAP, m.lap?.kieu || ""), thuLap = chonThu(m.lap?.thu || [], "Lặp vào"), oThu = h("div", {}, thuLap.el), phut = h("input", { type: "number", min: "5", max: "44640", value: String(m.lap?.phut || 60), "data-loi": "Ít nhất 5 phút một lần." }), oPhut = oNhap("Số phút giữa hai lần", phut), thu = chonThu(m.thu.length ? m.thu : [0, 1, 2, 3, 4, 5, 6], "Ngày phải làm");
   const sao = h("input", { type: "checkbox", checked: m.sao }), buoc = h("textarea", { rows: "3", value: m.buoc.map((b) => b.ten).join("\n"), placeholder: "Mỗi dòng một bước" });
   const docHan = h("p", { class: "nho", "aria-live": "polite" }), veHan = () => { docHan.textContent = ngay.value ? `Vào ${noiHan(ngay.value + (gio.value ? "T" + gio.value : ""), ngayMay(new Date())).replace(/^Hôm|^Ngày/, (x) => x.toLowerCase())}.` : ""; };
   for (const o of [ngay, gio]) o.addEventListener("input", veHan); veHan();
-  const veLap = () => { oThu.hidden = lap.value !== "tuan"; };
+  const veLap = () => { oThu.hidden = lap.value !== "tuan"; oPhut.hidden = lap.value !== "moi"; phut.disabled = oPhut.hidden; };
   lap.addEventListener("change", veLap); veLap();
   function docLap(d) {
     if (!lap.value) return null;
     const n = new Date((d || ngayMay(new Date())) + "T00:00"), t = thuLap.doc();
+    if (lap.value === "moi") return { kieu: "moi", phut: Number(phut.value) };
     return { kieu: lap.value, gio: gio.value || "08:00", ...(lap.value === "tuan" ? { thu: t.length ? t : [(n.getDay() + 6) % 7] } : {}), ...(["thang", "nam"].includes(lap.value) ? { ngay: n.getDate() } : {}), ...(lap.value === "nam" ? { thang: n.getMonth() + 1 } : {}) };
   }
   const d = hop("Sửa " + LOAI.find(([k]) => k === m.loai)[1].toLowerCase(), bieuMau([
     oNhap("Tên", ten),
     quen ? [h("p", { class: "sk-nhan" }, "Ngày phải làm"), thu.el] : [
-      h("div", { class: "vt-hai" }, oNhap("Ngày", ngay), oNhap("Giờ", gio)), docHan, h("div", { class: "vt-hai" }, oNhap("Nhắc", nhac), oNhap("Lặp lại", lap)), oThu,
+      h("div", { class: "vt-hai" }, oNhap("Ngày", ngay), oNhap("Giờ", gio)), docHan, h("div", { class: "vt-hai" }, oNhap("Nhắc", nhac), oNhap("Lặp lại", lap)), oThu, oPhut,
       m.loai === "viec" && h("label", { class: "o-chon" }, sao, "Việc quan trọng"), m.loai === "viec" && oNhap("Các bước nhỏ", buoc)],
     oNhap("Ghi chú", ghi)], "Lưu", async () => {
     const luc = ngay.value ? ngay.value + (gio.value ? "T" + gio.value : "") : "", cuBuoc = new Map(m.buoc.map((b) => [b.ten, b.xong])), lapMoi = docLap(ngay.value), doiLap = JSON.stringify(lapMoi) !== JSON.stringify(m.lap && { ...m.lap });

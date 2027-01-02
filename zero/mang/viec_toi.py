@@ -25,8 +25,21 @@ BANG = ["""
     CREATE TABLE vt_doi(ma TEXT PRIMARY KEY, nguoi TEXT NOT NULL, muc TEXT NOT NULL, doi INTEGER NOT NULL, truoc TEXT NOT NULL, luc TEXT NOT NULL);
     CREATE TABLE vt_sach(nguoi TEXT NOT NULL, ngay TEXT NOT NULL, PRIMARY KEY(nguoi, ngay));
     CREATE TABLE vt_cai(nguoi TEXT PRIMARY KEY, mung INTEGER NOT NULL DEFAULT 1, lich_ngoai TEXT NOT NULL DEFAULT '{}');
+""", """
+    INSERT OR IGNORE INTO vt_muc(ma, nguoi, loai, ten, ghi_chu, han, lap, nhac_truoc, nhac_luc, xong_luc, xoa, luc)
+        SELECT ma, nguoi, 'viec', ten, CASE WHEN trim(loi_giao)=trim(ten) THEN '' ELSE loi_giao END,
+            substr(CASE WHEN k='mot_lan' THEN lich ->> '$.luc' WHEN lap THEN ifnull(lan_toi, nay) ELSE lan_toi END, 1, 16),
+            CASE WHEN lap THEN lich ELSE '' END,
+            CASE WHEN bat=1 THEN 0 END,
+            CASE WHEN bat=1 AND xoa=0 THEN substr(lan_toi, 1, 16) END,
+            CASE WHEN k='mot_lan' AND (lan_toi IS NULL OR bat=0 AND lan_toi<nay) THEN lich ->> '$.luc' WHEN k='lam_ngay' AND lan_toi IS NULL THEN substr(luc, 1, 19) END,
+            xoa, luc
+        FROM (SELECT *, lich ->> '$.kieu' k, lich ->> '$.kieu' IN ('ngay', 'tuan', 'thang', 'moi') lap, strftime('%Y-%m-%dT%H:%M:%S', 'now', 'localtime') nay FROM viec WHERE kieu='nhac');
+    UPDATE bao SET viec='cua-toi/' || viec WHERE viec IN (SELECT ma FROM viec WHERE kieu='nhac');
+    UPDATE viec SET xoa=1, bat=0 WHERE kieu='nhac';
 """]
-# loai: viec | hen | thoi_quen. han: giờ máy, "2026-12-25" hoặc "2026-12-25T15:00". lap: lịch của `lich.py`, thêm {kieu: nam}. nhac_truoc: số phút, trống là không nhắc; nhac_luc: lần nhắc tới.
+# Bước hai (1/2027): lời nhắc từng nằm ở cả bảng `viec`, dồn hết về `vt_muc`. Dòng cũ cất đi chứ không xoá, nên lùi bản cũng không reo hai lần.
+# loai: viec | hen | thoi_quen. han: giờ máy, "2026-12-25" hoặc "2026-12-25T15:00". lap: lịch của `lich.py` (ngay, tuan, thang, moi), thêm {kieu: nam}. nhac_truoc: số phút, trống là không nhắc; nhac_luc: lần nhắc tới.
 # thu: các thứ phải làm của thói quen, trống là mọi ngày. nghi: số ngày được nghỉ mỗi tháng mà không đứt chuỗi. doi: đếm lần sửa. vt_sach: ngày làm hết mọi việc.
 NHIP = 2
 TRE = timedelta(minutes=2)
@@ -68,14 +81,15 @@ def _chuan_lap(l: dict | None, nay: datetime) -> dict | None:
         except (TypeError, ValueError):
             raise Loi("Lặp mỗi năm thì cần đủ ngày và tháng.") from None
         return {"kieu": "nam", "ngay": d.day, "thang": d.month, "gio": gio}
-    if l["kieu"] not in ("ngay", "tuan", "thang"):
-        raise Loi("Lặp theo một trong: ngay, tuan, thang, nam.")
+    if l["kieu"] not in ("ngay", "tuan", "thang", "moi"):
+        raise Loi("Lặp theo một trong: ngay, tuan, thang, nam, moi.")
     return lich.chuan(l, nay)
 
 
-def _lan_toi(lap: dict, sau: datetime) -> str:
+def _lan_toi(lap: dict, sau: datetime, truoc: datetime | None = None) -> str:
+    """Lần đầu tiên sau `sau`. `truoc`: lần hẹn vừa rồi, để việc lặp theo phút không trôi nhịp."""
     if lap["kieu"] != "nam":
-        return lich.lan_toi(lap, sau).isoformat(timespec="minutes")
+        return lich.lan_toi(lap, sau, truoc).isoformat(timespec="minutes")
     for nam in range(sau.year, sau.year + 9):
         try:
             luc = datetime.fromisoformat(f"{nam}-{lap['thang']:02}-{lap['ngay']:02}T{lap['gio']}")
@@ -172,13 +186,15 @@ def _cot(t: dict, r: dict, nay: datetime) -> dict:
     if "lap" in t:
         lap = _chuan_lap(t["lap"], nay)
         c["lap"] = json.dumps(lap) if lap else ""
-        if lap and not t.get("luc"):
+        if lap and not t.get("luc") and not t.get("sau_phut"):
             c["han"] = _lan_toi(lap, nay)
+    if t.get("sau_phut"):
+        t = {**t, "luc": (nay + timedelta(minutes=lich._so(t["sau_phut"], "sau_phut", 1, 60 * 24 * 366), seconds=30)).isoformat(timespec="minutes")}
     if t.get("luc") is not None:
         c["han"] = t["luc"] and (t["luc"] if t["luc"] == r.get("han") else _luc(t["luc"], nay)) or None
         lap = json.loads(c.get("lap", r.get("lap")) or "{}")
         if c["han"] and lap and "T" not in c["han"]:
-            c["han"] = _lan_toi(lap, datetime.fromisoformat(c["han"] + "T00:00") - timedelta(seconds=1))
+            c["han"] = _lan_toi(lap, nay if lap["kieu"] == "moi" else datetime.fromisoformat(c["han"] + "T00:00") - timedelta(seconds=1))
     han = c.get("han", r.get("han"))
     if r["loai"] == "hen" and "T" not in (han or ""):
         raise Loi("Lịch hẹn cần đủ ngày và giờ.", "Viết như 2026-12-25T15:00.")
@@ -233,7 +249,7 @@ def them(bo_nao: str, nguoi_: str, t: dict) -> tuple[dict, str]:
         raise Loi("Loại là viec, hen hoặc thoi_quen.")
     c = {"loai": t["loai"], **_cot({"ten": "", **t}, {"loai": t["loai"]}, _nay())}
     for r in _mo_cua(bo_nao, nguoi_):
-        if r["loai"] == c["loai"] and r["ten"].casefold() == c["ten"].casefold() and r["han"] == c.get("han") and r["lap"] == c.get("lap", ""):
+        if r["loai"] == c["loai"] and r["ten"].casefold() == c["ten"].casefold() and r["lap"] == c.get("lap", "") and (r["lap"] or r["han"] == c.get("han")):
             return r, ""
     ma = kho.ma_moi()
     doi = _ghi(bo_nao, nguoi_, ma, c)
@@ -269,7 +285,8 @@ def xong(bo_nao: str, nguoi_: str, ma: str, co: bool = True, ngay: str = "") -> 
         return r, "", []
     if co and r["lap"]:
         lap = json.loads(r["lap"])
-        doi = _ghi(bo_nao, nguoi_, ma, {"han": _lan_toi(lap, max(nay, datetime.fromisoformat(r["han"]))), "buoc": json.dumps([{**b, "xong": False} for b in json.loads(r["buoc"])], ensure_ascii=False)}, them=hom)
+        han = datetime.fromisoformat(r["han"])
+        doi = _ghi(bo_nao, nguoi_, ma, {"han": _lan_toi(lap, max(nay, han), han), "buoc": json.dumps([{**b, "xong": False} for b in json.loads(r["buoc"])], ensure_ascii=False)}, them=hom)
     else:
         doi = _ghi(bo_nao, nguoi_, ma, {"xong_luc": nay.isoformat(timespec="seconds") if co else None}, **({"them": hom} if co else {"bot": r["xong_luc"][:10]}))
     return _lay(bo_nao, nguoi_, ma), doi, _mung(bo_nao, nguoi_)
@@ -282,7 +299,7 @@ def xong_tu_nhac(bo_nao: str, nguoi_: str, khoa: str) -> str:
     if r["xoa"]:
         return "Mục này đã bị xoá."
     if r["xong_luc"] or _gon_han(r["han"]) != lan.rsplit("-", 1)[-1]:
-        return "Đã ghi nhận." if r["loai"] == "hen" or r["xong_luc"] else "Mục này đã xong hoặc đã đổi giờ."
+        return "Đã ghi nhận." if r["loai"] == "hen" or r["xong_luc"] or "moi" in r["lap"] else "Mục này đã xong hoặc đã đổi giờ."
     return " ".join([f"Xong: {r['ten']}.", *(f"{m}!" for m in xong(bo_nao, nguoi_, ma)[2])])
 
 
@@ -296,7 +313,7 @@ def _xem_sach(bo_nao: str, nguoi_: str) -> bool:
     nay = _nay()
     hom = f"{nay:%Y-%m-%d}"
     lam = kho.mot(bo_nao, "SELECT count(*) n FROM vt_xong x JOIN vt_muc m ON m.ma=x.muc WHERE m.nguoi=? AND m.xoa=0 AND x.ngay=?", nguoi_, hom)["n"]
-    con = kho.mot(bo_nao, "SELECT count(*) n FROM vt_muc WHERE nguoi=? AND loai='viec' AND xoa=0 AND xong_luc IS NULL AND substr(han, 1, 10)<=?", nguoi_, hom)["n"]
+    con = kho.mot(bo_nao, "SELECT count(*) n FROM vt_muc WHERE nguoi=? AND loai='viec' AND xoa=0 AND xong_luc IS NULL AND lap NOT LIKE '%moi%' AND substr(han, 1, 10)<=?", nguoi_, hom)["n"]
     quen = kho.doc(bo_nao, "SELECT thu FROM vt_muc m WHERE nguoi=? AND loai='thoi_quen' AND xoa=0 AND NOT EXISTS (SELECT 1 FROM vt_xong WHERE muc=m.ma AND ngay=?)", nguoi_, hom)
     if lam and not con and not any(not (thu := json.loads(q["thu"])) or nay.weekday() in thu for q in quen):
         return bool(kho.ghi(bo_nao, "INSERT OR IGNORE INTO vt_sach(nguoi, ngay) VALUES(?, ?)", nguoi_, hom))
@@ -329,9 +346,28 @@ def _cach(phut: int) -> str:
     return f"{phut} phút" if phut < 60 or phut % 60 and phut < 1440 else f"{phut // 60} giờ" if phut < 1440 else f"{phut // 1440} ngày"
 
 
+def _sang_lan_moi(bo_nao: str, nay: datetime) -> None:
+    """Việc lặp mà lần trước không ai bấm Xong: tới lần sau vẫn nhắc. Lỡ nhiều lần lúc máy tắt thì chỉ nói lần gần nhất; lặp theo phút thì bỏ hẳn lần lỡ."""
+    for r in kho.doc(bo_nao, "SELECT * FROM vt_muc WHERE loai='viec' AND lap<>'' AND xoa=0 AND xong_luc IS NULL AND han<?", (nay - TRE).isoformat(timespec="minutes")):
+        lap, han, nhac_luc = json.loads(r["lap"]), datetime.fromisoformat(r["han"]), None
+        if lap["kieu"] == "moi":
+            toi = _lan_toi(lap, nay, han)
+            nhac_luc = _nhac({**r, "han": toi}, nay)
+        else:
+            toi, truoc = "", timedelta(minutes=r["nhac_truoc"] or 0)
+            while datetime.fromisoformat(ke := _lan_toi(lap, han)) - truoc <= nay:
+                toi, han = ke, datetime.fromisoformat(ke)
+            if not toi:
+                continue
+            if r["nhac_truoc"] is not None:
+                nhac_luc = nay.isoformat(timespec="minutes")
+        kho.ghi(bo_nao, "UPDATE vt_muc SET han=?, nhac_luc=? WHERE ma=? AND doi=? AND han=?", toi, nhac_luc, r["ma"], r["doi"], r["han"])
+
+
 def nhac(bo_nao: str) -> None:
     """Ngó đồng hồ một lần. Giờ hẹn đã qua lúc máy tắt thì vẫn nói, nói là đã lỡ."""
     nay = _nay()
+    _sang_lan_moi(bo_nao, nay)
     for r in kho.doc(bo_nao, "SELECT * FROM vt_muc WHERE nhac_luc<=? AND xoa=0 AND xong_luc IS NULL", nay.isoformat(timespec="seconds")):
         if bo_nao not in [b["ma"] for b in nguoi.bo_nao_cua(r["nguoi"])]:
             kho.ghi(bo_nao, "UPDATE vt_muc SET nhac_luc=NULL WHERE ma=?", r["ma"])
@@ -550,7 +586,7 @@ def _o(mo_ta: str, loai: str = "string", **them_) -> dict:
 
 
 CONG_CU = [mt.Tool(name="viec_cua_toi", description=(
-    "Sổ riêng của NGƯỜI DÙNG: việc họ tự làm, lịch hẹn của họ, thói quen của họ. Dùng cho: 'nhắc tôi ...', 'mai 3 giờ chiều hẹn thợ', 'thêm việc gọi ngân hàng', 'xong việc ... rồi', 'dời hẹn ...', "
+    "Sổ riêng của NGƯỜI DÙNG: việc họ tự làm, lịch hẹn của họ, thói quen của họ. Nơi duy nhất giữ lời nhắc. Dùng cho: 'nhắc tôi ...', 'mai 3 giờ chiều hẹn thợ', 'thêm việc gọi ngân hàng', 'xong việc ... rồi', 'dời hẹn ...', "
     "'hôm nay tập thể dục rồi', 'hôm nay tôi có gì'. Ở đây Zero chỉ ghi và nhắc. Việc mà ZERO phải tự làm khi tới giờ (lập báo cáo, tóm tắt, theo dõi, kiểm tra) thì là `dat_viec`, không phải công cụ này."),
     inputSchema={"type": "object", "required": ["lam"], "properties": {
         "lam": _o("xem: mọi mục đang có và việc vừa xong, kèm ghi chú, bước đã xong, bước còn lại. them: thêm mục mới. sua: đổi tên, dời giờ, sửa. xong: đánh dấu đã làm. chua_xong: bỏ dấu. bo: xoá mục.", enum=["xem", "them", "sua", "xong", "chua_xong", "bo"]),
@@ -559,9 +595,10 @@ CONG_CU = [mt.Tool(name="viec_cua_toi", description=(
         "ten": _o("Tên mục, ngắn, bỏ chữ 'nhắc tôi' và phần giờ. Khi sửa, đánh dấu, bỏ: tên hoặc vài chữ trong tên mục đang có."),
         "ma": _o("Mã mục, khi có mấy mục tên giống nhau."), "ten_moi": _o("Khi sua: tên mới."),
         "luc": _o("Ngày giờ theo giờ ở đây: 2026-12-25T15:00, hoặc chỉ ngày 2026-12-25 khi người dùng không nói giờ. hen luôn cần giờ. Muốn được nhắc thì phải có giờ."),
+        "sau_phut": _o("Bao nhiêu phút nữa, dùng thay luc khi người dùng nói 'lát nữa', '15 phút nữa'.", "integer"),
         "nhac_truoc": _o("Nhắc trước bao nhiêu phút. Người dùng không nói thì bỏ trống: hẹn nhắc trước 30 phút, việc nhắc đúng giờ. -1 là không nhắc.", "integer"),
-        "lap": _o("Chỉ khi lặp lại. kieu ngay: {kieu, gio}. tuan: {kieu, thu: [0 là thứ Hai ... 6 là Chủ nhật], gio}. thang: {kieu, ngay, gio}. nam: {kieu, ngay, thang, gio}. Thôi lặp thì {}.", "object", properties={
-            "kieu": {"type": "string", "enum": ["ngay", "tuan", "thang", "nam"]}, "gio": {"type": "string"}, "thu": {"type": "array", "items": {"type": "integer"}}, "ngay": {"type": "integer"}, "thang": {"type": "integer"}}),
+        "lap": _o("Chỉ khi lặp lại. kieu ngay: {kieu, gio}. tuan: {kieu, thu: [0 là thứ Hai ... 6 là Chủ nhật], gio}. thang: {kieu, ngay, gio}. nam: {kieu, ngay, thang, gio}. moi: {kieu, phut}, cứ mấy phút một lần, ít nhất 5. Thôi lặp thì {}.", "object", properties={
+            "kieu": {"type": "string", "enum": ["ngay", "tuan", "thang", "nam", "moi"]}, "phut": {"type": "integer"}, "gio": {"type": "string"}, "thu": {"type": "array", "items": {"type": "integer"}}, "ngay": {"type": "integer"}, "thang": {"type": "integer"}}),
         "sao": _o("Việc quan trọng.", "boolean"), "ghi_chu": _o("Địa chỉ, số điện thoại, điều cần mang theo."), "buoc": _o("Các bước nhỏ, nếu người dùng kể ra.", "array", items={"type": "string"}),
         "thu": _o("Với thoi_quen: các thứ phải làm, 0 là thứ Hai ... 6 là Chủ nhật. Trống là mọi ngày.", "array", items={"type": "integer"}),
         "ngay": _o("Khi xong một thói quen của hôm trước: ngày đó, 2026-12-24.")}})]
@@ -639,7 +676,7 @@ def goi(l, ten: str, a: dict) -> str:
             "" if dong_nguoi and not ung else "\n".join(mot_dong(r, True) for r in (ung or ds)[:20]) if ung or ds else "Sổ đang trống.")
     r, mung = ung[0], []
     if lam == "sua":
-        r, doi = sua(b, ai_, r["ma"], {**{k: v for k, v in a.items() if k in ("luc", "lap", "nhac_truoc", "sao", "ghi_chu", "buoc", "thu")}, **({"ten": a["ten_moi"]} if a.get("ten_moi") else {})})
+        r, doi = sua(b, ai_, r["ma"], {**{k: v for k, v in a.items() if k in ("luc", "sau_phut", "lap", "nhac_truoc", "sao", "ghi_chu", "buoc", "thu")}, **({"ten": a["ten_moi"]} if a.get("ten_moi") else {})})
         chu = "Đã sửa"
         if not doi:
             return "Chưa có gì để đổi. Đưa phần cần đổi: luc, lap, ten_moi, nhac_truoc..."
